@@ -96,6 +96,8 @@ test('an email address and a password, a wrong code first', async ({ page }) => 
   await expect(codeField(page)).toHaveAccessibleDescription(
     'That code does not work. Check the latest one you received, or ask for a new one',
   );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await inBothThemes(page);
   const kept = await stored(page);
   for (const secret of [password, 'chl_']) expect(kept).not.toContain(secret);
 
@@ -421,6 +423,26 @@ test.describe('the link of a verification', () => {
   });
 });
 
+test('a link that could not be tried keeps its button, and offers other ways', async ({ page }) => {
+  // Answered here, so that nothing is counted against anybody.
+  await page.route('**/auth-engine/v1/email-verifications', (route) =>
+    route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': '30' },
+      json: { error: { code: 'rate_limited' } },
+    }),
+  );
+  await page.goto(`${origin()}/signup?challenge_id=chl_x&code=123456`);
+  await expect(link(page, 'Sign in')).toHaveCount(0);
+  await confirm(page).click();
+
+  await expect(alert(page)).toHaveText('Too many tries. You can try again in 30 seconds');
+  await expect(confirm(page)).toBeVisible();
+  await expect(link(page, 'Sign in')).toHaveAttribute('href', '/login');
+  await button(page, 'Sign up again').click();
+  await expect(heading(page, 'Create an account')).toBeFocused();
+});
+
 test.describe('a Pending Sign-in at the end of a verification', () => {
   const noSession = async (page: Page, at: string) => {
     expect((await page.context().cookies()).map(({ name }) => name)).not.toContain(
@@ -467,6 +489,8 @@ test.describe('a Pending Sign-in at the end of a verification', () => {
     await expect(alert(page)).toHaveText('This sign-in has ended. Sign in again');
     await expect(link(page, 'Sign in')).toHaveAttribute('href', '/login');
     await expect(create(page)).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await inBothThemes(page);
   });
 });
 

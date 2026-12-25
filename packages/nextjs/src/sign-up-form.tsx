@@ -5,6 +5,7 @@ import {
   checkNewPassword,
   createClient,
   createSignUpFlow,
+  isPasswordRefusal,
   messages,
   secondStepMessages,
   signUpMessages,
@@ -33,6 +34,20 @@ type Screen = 'password' | 'passwordless' | 'phone' | 'link';
 /** What was found wrong with a field before anything was sent. */
 type Wrong =
   { field: 'email' } | { field: 'phone' } | { field: 'password'; refusal: PasswordRefusal };
+
+/** The field that a refusal of auth-engine stands under. */
+const isAbout = (kind: SignUpError['kind'], field: Wrong['field']) => {
+  switch (field) {
+    case 'email':
+      return kind === 'invalid_email' || kind === 'identifier_taken';
+    case 'phone':
+      return (
+        kind === 'invalid_phone' || kind === 'phone_not_allowed' || kind === 'identifier_taken'
+      );
+    case 'password':
+      return isPasswordRefusal(kind);
+  }
+};
 
 const never = () => () => {};
 
@@ -125,7 +140,7 @@ export function SignUpForm({
     } else if (error.kind === 'invalid_email') emailInput.current?.focus();
     else if (error.kind === 'invalid_phone' || error.kind === 'phone_not_allowed') {
       phoneInput.current?.focus();
-    } else if (error.kind.startsWith('password_')) passwordInput.current?.focus();
+    } else if (isPasswordRefusal(error.kind)) passwordInput.current?.focus();
   }, [error]);
 
   if (state.status === 'pending' && !unfinished) {
@@ -213,14 +228,12 @@ export function SignUpForm({
   const passwordRefusal =
     wrong?.field === 'password'
       ? wrong.refusal
-      : refused === 'password_too_short' ||
-          refused === 'password_too_long' ||
-          refused === 'password_breached'
+      : refused && isPasswordRefusal(refused)
         ? refused
         : undefined;
   const edited = (field: Wrong['field']) => () => {
     if (wrong?.field === field) setWrong(undefined);
-    setChanged(error);
+    if (error && isAbout(error.kind, field)) setChanged(error);
   };
 
   const go = (next: Screen) => {
@@ -327,8 +340,8 @@ export function SignUpForm({
     const again = (
       <button
         type="button"
-        // The main thing to do where there is no way to sign in.
-        className={signIn === undefined ? 'ae-submit' : 'ae-link'}
+        // The main thing to do where the link is of no use and there is no way to sign in.
+        className={broken && signIn === undefined ? 'ae-submit' : 'ae-link'}
         onClick={() => go(ways && !ways.email ? 'phone' : 'password')}
       >
         {own.signUpAgain}
@@ -354,6 +367,13 @@ export function SignUpForm({
           }}
         >
           {submitButton(own.confirmAndGoOn)}
+          {/* Whatever kept the link from working, there is another way from here. */}
+          {error ? (
+            <div className="ae-links">
+              <PageLink href={signIn}>{words.signIn}</PageLink>
+              {again}
+            </div>
+          ) : null}
         </form>
       ),
     );
@@ -364,7 +384,8 @@ export function SignUpForm({
     return card(
       own.heading,
       '',
-      said(),
+      // Also after another screen dropped the error that said so.
+      said() ?? (initialError?.kind === 'unreachable' ? words.unreachable : own.notAvailable),
       haveAccount ? <div className="ae-links">{haveAccount}</div> : null,
     );
   }

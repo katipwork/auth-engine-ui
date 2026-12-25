@@ -90,7 +90,7 @@ export function createSignUpFlow(
     for (const listener of listeners) listener();
   };
   const kindOf = (to: Destination) => ('email' in to ? 'email' : 'phone');
-  const resend = (at: number) => now() + at * 1000;
+  const after = (seconds: number) => now() + seconds * 1000;
 
   /**
    * One request, when none is on its way. A refusal leaves the screen as it was, with the error
@@ -99,6 +99,8 @@ export function createSignUpFlow(
   const attempt = async (
     request: (sent: SentCode | undefined) => Promise<SignUpState>,
     errorOf: (error: unknown) => SignUpError = signUpError,
+    /** Whether this asks for a code again, so that a wait is one for another code. */
+    asking = false,
   ) => {
     if (state.status !== 'ready') return;
     const { sent } = state;
@@ -110,8 +112,9 @@ export function createSignUpFlow(
         return become({ status: 'closed' });
       }
       const error = errorOf(cause);
-      // After a wait for another code, the countdown says when.
-      const kept = sent && error.kind === 'wait' ? { ...sent, again: resend(error.seconds) } : sent;
+      // After a wait for another code, the countdown says when. Other limits are not about that.
+      const kept =
+        asking && sent && error.kind === 'wait' ? { ...sent, again: after(error.seconds) } : sent;
       become({ status: 'ready', error, ...(kept ? { sent: kept } : {}) });
     }
   };
@@ -137,16 +140,20 @@ export function createSignUpFlow(
           ...(password === undefined ? {} : { password }),
           language,
         });
-        return { status: 'ready', sent: { to, again: resend(secondsBetweenCodes) } };
+        return { status: 'ready', sent: { to, again: after(secondsBetweenCodes) } };
       });
     },
     async requestNewCode() {
       if (state.status !== 'ready' || !state.sent) return;
-      await attempt(async (sent) => {
-        const { to } = sent!;
-        await client.requestVerificationCode(kindOf(to), challengeId);
-        return { status: 'ready', sent: { to, again: resend(secondsBetweenCodes) } };
-      });
+      await attempt(
+        async (sent) => {
+          const { to } = sent!;
+          await client.requestVerificationCode(kindOf(to), challengeId);
+          return { status: 'ready', sent: { to, again: after(secondsBetweenCodes) } };
+        },
+        signUpError,
+        true,
+      );
     },
     async submitCode(code: string) {
       if (state.status !== 'ready' || !state.sent) return;

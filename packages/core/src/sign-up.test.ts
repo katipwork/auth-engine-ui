@@ -194,6 +194,18 @@ describe('the code', () => {
     });
   });
 
+  test('refused for too many tries leaves the wait for another code as it was', async () => {
+    const { flow, refuse } = await toCode();
+    refuse(429, 'rate_limited', 900);
+
+    await flow.submitCode('123456');
+
+    expect(flow.getState()).toMatchObject({
+      error: { kind: 'wait', seconds: 900 },
+      sent: { again: 61_000 },
+    });
+  });
+
   test('is forgotten with its challenge when the screen is left', async () => {
     const { flow, calls } = await toCode();
 
