@@ -1,4 +1,4 @@
-import type { SignInOptions } from '@katipwork/auth-engine-core';
+import { signInError, type SignInError, type SignInOptions } from '@katipwork/auth-engine-core';
 import { connection } from 'next/server.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
@@ -12,14 +12,19 @@ export async function tenantPage(auth: AuthEngine) {
   const api = client();
 
   let tenant: SignInOptions | undefined;
+  let error: SignInError | undefined;
   try {
     tenant = await api.getSignInOptions();
   } catch (cause) {
     report(`Could not read the sign-in options: ${String(cause)}`);
+    error = signInError(cause);
   }
 
   return {
     tenant,
+    /** Why the options of the Tenant could not be read. */
+    error,
+    options,
     pages: options.pages ?? {},
     language: options.language ?? tenant?.default_language ?? 'en',
     brand: {

@@ -3,7 +3,6 @@
 import './code-sign-in.css';
 import {
   checkNewPassword,
-  createClient,
   createSignUpFlow,
   isPasswordRefusal,
   messages,
@@ -21,13 +20,11 @@ import { Card, type Look } from './card.js';
 import { CodeForm } from './code-form.js';
 import { FieldError } from './field-error.js';
 import { NewPasswordField } from './new-password-field.js';
+import { pageClient } from './page-client.js';
 import { PageLink } from './page-link.js';
 import { PhoneField, phoneNumberIn } from './phone-field.js';
 import { SecondStep } from './second-step.js';
 import { useLink } from './use-link.js';
-
-/** Where the route of the library is mounted in an application. */
-const route = '/auth-engine/v1';
 
 type Screen = 'password' | 'passwordless' | 'phone' | 'link';
 
@@ -69,13 +66,7 @@ export function SignUpForm({
   signIn?: string;
   defaultCountry?: PhoneCountry;
 }) {
-  const [client] = useState(() =>
-    createClient({
-      baseUrl: route,
-      headers: {},
-      fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }),
-    }),
-  );
+  const [client] = useState(pageClient);
   const [flow] = useState(() => createSignUpFlow(client, initialError));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
   // Before React has taken over, a submit would be the browser's own.

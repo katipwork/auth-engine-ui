@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  createClient,
   createSignInFlow,
   messages,
   passwordResetMessages,
@@ -15,12 +14,10 @@ import {
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { Card, type Look } from './card.js';
 import { useCodeSignIn } from './code-sign-in.js';
+import { pageClient } from './page-client.js';
 import { PageLink } from './page-link.js';
 import { PasswordSetNotice } from './password-set-notice.js';
 import { SecondStep } from './second-step.js';
-
-/** Where the route of the library is mounted in an application. */
-const route = '/auth-engine/v1';
 
 const describe = (words: Messages, ended: string, error: SignInError) => {
   switch (error.kind) {
@@ -67,13 +64,7 @@ export function SignInForm({
   signUp?: string;
   forgotPassword?: string;
 }) {
-  const [client] = useState(() =>
-    createClient({
-      baseUrl: route,
-      headers: {},
-      fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }),
-    }),
-  );
+  const [client] = useState(pageClient);
   const [flow] = useState(() => createSignInFlow(client, initialError));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
   // Before React has taken over, a submit would be the browser's own.
