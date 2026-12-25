@@ -34,6 +34,28 @@ const operations: readonly Operation[] = [
 
 const largestBody = 64 * 1024;
 
+// On globalThis, so that it is once in a process however often this module is loaded.
+const warned = Symbol.for('@katipwork/auth-engine-nextjs:warned');
+
+/**
+ * Says once that nobody decided about `trustForwardedFor`. In production only, and from a request:
+ * `next build` runs as production too and has nothing to be warned of.
+ */
+const warnUndecided = ({ trustForwardedFor }: AuthEngineOptions) => {
+  const loaded = globalThis as { [warned]?: true };
+  if (trustForwardedFor !== undefined || process.env['NODE_ENV'] !== 'production') return;
+  if (loaded[warned]) return;
+  loaded[warned] = true;
+  console.warn(
+    '[auth-engine] `trustForwardedFor` is not set, so no visitor’s address is passed to ' +
+      'auth-engine: all visitors are counted as one address, and the wrong passwords of one make ' +
+      'everybody wait. Behind a proxy that writes X-Forwarded-For itself, set ' +
+      '`trustForwardedFor: true`. Otherwise set `trustForwardedFor: false` to keep it so and ' +
+      'silence this warning. See "Put a proxy in front of your application" in the README of ' +
+      '@katipwork/auth-engine-nextjs.',
+  );
+};
+
 const answer = (status: number, body: object, headers = new Headers()) => {
   headers.set('Cache-Control', 'no-store');
   return Response.json(body, { status, headers });
@@ -131,6 +153,8 @@ export function createHandlers(options: AuthEngineOptions) {
     if (options.trustForwardedFor && forwardedFor) headers['X-Forwarded-For'] = forwardedFor;
     const token = cookieOf(request);
     if (token) headers['Cookie'] = `${sessionCookie}=${token}`;
+
+    if (operation.session !== undefined) warnUndecided(options);
 
     let response: Response;
     let text: string;

@@ -439,3 +439,84 @@ describe('signOut', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe('appName and logo', () => {
+  test.each(['/logo.svg', 'https://cdn.example.com/logo.png', 'http://localhost:3000/logo.svg'])(
+    'the logo %s is taken',
+    (logo) => {
+      expect(() => createAuthEngine({ ...options, appName: 'Acme', logo })).not.toThrow();
+    },
+  );
+
+  test.each([
+    '//host/x',
+    'javascript:alert(1)',
+    'data:image/png;base64,AAAA',
+    'ftp://host/x',
+    'http:host/x',
+    'https://',
+    'logo.svg',
+    '/\\host/x',
+    '',
+    ' ',
+  ])('the logo %j is refused', (logo) => {
+    expect(() => createAuthEngine({ ...options, logo })).toThrow(/^createAuthEngine: `logo`/);
+  });
+
+  test.each(['', '  \t'])('the appName %j is refused', (appName) => {
+    expect(() => createAuthEngine({ ...options, appName })).toThrow(/^createAuthEngine: `appName`/);
+  });
+});
+
+describe('the warning about trustForwardedFor', () => {
+  const warned = () => vi.mocked(console.warn).mock.calls;
+  const signIn = (extra: Partial<AuthEngineOptions> = {}) => {
+    json(401, { error: { code: 'invalid_credentials' } });
+    return send(post({ 'x-forwarded-for': '203.0.113.9' }), undefined, extra);
+  };
+
+  beforeEach(() => {
+    // Kept for the whole process, which each of these tests takes to be a new one.
+    Reflect.deleteProperty(globalThis, Symbol.for('@katipwork/auth-engine-nextjs:warned'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('NODE_ENV', 'production');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('is written once, at the first sign-in, when nothing was decided', async () => {
+    createAuthEngine(options);
+    expect(warned()).toEqual([]);
+
+    await signIn();
+    await signIn();
+
+    expect(warned()).toHaveLength(1);
+    const [text] = warned()[0]!;
+    expect(text).toMatch(
+      /counted as one address.*`trustForwardedFor: true`.*`trustForwardedFor: false`.*README/s,
+    );
+    expect(text).not.toMatch(/203\.0\.113|ada@|pk_test|auth\.internal/);
+  });
+
+  test.each([true, false])('is not written when it is %s', async (trustForwardedFor) => {
+    await signIn({ trustForwardedFor });
+
+    expect(warned()).toEqual([]);
+  });
+
+  test('is not written outside production', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+
+    await signIn();
+
+    expect(warned()).toEqual([]);
+  });
+
+  test('is not written for a request that is not forwarded', async () => {
+    await send(post({ origin: 'http://evil.test' }));
+
+    expect(warned()).toEqual([]);
+  });
+});

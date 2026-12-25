@@ -4,6 +4,8 @@ import { freePort, startExample, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 
 export const password = 'correct horse battery staple';
+export const brandName = 'Tea <b>House</b> & Co';
+export const longBrandName = 'Extraordinarily'.repeat(6);
 
 export default async function setup() {
   const stops: (() => Promise<unknown>)[] = [];
@@ -37,12 +39,13 @@ export default async function setup() {
     const app = async (
       url: string,
       publishableKey: string,
-      { trust = true }: { trust?: boolean } = {},
+      { trust = true, env = {} }: { trust?: boolean; env?: Record<string, string> } = {},
     ) => {
       const server = await startExample({
         AUTH_ENGINE_URL: url,
         AUTH_ENGINE_PUBLISHABLE_KEY: publishableKey,
         AUTH_ENGINE_TRUST_FORWARDED_FOR: `${trust}`,
+        ...env,
       });
       stops.push(server.stop);
       const proxy = await startProxy(server.port);
@@ -59,6 +62,13 @@ export default async function setup() {
       E2E_THAI_URL: await app(engine.url, thai.publishableKey),
       // Told of no proxy, and reached without one.
       E2E_NO_PROXY_URL: await app(engine.url, forged.publishableKey, { trust: false }),
+      E2E_BRAND_URL: await app(engine.url, cookieMode.publishableKey, {
+        env: { EXAMPLE_APP_NAME: brandName, EXAMPLE_LOGO: '/logo.svg' },
+      }),
+      // One long word, and a picture far wider than the card.
+      E2E_LONG_BRAND_URL: await app(engine.url, cookieMode.publishableKey, {
+        env: { EXAMPLE_APP_NAME: longBrandName, EXAMPLE_LOGO: '/logo-wide.svg' },
+      }),
       E2E_SECOND_FACTOR_URL: await app(engine.url, secondFactor.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,

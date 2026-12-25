@@ -40,6 +40,27 @@
   text-align: center;
 }
 
+.ae-sign-in .ae-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ae-role-space-label);
+  margin-block-end: var(--ae-role-space-field);
+  font-weight: var(--ae-role-font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.ae-sign-in .ae-brand > * {
+  max-width: 100%;
+}
+
+/* The height is set, so that nothing moves when the picture arrives. */
+.ae-sign-in .ae-logo {
+  width: auto;
+  height: var(--ae-role-size-control);
+  object-fit: contain;
+}
+
 .ae-sign-in .ae-heading {
   margin: 0;
   font-size: var(--ae-role-font-size-heading);

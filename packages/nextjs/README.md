@@ -77,6 +77,10 @@ address is not passed on at all.** auth-engine then takes every person for your 
 they all share one count: enough wrong passwords from anyone make everybody wait. That is what development without a proxy does. Setting it with no proxy in
 front is worse: any client then chooses its own address and is not slowed by it.
 
+In production, leaving the option out writes one warning to the server's log, at the first sign-in
+of each process. `trustForwardedFor: false` does the same as leaving it out and says that you chose
+it, so nothing is written.
+
 ## The application
 
 Set `AUTH_ENGINE_URL` (the address of auth-engine as your server reaches it, without `/v1`) and
@@ -91,6 +95,8 @@ export const auth = createAuthEngine({
   publishableKey: process.env.AUTH_ENGINE_PUBLISHABLE_KEY,
   afterSignIn: '/account',
   trustForwardedFor: true, // only behind a proxy, as above
+  appName: 'Acme', // optional
+  logo: '/logo.svg', // optional
 });
 ```
 
@@ -156,6 +162,8 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `afterSignIn`       | the path of your application to go to after signing in; an address elsewhere is refused |
 | `language`          | `'en'` or `'th'`; without it, the default language of the Tenant                        |
 | `trustForwardedFor` | `true` behind a proxy that writes `X-Forwarded-For`; see above                          |
+| `appName`           | the name of your application, shown above the heading as given, not translated          |
+| `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 
 ## On the server
 
@@ -176,7 +184,15 @@ request whose `Origin` is not of the host that was addressed.
 ## The look
 
 One card, at most 420px wide, which fills a container of 480px or less without a border. It
-brings its stylesheet with it. Change it with the properties of
+brings its stylesheet with it.
+
+With `logo` and `appName`, they stand centred above the heading, the logo first. Either can be
+given alone, such as a logo that already holds the name. The logo is as high as a control
+(`--ae-size-control`), keeps its proportions, and has no alternative text: give `appName` too where
+the picture does not say the name. The same image is used in light and in dark, so choose one that
+reads on both. An image at another address is fetched from there by each visitor's browser.
+
+Change the look with the properties of
 [`@katipwork/auth-engine-tokens`](https://github.com/katipwork/auth-engine-ui/tree/main/packages/tokens).
 
 Not supported yet: a `basePath` in the Next.js configuration.

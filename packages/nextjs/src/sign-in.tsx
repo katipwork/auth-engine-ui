@@ -26,6 +26,8 @@ export async function SignIn({ auth }: { auth: AuthEngine }) {
     <SignInForm
       language={options.language ?? tenant?.default_language ?? 'en'}
       afterSignIn={options.afterSignIn}
+      {...(options.appName ? { appName: options.appName } : {})}
+      {...(options.logo ? { logo: options.logo } : {})}
       {...(error ? { initialError: error } : {})}
     />
   );

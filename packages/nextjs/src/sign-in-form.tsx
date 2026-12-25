@@ -1,7 +1,5 @@
 'use client';
 
-import '@katipwork/auth-engine-tokens/tokens.css';
-import './sign-in.css';
 import {
   createClient,
   createSignInFlow,
@@ -10,8 +8,8 @@ import {
   type Messages,
   type SignInError,
 } from '@katipwork/auth-engine-core';
-import { rootClass } from '@katipwork/auth-engine-tokens';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { Card, type Brand } from './card.js';
 
 /** Where the route of the library is mounted in an application. */
 const route = '/auth-engine/v1';
@@ -35,7 +33,8 @@ export function SignInForm({
   language,
   afterSignIn,
   initialError,
-}: {
+  ...brand
+}: Brand & {
   language: Language;
   afterSignIn: string;
   initialError?: SignInError;
@@ -100,74 +99,68 @@ export function SignInForm({
   const busy = state.status === 'submitting' || state.status === 'signed_in';
 
   return (
-    <div className={`${rootClass} ae-sign-in`} lang={language}>
-      <div className="ae-card">
-        <div className="ae-header">
-          <h1 className="ae-heading">{words.signIn}</h1>
-          <p className="ae-lead">{words.signInLead}</p>
-        </div>
-        {/* Both regions are there from the start, so that what appears in them is announced. */}
-        <div className="ae-alert" role="alert">
-          {/* Put in by the browser, also when the server knew it: what is in the page from
+    <Card language={language} heading={words.signIn} lead={words.signInLead} {...brand}>
+      {/* Both regions are there from the start, so that what appears in them is announced. */}
+      <div className="ae-alert" role="alert">
+        {/* Put in by the browser, also when the server knew it: what is in the page from
               the start is not announced. */}
-          {ready && state.status === 'ready' && state.error ? describe(words, state.error) : null}
-        </div>
-        <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
-          {state.status === 'pending' ? words.unsupportedStep : null}
-        </div>
-        {state.status === 'pending' ? null : (
-          <form className="ae-form" method="post" noValidate onSubmit={submit}>
-            <div className="ae-field">
-              <label htmlFor={`${id}email`}>{words.email}</label>
+        {ready && state.status === 'ready' && state.error ? describe(words, state.error) : null}
+      </div>
+      <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
+        {state.status === 'pending' ? words.unsupportedStep : null}
+      </div>
+      {state.status === 'pending' ? null : (
+        <form className="ae-form" method="post" noValidate onSubmit={submit}>
+          <div className="ae-field">
+            <label htmlFor={`${id}email`}>{words.email}</label>
+            <input
+              id={`${id}email`}
+              name="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              {...fieldState('email')}
+            />
+            {fieldError('email', words.enterEmail)}
+          </div>
+          <div className="ae-field">
+            <label htmlFor={`${id}password`}>{words.password}</label>
+            <div className="ae-password">
               <input
-                id={`${id}email`}
-                name="email"
-                type="email"
-                autoComplete="username"
+                id={`${id}password`}
+                name="password"
+                type={shown ? 'text' : 'password'}
+                autoComplete="current-password"
                 autoCapitalize="none"
                 spellCheck={false}
                 required
-                {...fieldState('email')}
+                {...fieldState('password')}
               />
-              {fieldError('email', words.enterEmail)}
+              <button
+                type="button"
+                className="ae-show"
+                aria-label={shown ? words.hidePassword : words.showPassword}
+                aria-controls={`${id}password`}
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? words.hide : words.show}
+              </button>
             </div>
-            <div className="ae-field">
-              <label htmlFor={`${id}password`}>{words.password}</label>
-              <div className="ae-password">
-                <input
-                  id={`${id}password`}
-                  name="password"
-                  type={shown ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  {...fieldState('password')}
-                />
-                <button
-                  type="button"
-                  className="ae-show"
-                  aria-label={shown ? words.hidePassword : words.showPassword}
-                  aria-controls={`${id}password`}
-                  onClick={() => setShown(!shown)}
-                >
-                  {shown ? words.hide : words.show}
-                </button>
-              </div>
-              {fieldError('password', words.enterPassword)}
-            </div>
-            {/* Not disabled while it sends, which would take the focus away from it. */}
-            <button
-              type="submit"
-              className="ae-submit"
-              disabled={!ready}
-              aria-disabled={busy || undefined}
-            >
-              {words.signIn}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+            {fieldError('password', words.enterPassword)}
+          </div>
+          {/* Not disabled while it sends, which would take the focus away from it. */}
+          <button
+            type="submit"
+            className="ae-submit"
+            disabled={!ready}
+            aria-disabled={busy || undefined}
+          >
+            {words.signIn}
+          </button>
+        </form>
+      )}
+    </Card>
   );
 }

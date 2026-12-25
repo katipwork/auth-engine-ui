@@ -7,6 +7,8 @@ const violations = async (page: Page) =>
 
 for (const theme of ['light', 'dark']) {
   test(`the card passes the accessibility check in ${theme}`, async ({ page }) => {
+    // Without the fade from one theme to the other, which a check could catch halfway.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login');
     await page.locator('html').evaluate((html, value) => {
       html.setAttribute('data-ae-theme', value);

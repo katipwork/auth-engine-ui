@@ -9,6 +9,10 @@ export interface AuthEngineOptions {
   afterSignIn: string;
   /** The language of the pages. Without it, the default language of the Tenant. */
   language?: Language;
+  /** The name of the application, shown above the heading. Shown as given. */
+  appName?: string | undefined;
+  /** An image shown above the name: a path of the application, or an http or https address. */
+  logo?: string | undefined;
   /**
    * `true` says that a proxy stands in front of this application and writes `X-Forwarded-For`
    * itself. Only then is that header passed to auth-engine: without such a proxy a client writes
@@ -30,6 +34,9 @@ const isPath = (value: string) => {
   return new URL(value, base).origin === base;
 };
 
+const isWebAddress = (value: string) =>
+  /^https?:\/\/[^\s\\\p{Cc}]+$/iu.test(value) && URL.canParse(value);
+
 const refuseSecretKey = (publishableKey: string | undefined) => {
   if (publishableKey?.trim().startsWith('sk_')) {
     throw new Error(
@@ -45,6 +52,16 @@ export function checkOptions(options: AuthEngineOptions): void {
   if (!isPath(options.afterSignIn)) {
     throw new Error(
       'createAuthEngine: `afterSignIn` has to be a path of the application, such as "/account".',
+    );
+  }
+  if (options.appName !== undefined && !options.appName.trim()) {
+    throw new Error('createAuthEngine: `appName` is blank. Give a name or leave it out.');
+  }
+  const { logo } = options;
+  if (logo !== undefined && !isPath(logo) && !isWebAddress(logo)) {
+    throw new Error(
+      'createAuthEngine: `logo` has to be a path of the application, such as "/logo.svg", ' +
+        'or an http or https address.',
     );
   }
 }
