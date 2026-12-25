@@ -42,6 +42,19 @@ describe('a component package', () => {
     ['a named colour in a style', "export const a = { color: 'red' };"],
     ['a named colour in a JSX attribute', 'export const a = <path fill="white" />;'],
     ['a colour in a template', 'export const a = (w: number) => `${w}px solid #000000`;'],
+    [
+      'a named colour in a choice',
+      "export const a = (b: boolean) => ({ color: b ? 'red' : vars.x });",
+    ],
+    ['a named colour in braces', "export const a = <path fill={'white'} />;"],
+    [
+      'a named colour that is assigned',
+      "export const a = (e: HTMLElement) => (e.style.color = 'red');",
+    ],
+    ['a named colour with a type', "export const a = { color: 'red' as const };"],
+    ['the roles themselves', "import { roles } from '@katipwork/auth-engine-tokens';"],
+    ['everything of the tokens', "export * from '@katipwork/auth-engine-tokens';"],
+    ['the tokens loaded later', "export const a = () => import('@katipwork/auth-engine-tokens');"],
     ['the base values', "export { base } from '@katipwork/auth-engine-tokens';"],
     ['an import of the base values', "import { base } from '@katipwork/auth-engine-tokens';"],
   ])('refuses %s in TypeScript', async (_, code) => {
@@ -53,6 +66,8 @@ describe('a component package', () => {
       import { vars } from '@katipwork/auth-engine-tokens';
       export const a = { color: vars.colorText, whiteSpace: 'nowrap' };
       export const b = <a href="#add">Read the red notice</a>;
+      export const c = <a href={'#add'}>Add</a>;
+      export const d = <path fill="url(#fade)" />;
     `;
 
     expect(await refusals('a.tsx', code)).toEqual([]);

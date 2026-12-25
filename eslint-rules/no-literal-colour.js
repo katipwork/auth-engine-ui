@@ -32,8 +32,21 @@ const namesOnly = /^(font|font-family|animation|animation-name|grid.*|container.
 const messages = {
   literal: 'Write no colour here: take it from a role of @katipwork/auth-engine-tokens.',
   setting: 'A component reads --ae-role-*, which has the default. An application sets the rest.',
-  base: 'A component uses roles only, not the base values.',
+  base: 'A component uses roles only: import vars, rootClass or themeAttribute.',
 };
+
+const tokensPackage = '@katipwork/auth-engine-tokens';
+/** What a component may take from the tokens. */
+const allowed = new Set(['vars', 'rootClass', 'themeAttribute']);
+/** Nodes that hand their value on to the node around them. */
+const passing = new Set([
+  'ConditionalExpression',
+  'LogicalExpression',
+  'JSXExpressionContainer',
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TemplateLiteral',
+]);
 
 const css = {
   meta: { type: 'problem', messages, schema: [] },
@@ -58,13 +71,19 @@ const css = {
 const script = {
   meta: { type: 'problem', messages, schema: [] },
   create(context) {
+    // The name that a string is the value of, also through a choice, braces or a type.
     const keyOf = (node) => {
-      const { parent } = node;
+      let child = node;
+      while (passing.has(child.parent.type)) child = child.parent;
+      const { parent } = child;
       if (parent.type === 'JSXAttribute') return parent.name.name;
       if (parent.type === 'Property') return parent.key.name ?? parent.key.value;
+      if (parent.type === 'AssignmentExpression') return parent.left.property?.name;
       return undefined;
     };
-    const check = (node, text) => {
+    const check = (node, written) => {
+      // A url() may point at an id, which looks like a hex colour.
+      const text = written.replace(/url\([^)]*\)/g, '');
       const key = keyOf(node);
       const isColour = typeof key === 'string' && colourKey.test(key);
       if (hex.test(text) && !(key === 'href' || key === 'id')) {
@@ -75,12 +94,12 @@ const script = {
       if (setting.test(text)) context.report({ node, messageId: 'setting' });
     };
     const fromTokens = (node) => {
-      if (node.source?.value !== '@katipwork/auth-engine-tokens') return;
-      for (const specifier of node.specifiers) {
+      if (node.source?.value !== tokensPackage) return;
+      // "export * from" and "import()" have no specifiers and give everything.
+      if (!node.specifiers) context.report({ node, messageId: 'base' });
+      for (const specifier of node.specifiers ?? []) {
         const imported = specifier.imported ?? specifier.local;
-        if (specifier.type === 'ImportNamespaceSpecifier' || imported.name === 'base') {
-          context.report({ node: specifier, messageId: 'base' });
-        }
+        if (!allowed.has(imported?.name)) context.report({ node: specifier, messageId: 'base' });
       }
     };
 
@@ -93,6 +112,8 @@ const script = {
       },
       ImportDeclaration: fromTokens,
       ExportNamedDeclaration: fromTokens,
+      ExportAllDeclaration: fromTokens,
+      ImportExpression: fromTokens,
     };
   },
 };

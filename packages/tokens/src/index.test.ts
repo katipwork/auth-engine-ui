@@ -6,7 +6,7 @@ const css = renderCss();
 const names = Object.keys(roles) as (keyof typeof roles)[];
 
 test('the committed stylesheet is what the source renders', async () => {
-  // Fails when either side was changed alone. `vitest run -u` writes the file again.
+  // Fails when either side was changed alone. Running the test with -u writes the file.
   await expect(css).toMatchFileSnapshot('../tokens.css');
 });
 

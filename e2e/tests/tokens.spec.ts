@@ -131,6 +131,19 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+test('hovering moves away from a label colour that the application chose', async ({ page }) => {
+  const { button } = parts(page, 'Default look');
+
+  // A black label on a middle grey, where the library would have chosen white.
+  await page.addStyleTag({
+    content: ':root { --ae-color-primary: #757575; --ae-color-on-primary: #000000 }',
+  });
+  const before = contrast('#000000', await paint(button, 'backgroundColor'));
+  await button.hover();
+
+  expect(contrast('#000000', await paint(button, 'backgroundColor'))).toBeGreaterThan(before);
+});
+
 test('the focus outline is 3px of the primary colour, 2px away', async ({ page }) => {
   const { input } = parts(page, 'Default look');
   await input.focus();

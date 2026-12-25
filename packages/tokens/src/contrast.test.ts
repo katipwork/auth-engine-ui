@@ -50,11 +50,11 @@ const mix = (a: Rgb, share: number, b: Rgb): Rgb => {
 
 const colour = (name: ColourRole, scheme: Scheme): Rgb => {
   if (name === 'colorPrimaryHover') {
-    return mix(
-      colour('colorPrimary', scheme),
-      roles.colorPrimaryHover.share,
-      colour('colorText', scheme),
+    // Away from the label: black for a light label, white for a dark one.
+    const away = linear(
+      luminance(colour('colorOnPrimary', scheme)) > 0.179 ? '#000000' : '#ffffff',
     );
+    return mix(colour('colorPrimary', scheme), roles.colorPrimaryHover.share, away);
   }
   if (name === 'colorFocus') return colour('colorPrimary', scheme);
   return linear(roles[name][scheme]);

@@ -12,6 +12,8 @@ no framework.
 import '@katipwork/auth-engine-tokens/tokens.css';
 ```
 
+There are no components yet: what this page says about them is how they are to use the tokens.
+
 The roles exist inside an element that has the class `ae-root`, which the components put on their
 outermost element. The stylesheet sets nothing on `html`, `body` or any other element, and does
 not change the colour scheme of your page. Its rules are in the cascade layer `ae-tokens`.
@@ -49,6 +51,9 @@ colour rarely reads well on both a white and a dark surface, so also give the da
 The library does not check the contrast of colours that you set, apart from the label on the
 primary colour as described above. If you set `--ae-color-on-primary`, set
 `--ae-color-on-primary-dark` too when your dark primary colour needs another label.
+
+A pure black or white primary colour has a hover colour equal to itself; set
+`--ae-color-primary-hover` there.
 
 **Font.** The components use the font of your page. `--ae-font-family` changes it.
 
@@ -105,14 +110,15 @@ the font size of `html`.
 
 A component reads `--ae-role-…`, never the property that an application sets: `--ae-color-primary`
 is set by the application, `--ae-role-color-primary` is what to paint with. The lint of this
-repository refuses a literal colour, a set property and a base value in a component package.
+repository refuses a literal colour, a set property and, from this package, anything but `vars`, `rootClass` and `themeAttribute` in a
+component package.
 
 The constants name the same things:
 
 | Export           | Holds                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------- |
 | `vars`           | what to write for each role: `vars.colorPrimary` is `var(--ae-role-color-primary)` |
-| `roles`          | each role: the property to set, and its default                                    |
+| `roles`          | each role: the property to set, and its default where it is a value of its own     |
 | `base`           | the values that the defaults are made of                                           |
 | `rootClass`      | `ae-root`                                                                          |
 | `themeAttribute` | `data-ae-theme`                                                                    |
@@ -127,6 +133,6 @@ relative colours.
 ## Changing the tokens
 
 `src/source.ts` is the one source. `tokens.css` is written from it and committed, and a test fails
-when they differ. After a change, run `pnpm --filter @katipwork/auth-engine-tokens exec vitest run -u`.
+when they differ. After a change, run `pnpm nx test @katipwork/auth-engine-tokens -u`.
 
 Licence: Apache-2.0. See [the repository](https://github.com/katipwork/auth-engine-ui).

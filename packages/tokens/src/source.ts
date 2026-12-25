@@ -76,13 +76,13 @@ export const roles = {
     property: '--ae-color-primary-hover',
     darkProperty: '--ae-color-primary-hover-dark',
     share: 0.88,
-  },
+  } as const,
   /** The primary colour, unless it is set. */
   colorFocus: {
     name: 'color-focus',
     property: '--ae-color-focus',
     darkProperty: '--ae-color-focus-dark',
-  },
+  } as const,
   colorDanger: themed('color-danger', color.red700, color.red300),
   colorDangerSurface: themed('color-danger-surface', color.red50, color.red950),
   colorInfo: themed('color-info', color.blue800, color.blue300),

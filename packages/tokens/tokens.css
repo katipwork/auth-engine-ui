@@ -1,11 +1,9 @@
-/* Written from src/source.ts: do not edit. `vitest run -u` in this package writes it. */
+/* Written from src/source.ts: do not edit. `pnpm nx test @katipwork/auth-engine-tokens -u` writes it. */
 @layer ae-tokens {
   :where(.ae-root) {
     color-scheme: light dark;
     --ae-derived-on-primary: color(from var(--ae-color-primary) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
     --ae-derived-on-primary-dark: color(from var(--ae-color-primary-dark, var(--ae-color-primary)) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
-    --ae-derived-hover: color(from var(--ae-color-primary) xyz-d65 calc(clamp(0, (y - 0.179) * 100000, 1) * 0.9505) clamp(0, (y - 0.179) * 100000, 1) calc(clamp(0, (y - 0.179) * 100000, 1) * 1.089));
-    --ae-derived-hover-dark: color(from var(--ae-color-primary-dark, var(--ae-color-primary)) xyz-d65 calc(clamp(0, (y - 0.179) * 100000, 1) * 0.9505) clamp(0, (y - 0.179) * 100000, 1) calc(clamp(0, (y - 0.179) * 100000, 1) * 1.089));
     --ae-role-color-page: light-dark(var(--ae-color-page, #eef1f0), var(--ae-color-page-dark, var(--ae-color-page, #0f1413)));
     --ae-role-color-surface: light-dark(var(--ae-color-surface, #ffffff), var(--ae-color-surface-dark, var(--ae-color-surface, #181e1d)));
     --ae-role-color-sunken: light-dark(var(--ae-color-sunken, #e6ebe9), var(--ae-color-sunken-dark, var(--ae-color-sunken, #232b29)));
@@ -15,7 +13,7 @@
     --ae-role-color-control-border: light-dark(var(--ae-color-control-border, #7b8985), var(--ae-color-control-border-dark, var(--ae-color-control-border, #75847f)));
     --ae-role-color-primary: light-dark(var(--ae-color-primary, #0f5c4c), var(--ae-color-primary-dark, var(--ae-color-primary, #7fd1b9)));
     --ae-role-color-on-primary: light-dark(var(--ae-color-on-primary, var(--ae-derived-on-primary, #ffffff)), var(--ae-color-on-primary-dark, var(--ae-color-on-primary, var(--ae-derived-on-primary-dark, #06281f))));
-    --ae-role-color-primary-hover: light-dark(var(--ae-color-primary-hover, color-mix(in oklab, var(--ae-role-color-primary) 88%, light-dark(var(--ae-derived-hover, var(--ae-role-color-text)), var(--ae-derived-hover-dark, var(--ae-role-color-text))))), var(--ae-color-primary-hover-dark, var(--ae-color-primary-hover, color-mix(in oklab, var(--ae-role-color-primary) 88%, light-dark(var(--ae-derived-hover, var(--ae-role-color-text)), var(--ae-derived-hover-dark, var(--ae-role-color-text)))))));
+    --ae-role-color-primary-hover: light-dark(var(--ae-color-primary-hover, color-mix(in oklab, var(--ae-role-color-primary) 88%, light-dark(color(from var(--ae-color-on-primary, var(--ae-derived-on-primary, #ffffff)) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089)), color(from var(--ae-color-on-primary-dark, var(--ae-color-on-primary, var(--ae-derived-on-primary-dark, #06281f))) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089))))), var(--ae-color-primary-hover-dark, var(--ae-color-primary-hover, color-mix(in oklab, var(--ae-role-color-primary) 88%, light-dark(color(from var(--ae-color-on-primary, var(--ae-derived-on-primary, #ffffff)) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089)), color(from var(--ae-color-on-primary-dark, var(--ae-color-on-primary, var(--ae-derived-on-primary-dark, #06281f))) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089)))))));
     --ae-role-color-focus: light-dark(var(--ae-color-focus, var(--ae-role-color-primary)), var(--ae-color-focus-dark, var(--ae-color-focus, var(--ae-role-color-primary))));
     --ae-role-color-danger: light-dark(var(--ae-color-danger, #a8261c), var(--ae-color-danger-dark, var(--ae-color-danger, #ffaba1)));
     --ae-role-color-danger-surface: light-dark(var(--ae-color-danger-surface, #fcebe9), var(--ae-color-danger-surface-dark, var(--ae-color-danger-surface, #3a1b18)));
