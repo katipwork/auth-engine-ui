@@ -1,0 +1,61 @@
+/* A few parts drawn from the roles of the tokens, and from nothing else. They only show what the
+   tokens look like: the real components are not built yet. */
+.sample {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--ae-role-space-field);
+  max-width: var(--ae-role-size-card);
+  padding: var(--ae-role-space-card);
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-line);
+  border-radius: var(--ae-role-radius-card);
+  box-shadow: var(--ae-role-shadow-card);
+  font-family: var(--ae-role-font-family);
+  font-size: var(--ae-role-font-size-text);
+  line-height: var(--ae-role-line-height-text);
+}
+
+.sample label {
+  display: grid;
+  gap: var(--ae-role-space-label);
+  font-size: var(--ae-role-font-size-small);
+  font-weight: var(--ae-role-font-weight-strong);
+}
+
+.sample input,
+.sample button {
+  box-sizing: border-box;
+  min-height: var(--ae-role-size-control);
+  padding-inline: var(--ae-role-space-field);
+  border-radius: var(--ae-role-radius);
+  font: inherit;
+}
+
+.sample input {
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-control-border);
+}
+
+.sample button {
+  color: var(--ae-role-color-on-primary);
+  background: var(--ae-role-color-primary);
+  border: 0;
+  font-weight: var(--ae-role-font-weight-strong);
+  cursor: pointer;
+  transition: background-color var(--ae-role-motion-duration) var(--ae-role-motion-easing);
+}
+
+.sample button:hover {
+  background: var(--ae-role-color-primary-hover);
+}
+
+.sample a {
+  color: var(--ae-role-color-primary);
+}
+
+.sample :focus-visible {
+  outline: var(--ae-role-focus-width) solid var(--ae-role-color-focus);
+  outline-offset: var(--ae-role-focus-offset);
+}

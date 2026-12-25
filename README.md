@@ -5,12 +5,13 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
-**Not ready for use.** There is no feature yet and nothing is published to npm. Progress is in the
+**Not ready for use.** There are [design tokens](packages/tokens) and no sign-in page yet, and
+nothing is published to npm. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 
 ## Packages
 
-| Package                                            | Will hold                                          | May import       |
+| Package                                            | Holds or will hold                                 | May import       |
 | -------------------------------------------------- | -------------------------------------------------- | ---------------- |
 | [`@katipwork/auth-engine-tokens`](packages/tokens) | Design tokens                                      | no framework     |
 | [`@katipwork/auth-engine-core`](packages/core)     | API client, sign-in flow, messages                 | no framework     |

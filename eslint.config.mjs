@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import css from '@eslint/css';
 import js from '@eslint/js';
 import nx from '@nx/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier/flat';
 import * as jsonParser from 'jsonc-eslint-parser';
 import tseslint from 'typescript-eslint';
+import tokens from './eslint-rules/no-literal-colour.js';
 
 const code = '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}';
 
@@ -34,13 +36,18 @@ const alternatives = frameworks.map((name) => name.replace('/*', '/.+')).join('|
 const frameworkName = `/^(${alternatives})($|/)/`.slice(1, -1).replaceAll('/', '\\u002F');
 const message = 'core and tokens import no framework.';
 
-// The packages tagged framework-free, so that the tag is the only place that says which they are.
-const frameworkFree = readdirSync(new URL('packages/', import.meta.url)).filter((name) =>
-  JSON.parse(
-    readFileSync(new URL(`packages/${name}/package.json`, import.meta.url), 'utf8'),
-  ).nx.tags.includes('type:framework-free'),
-);
-const inFrameworkFree = `packages/{${frameworkFree.join(',')}}`;
+// The packages with a tag, so that the tag is the only place that says which they are.
+const tagged = (tag) => {
+  const names = readdirSync(new URL('packages/', import.meta.url)).filter((name) =>
+    JSON.parse(
+      readFileSync(new URL(`packages/${name}/package.json`, import.meta.url), 'utf8'),
+    ).nx.tags.includes(tag),
+  );
+  // Braces around one name would be read as the name with the braces.
+  return names.length === 1 ? `packages/${names[0]}` : `packages/{${names.join(',')}}`;
+};
+const inFrameworkFree = tagged('type:framework-free');
+const inComponents = tagged('type:framework');
 
 export default defineConfig(
   globalIgnores(['**/dist/', '**/.next/', '**/next-env.d.ts']),
@@ -101,6 +108,17 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: [`${inComponents}/${code}`],
+    plugins: { tokens },
+    rules: { 'tokens/no-literal-colour': 'error' },
+  },
+  {
+    files: [`${inComponents}/**/*.css`],
+    plugins: { css, tokens },
+    language: 'css/css',
+    rules: { 'tokens/css-no-literal-colour': 'error' },
   },
   prettier,
 );

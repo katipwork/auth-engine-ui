@@ -1,0 +1,6 @@
+/* How an application changes the look: a few properties in its own CSS. */
+.brand {
+  --ae-color-primary: #2b3a8f;
+  --ae-color-primary-dark: #aebcff;
+  --ae-radius: 2px;
+}

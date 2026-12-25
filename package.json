@@ -17,6 +17,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/css": "^2.0.1",
     "@eslint/js": "^10.0.1",
     "@nx/eslint-plugin": "24.2.1",
     "eslint": "^10.17.0",

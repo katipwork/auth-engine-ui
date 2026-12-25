@@ -9,16 +9,20 @@
     "directory": "packages/tokens"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./tokens.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tokens.css": "./tokens.css",
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "tokens.css"
   ],
   "publishConfig": {
     "access": "public"

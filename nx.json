@@ -9,6 +9,7 @@
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/eslint-rules/**/*",
       "{workspaceRoot}/nx.json",
       "{workspaceRoot}/.github/workflows/ci.yml",
       { "runtime": "node --version" }
