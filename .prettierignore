@@ -7,3 +7,5 @@ LICENSE
 test-results/
 playwright-report/
 packages/tokens/tokens.css
+packages/core/src/api.ts
+packages/core/openapi/auth-engine.json

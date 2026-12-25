@@ -1,0 +1,253 @@
+// Written from openapi/auth-engine.json: do not edit. `pnpm nx test @katipwork/auth-engine-core -u` writes it.
+export interface paths {
+    "/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete: operations["signOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign-in-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSignInOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        SignInRequest: {
+            pending_sign_in_token?: string;
+            totp_code?: string;
+            recovery_code?: string;
+            email?: string;
+            phone?: string;
+            challenge_id?: string;
+            password?: string;
+            code?: string;
+            completion_token?: string;
+            code_verifier?: string;
+            provider?: string;
+            id_token?: string;
+            nonce?: string;
+        };
+        PendingSignIn: {
+            pending_sign_in_token: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            requires: "second_factor" | "enrolment" | "identifier";
+            missing_identifier_kinds?: components["schemas"]["IdentifierKind"][];
+        };
+        /** @enum {string} */
+        IdentifierKind: "email" | "phone";
+        SignedIn: {
+            session_token?: string;
+            user_id: string;
+        };
+        ErrorEnvelope: {
+            error: components["schemas"]["Error"];
+        };
+        Error: {
+            code: string;
+            message: string;
+            violations?: components["schemas"]["TraitViolation"][];
+        };
+        TraitViolation: {
+            pointer: string;
+            reason: string;
+        };
+        SessionDetails: {
+            user_id: string;
+            /** Format: date-time */
+            authenticated_at: string;
+            methods: string[];
+        };
+        SignInOptions: {
+            sign_up: components["schemas"]["SignUpMode"];
+            email_code_sign_in: components["schemas"]["EmailCodeSignInMode"];
+            identifier_kinds: components["schemas"]["IdentifierKind"][];
+            required_identifier_kinds: components["schemas"]["IdentifierKind"][];
+            second_factor_policy: components["schemas"]["SecondFactorPolicy"];
+            min_password_length: number;
+            default_language: components["schemas"]["Language"];
+            session_cookie: components["schemas"]["SessionCookieMode"];
+            sign_in_providers: components["schemas"]["SignInOptionsProvider"][];
+            captcha: components["schemas"]["SignInOptionsCaptcha"];
+        };
+        /** @enum {string} */
+        SignUpMode: "open" | "closed";
+        /** @enum {string} */
+        EmailCodeSignInMode: "disabled" | "enabled";
+        /** @enum {string} */
+        SecondFactorPolicy: "off" | "optional" | "required";
+        /** @enum {string} */
+        Language: "en" | "th";
+        /** @enum {string} */
+        SessionCookieMode: "disabled" | "enabled";
+        SignInOptionsProvider: {
+            name: string;
+            kind: components["schemas"]["SignInProviderKind"];
+        };
+        /** @enum {string} */
+        SignInProviderKind: "google" | "github" | "oidc";
+        SignInOptionsCaptcha: {
+            operations: components["schemas"]["CaptchaOperation"][];
+        };
+        /** @enum {string} */
+        CaptchaOperation: "registration" | "new_code" | "sign_in_code" | "reset_request";
+    };
+    responses: {
+        RateLimited: {
+            headers: {
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        Failure: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+    };
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSignIn"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetails"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    signOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    getSignInOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInOptions"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+}

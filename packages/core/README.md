@@ -1,7 +1,30 @@
 # @katipwork/auth-engine-core
 
-**Not ready for use.** This package has no feature yet and is not published.
+**Not ready for use.** This package is not published, and every name below may still change.
 
-Framework-free logic of the auth-engine sign-in pages.
+Framework-free logic of the auth-engine sign-in pages: what a component of any framework needs
+to sign a person in. It depends on no framework and not on the DOM.
 
-See [the repository](https://github.com/katipwork/auth-engine-ui) for its state. Licence: Apache-2.0.
+| Export             | Holds                                                                      |
+| ------------------ | -------------------------------------------------------------------------- |
+| `createClient`     | the User API calls the pages make; errors carry the code and `Retry-After` |
+| `createSignInFlow` | the sign-in as a state machine: ready, submitting, pending, signed in      |
+| `messages`         | the words of the pages, in English (`en`) and Thai (`th`)                  |
+
+The client takes a `fetch` of the caller, so that it runs wherever its caller does.
+
+## The part of the API it uses
+
+`openapi/auth-engine.json` holds the operations of auth-engine's OpenAPI document that the
+library calls, without descriptions, and names the release of auth-engine it came from. The types
+in `src/api.ts` are written from it. To move to another release, or to add an operation, edit the
+list in the script and give it the document:
+
+```sh
+node scripts/vendor-openapi.js <path to openapi.yaml> <release>
+pnpm nx test @katipwork/auth-engine-core -u
+```
+
+The browser tests run against the image of the release that is named there.
+
+See [the repository](https://github.com/katipwork/auth-engine-ui). Licence: Apache-2.0.

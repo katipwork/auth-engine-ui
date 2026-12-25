@@ -1,0 +1,486 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "auth-engine",
+    "version": "0.1.0",
+    "license": {
+      "name": "Apache-2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    }
+  },
+  "x-auth-engine-release": "0.4.0",
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "paths": {
+    "/sessions": {
+      "post": {
+        "operationId": "signIn",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingSignIn"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/session": {
+      "get": {
+        "operationId": "getSession",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "signOut",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/sign-in-options": {
+      "get": {
+        "operationId": "getSignInOptions",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptions"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SignInRequest": {
+        "type": "object",
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "totp_code": {
+            "type": "string"
+          },
+          "recovery_code": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "challenge_id": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "completion_token": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "id_token": {
+            "type": "string",
+            "maxLength": 16384
+          },
+          "nonce": {
+            "type": "string"
+          }
+        }
+      },
+      "PendingSignIn": {
+        "type": "object",
+        "required": [
+          "pending_sign_in_token",
+          "expires_at",
+          "requires"
+        ],
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requires": {
+            "type": "string",
+            "enum": [
+              "second_factor",
+              "enrolment",
+              "identifier"
+            ]
+          },
+          "missing_identifier_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKind"
+            }
+          }
+        }
+      },
+      "IdentifierKind": {
+        "type": "string",
+        "enum": [
+          "email",
+          "phone"
+        ]
+      },
+      "SignedIn": {
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "session_token": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraitViolation"
+            }
+          }
+        }
+      },
+      "TraitViolation": {
+        "type": "object",
+        "required": [
+          "pointer",
+          "reason"
+        ],
+        "properties": {
+          "pointer": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionDetails": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "authenticated_at",
+          "methods"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "authenticated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SignInOptions": {
+        "type": "object",
+        "required": [
+          "sign_up",
+          "email_code_sign_in",
+          "identifier_kinds",
+          "required_identifier_kinds",
+          "second_factor_policy",
+          "min_password_length",
+          "default_language",
+          "session_cookie",
+          "sign_in_providers",
+          "captcha"
+        ],
+        "properties": {
+          "sign_up": {
+            "$ref": "#/components/schemas/SignUpMode"
+          },
+          "email_code_sign_in": {
+            "$ref": "#/components/schemas/EmailCodeSignInMode"
+          },
+          "identifier_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKind"
+            }
+          },
+          "required_identifier_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKind"
+            }
+          },
+          "second_factor_policy": {
+            "$ref": "#/components/schemas/SecondFactorPolicy"
+          },
+          "min_password_length": {
+            "type": "integer"
+          },
+          "default_language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "session_cookie": {
+            "$ref": "#/components/schemas/SessionCookieMode"
+          },
+          "sign_in_providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInOptionsProvider"
+            }
+          },
+          "captcha": {
+            "$ref": "#/components/schemas/SignInOptionsCaptcha"
+          }
+        }
+      },
+      "SignUpMode": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed"
+        ]
+      },
+      "EmailCodeSignInMode": {
+        "type": "string",
+        "enum": [
+          "disabled",
+          "enabled"
+        ]
+      },
+      "SecondFactorPolicy": {
+        "type": "string",
+        "enum": [
+          "off",
+          "optional",
+          "required"
+        ]
+      },
+      "Language": {
+        "type": "string",
+        "enum": [
+          "en",
+          "th"
+        ]
+      },
+      "SessionCookieMode": {
+        "type": "string",
+        "enum": [
+          "disabled",
+          "enabled"
+        ]
+      },
+      "SignInOptionsProvider": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SignInProviderKind"
+          }
+        }
+      },
+      "SignInProviderKind": {
+        "type": "string",
+        "enum": [
+          "google",
+          "github",
+          "oidc"
+        ]
+      },
+      "SignInOptionsCaptcha": {
+        "type": "object",
+        "required": [
+          "operations"
+        ],
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptchaOperation"
+            }
+          }
+        }
+      },
+      "CaptchaOperation": {
+        "type": "string",
+        "enum": [
+          "registration",
+          "new_code",
+          "sign_in_code",
+          "reset_request"
+        ]
+      }
+    },
+    "responses": {
+      "RateLimited": {
+        "description": "",
+        "headers": {
+          "Retry-After": {
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Failure": {
+        "description": "",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "tenantKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Auth-Engine-Key"
+      },
+      "sessionToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
