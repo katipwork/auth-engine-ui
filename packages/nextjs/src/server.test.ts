@@ -225,7 +225,9 @@ describe('the route', () => {
   test.each([
     ['POST', ['v1', 'admin', 'users']],
     ['POST', ['v1', 'management', 'tenants']],
-    ['POST', ['v1', 'users']],
+    ['GET', ['v1', 'users']],
+    ['POST', ['v1', 'users', 'usr_1']],
+    ['POST', ['v1', 'email-verification']],
     ['POST', ['v1', 'sessions', 'ses_1']],
     ['POST', ['v1']],
     ['POST', []],
@@ -838,5 +840,98 @@ describe('the route of a missing Identifier', () => {
   ])('refuses %j', async (path) => {
     expect((await call(path)).status).toBe(404);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('the route of a registration', () => {
+  const call = (path: string, extra: Record<string, string> = {}) =>
+    send(post({ cookie: `${cookie}=st_old`, ...extra }, '{}'), ['v1', path]);
+  const verifications = ['email-verifications', 'phone-verifications'];
+
+  test('forwards a registration with no cookie, and passes on the challenge alone', async () => {
+    json(202, { challenge_id: 'chl_1', expires_at: '2030-01-01T00:00:00Z', other: 'x' });
+
+    const response = await call('users');
+
+    expect(calls[0]!.url).toBe('http://auth.internal:8080/v1/users');
+    expect(calls[0]!.headers['Cookie']).toBeUndefined();
+    expect([response.status, await response.json()]).toEqual([
+      202,
+      { challenge_id: 'chl_1', expires_at: '2030-01-01T00:00:00Z' },
+    ]);
+  });
+
+  test.each(['email-verification-codes', 'phone-verification-codes'])(
+    '%s answers 202 with no body',
+    async (path) => {
+      empty(202);
+
+      const response = await call(path);
+
+      expect([response.status, await response.text()]).toEqual([202, '']);
+      expect(calls[0]!.headers['Cookie']).toBeUndefined();
+    },
+  );
+
+  test.each(verifications)('%s starts a Session, as a cookie', async (path) => {
+    json(200, { user_id: 'usr_1' }, [['set-cookie', session]]);
+
+    const response = await call(path);
+
+    expect(calls[0]!.headers['Cookie']).toBeUndefined();
+    expect(response.headers.getSetCookie()).toEqual([session]);
+    expect(await response.json()).toEqual({ user_id: 'usr_1' });
+  });
+
+  test.each(verifications)('%s passes on a Pending Sign-in, with no cookie', async (path) => {
+    const pending = {
+      pending_sign_in_token: 'psi_1',
+      expires_at: '2030-01-01T00:00:00Z',
+      requires: 'enrolment',
+    };
+    json(200, pending);
+
+    expect(await (await call(path)).json()).toEqual(pending);
+  });
+
+  test.each(verifications)(
+    'a token in the body of %s never reaches the page, and its Session is ended',
+    async (path) => {
+      json(200, { user_id: 'usr_1', session_token: 'st_leaked' });
+      empty(204);
+
+      const response = await call(path);
+
+      expect(response.status).toBe(502);
+      expect(await response.text()).not.toContain('st_leaked');
+      expect(calls[1]).toMatchObject({
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer st_leaked' },
+      });
+    },
+  );
+
+  test.each(verifications)('%s with a Session and no cookie is none', async (path) => {
+    json(200, { user_id: 'usr_1' });
+
+    expect((await call(path)).status).toBe(502);
+  });
+
+  test.each([
+    'invalid_traits',
+    'trait_not_user_managed',
+    'traits_schema_not_set',
+    'traits_too_large',
+    'verification_link_not_configured',
+  ])('tells the developer of %s, and no value', async (code) => {
+    const violations = [{ pointer: '/nickname', reason: 'ada@example.com' }];
+    json(400, { error: { code, violations } });
+
+    const response = await call('users');
+
+    expect(await response.json()).toEqual({ error: { code } });
+    expect(logged()).toContain(code);
+    expect(logged()).not.toContain('nickname');
+    expect(logged()).not.toContain('ada@example.com');
   });
 });

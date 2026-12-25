@@ -27,6 +27,8 @@ export async function createTenant(
     email_code_sign_in?: 'enabled';
     identifier_kinds?: ('email' | 'phone')[];
     required_identifier_kinds?: ('email' | 'phone')[];
+    sign_up?: 'closed';
+    enumeration_protection?: 'disabled';
     sms_allowed_prefixes?: string[];
     email_sender?: 'http';
     http_sender?: { url: string; secret: string };

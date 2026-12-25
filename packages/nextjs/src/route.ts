@@ -31,6 +31,15 @@ interface Operation {
 /** An id of an Identifier: its prefix and 26 characters of Crockford's base32 in lower case. */
 const identifierId = /^idn_[0-9a-hjkmnp-tv-z]{26}$/;
 
+/** A verification answers with a Session or a Pending Sign-in, under one status. */
+const verified = [
+  'user_id',
+  'pending_sign_in_token',
+  'expires_at',
+  'requires',
+  'missing_identifier_kinds',
+];
+
 /**
  * The whole of what the route forwards: what the pages of this library call from a browser.
  * The Admin API and the Management API are never among them.
@@ -46,6 +55,41 @@ const operations: readonly Operation[] = [
     session: 201,
   },
   { method: 'POST', path: ['v1', 'sign-in-codes'], success: { 202: [] }, empty: 202 },
+  // Registering and verifying. No Session goes with them, and the last two can start one.
+  {
+    method: 'POST',
+    path: ['v1', 'users'],
+    success: { 202: ['challenge_id', 'expires_at'] },
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'email-verification-codes'],
+    success: { 202: [] },
+    empty: 202,
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'phone-verification-codes'],
+    success: { 202: [] },
+    empty: 202,
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'email-verifications'],
+    success: { 200: verified },
+    session: 200,
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'phone-verifications'],
+    success: { 200: verified },
+    session: 200,
+    cookie: false,
+  },
   {
     method: 'POST',
     path: ['v1', 'user', 'second-factor'],
@@ -155,6 +199,11 @@ const cookieOf = (request: Request) => {
   return undefined;
 };
 
+/** A sign-up page collects no Traits, so a Tenant must ask for none. */
+const noTraits =
+  'This library collects no Traits at registration. The Traits Schema of the Tenant must not ' +
+  'require one.';
+
 /** Settings of auth-engine or of this application, told on the server. */
 const hints: Record<string, string> = {
   origin_not_allowed:
@@ -169,6 +218,12 @@ const hints: Record<string, string> = {
   http_sender_not_configured:
     'The Tenant has no HTTP Sender, which sends SMS, and email where `email_sender` is "http".',
   captcha_required: 'The Tenant asks for Turnstile here, which this library does not show yet.',
+  verification_link_not_configured:
+    'Set `verification_link_url` of the Tenant to the address of the page that `<SignUp />` is on.',
+  invalid_traits: noTraits,
+  trait_not_user_managed: noTraits,
+  traits_schema_not_set: noTraits,
+  traits_too_large: noTraits,
 };
 
 const revoke = async (connection: Connection, token: string) => {

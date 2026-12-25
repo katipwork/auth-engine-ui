@@ -51,6 +51,7 @@ export function SignInForm({
   initialError,
   ways,
   defaultCountry,
+  signUp,
   ...brand
 }: Look & {
   language: Language;
@@ -58,6 +59,8 @@ export function SignInForm({
   initialError?: SignInError;
   ways: SignInWays;
   defaultCountry?: PhoneCountry;
+  /** The page for signing up, where the Tenant takes new accounts. */
+  signUp?: string;
 }) {
   const [client] = useState(() =>
     createClient({
@@ -89,6 +92,7 @@ export function SignInForm({
     language,
     ways,
     defaultCountry,
+    signUp,
     describedBy: ended ? `${id}alert` : undefined,
     // What was said of the fields of the password form is of no use once it was left.
     onLeave: () => {

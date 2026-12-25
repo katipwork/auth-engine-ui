@@ -21,6 +21,11 @@ const operations = [
   ['post', '/user/second-factor/confirmation'],
   ['post', '/user/identifiers'],
   ['post', '/user/identifiers/{identifier_id}/verification'],
+  ['post', '/users'],
+  ['post', '/email-verifications'],
+  ['post', '/email-verification-codes'],
+  ['post', '/phone-verifications'],
+  ['post', '/phone-verification-codes'],
 ];
 
 const [source, release] = process.argv.slice(2);

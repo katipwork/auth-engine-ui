@@ -69,6 +69,7 @@ export function SecondStep({
   afterSignIn,
   brand,
   defaultCountry,
+  canLeave = true,
   onLeave,
 }: {
   client: Client;
@@ -77,6 +78,8 @@ export function SecondStep({
   afterSignIn: string;
   brand: Look;
   defaultCountry?: PhoneCountry | undefined;
+  /** `false` where there is nowhere to go back to, so that no way back is offered. */
+  canLeave?: boolean;
   onLeave: (error?: SignInError) => void;
 }) {
   const [flow] = useState(() => createSecondStepFlow(client, pending, language));
@@ -173,7 +176,7 @@ export function SecondStep({
   );
   const said = (refusal && describe(language, view, refusal)) ?? undefined;
   const busy = 'busy' in view && view.busy;
-  const back = (
+  const back = canLeave ? (
     <button
       type="button"
       className="ae-link"
@@ -182,7 +185,7 @@ export function SecondStep({
     >
       {words.backToSignIn}
     </button>
-  );
+  ) : null;
   const links = <div className="ae-links">{back}</div>;
   const send = (code: string) => void flow.submitCode(code);
 

@@ -38,6 +38,9 @@ export async function SignIn({ auth, layout = 'page' }: { auth: AuthEngine; layo
       {...(options.defaultCountry && isPhoneCountry(options.defaultCountry)
         ? { defaultCountry: options.defaultCountry }
         : {})}
+      {...(tenant?.sign_up === 'open' && options.pages?.signUp
+        ? { signUp: options.pages.signUp }
+        : {})}
       {...(options.appName ? { appName: options.appName } : {})}
       {...(options.logo ? { logo: options.logo } : {})}
       {...(error ? { initialError: error } : {})}

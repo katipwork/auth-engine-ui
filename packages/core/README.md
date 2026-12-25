@@ -9,9 +9,13 @@ to sign a person in. It depends on no framework and not on the DOM.
 | ---------------------- | -------------------------------------------------------------------------- |
 | `createClient`         | the User API calls the pages make; errors carry the code and `Retry-After` |
 | `createSignInFlow`     | the sign-in as a state machine: password, code by email or SMS, and link   |
+| `createSignUpFlow`     | registration and verification: password or none, phone, code and link      |
 | `createSecondStepFlow` | what follows a Pending Sign-in: Second Factor, Enrolment, Identifier       |
 | `messages`             | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`   | the words of the second step                                               |
+| `signUpMessages`       | the words of signing up                                                    |
+| `signUpWays`           | what a Tenant's sign-in options offer a new person                         |
+| `checkNewPassword`     | what can be said of a new password before it is sent                       |
 | `signInWays`           | which ways in a Tenant's sign-in options offer                             |
 | `signInLinkOf`         | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
 | `readCode`             | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |

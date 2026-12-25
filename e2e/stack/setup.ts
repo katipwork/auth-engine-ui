@@ -88,6 +88,21 @@ export default async function setup() {
       second_factor_policy: 'required',
       ...codes,
     });
+    const both = {
+      identifier_kinds: ['email', 'phone'] as ('email' | 'phone')[],
+      ...phones,
+      ...codes,
+    };
+    const signUp = await tenant({ session_cookie: 'enabled', ...both });
+    const signUpUnprotected = await tenant({
+      session_cookie: 'enabled',
+      enumeration_protection: 'disabled',
+      ...both,
+    });
+    await signUpUnprotected.createPhoneUser('+66812340005');
+    const signUpClosed = await tenant({ session_cookie: 'enabled', sign_up: 'closed' });
+    // The one that a test closes while its page is open.
+    const signUpClosing = await tenant({ session_cookie: 'enabled', ...sender });
     // Phone numbers only, and a Second Factor for every account.
     const secondPhone = await tenant(
       {
@@ -133,12 +148,28 @@ export default async function setup() {
       },
       [],
     );
-    // Every test adds from one address, more often than a person would.
-    for (const created of [identifier, enrolThenIdentifier, needsEmail]) {
+    // Every test adds and registers from one address, more often than a person would.
+    for (const created of [
+      identifier,
+      enrolThenIdentifier,
+      needsEmail,
+      secondFactor,
+      noCookie,
+      phoneOnly,
+      signUp,
+      signUpUnprotected,
+      signUpClosing,
+    ]) {
       await created.limit({
-        rate_limits: { registration_by_client_address: 1000, sms_by_client_address: 1000 },
+        rate_limits: {
+          registration_by_client_address: 1000,
+          sms_by_client_address: 1000,
+          verification_by_client_address: 1000,
+          new_code_by_client_address: 1000,
+        },
       });
     }
+    await noCookie.configure(sender);
 
     const app = async (
       url: string,
@@ -191,6 +222,21 @@ export default async function setup() {
       }),
       E2E_NEEDS_EMAIL_URL: await app(engine.url, needsEmail.publishableKey),
       E2E_ENROL_IDENTIFIER_URL: await app(engine.url, enrolThenIdentifier.publishableKey),
+      E2E_SIGNUP_URL: await app(engine.url, signUp.publishableKey, {
+        env: { EXAMPLE_DEFAULT_COUNTRY: 'TH' },
+      }),
+      E2E_NO_PAGES_URL: await app(engine.url, signUp.publishableKey, {
+        env: { EXAMPLE_NO_PAGES: 'true' },
+      }),
+      E2E_UNPROTECTED_URL: await app(engine.url, signUpUnprotected.publishableKey, {
+        env: { EXAMPLE_DEFAULT_COUNTRY: 'TH' },
+      }),
+      E2E_CLOSED_URL: await app(engine.url, signUpClosed.publishableKey, {
+        env: { EXAMPLE_NO_PAGES: 'true' },
+      }),
+      E2E_CLOSING_URL: await app(engine.url, signUpClosing.publishableKey, {
+        env: { EXAMPLE_APP_NAME: brandName },
+      }),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
         cookieMode.publishableKey,
@@ -204,6 +250,18 @@ export default async function setup() {
     await secondFactor.configure({
       sign_in_link_url: `${apps.E2E_SECOND_FACTOR_URL.origin}/login`,
     });
+    // Where the link of a verification points. It keeps what the address has.
+    for (const [created, { origin }] of [
+      [signUp, apps.E2E_SIGNUP_URL],
+      [signUpUnprotected, apps.E2E_UNPROTECTED_URL],
+      [signUpClosing, apps.E2E_CLOSING_URL],
+      [secondFactor, apps.E2E_SECOND_FACTOR_URL],
+      [identifier, apps.E2E_IDENTIFIER_URL],
+      [enrolThenIdentifier, apps.E2E_ENROL_IDENTIFIER_URL],
+      [noCookie, apps.E2E_COOKIE_OFF_URL],
+    ] as const) {
+      await created.configure({ verification_link_url: `${origin}/signup?from=mail%20box` });
+    }
     process.env['E2E_MESSAGES_URL'] = engine.messagesUrl;
     process.env['E2E_CODE_SECRET_KEY'] = byCode.secretKey;
     process.env['E2E_CODE_USERS'] = JSON.stringify(byCode.users);
@@ -227,6 +285,8 @@ export default async function setup() {
       IDENTIFIER: identifier,
       ENROL_IDENTIFIER: enrolThenIdentifier,
       NEEDS_EMAIL: needsEmail,
+      SIGNUP: signUp,
+      CLOSING: signUpClosing,
     })) {
       process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
     }

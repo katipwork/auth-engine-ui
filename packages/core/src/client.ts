@@ -6,6 +6,10 @@ export type PendingSignIn = components['schemas']['PendingSignIn'];
 export type SessionDetails = components['schemas']['SessionDetails'];
 export type SignInOptions = components['schemas']['SignInOptions'];
 export type SignInCodeRequest = components['schemas']['SignInCodeRequest'];
+export type RegisterRequest = components['schemas']['RegisterRequest'];
+export type VerificationRequest = components['schemas']['VerifyEmailRequest'];
+
+type IdentifierKind = components['schemas']['IdentifierKind'];
 
 /** What a sign-in ends in. The Session itself is in a cookie, which the client never reads. */
 export type SignInResult = { status: 'signed_in' } | { status: 'pending'; pending: PendingSignIn };
@@ -174,13 +178,34 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
     async requestSignInCode(body: SignInCodeRequest): Promise<void> {
       await request('POST', '/sign-in-codes', { body, empty: 202 });
     },
+    /**
+     * Gives the id that the code is returned with. auth-engine answers the same where the address
+     * or number has an account and nothing was sent.
+     */
+    async register(body: RegisterRequest): Promise<string> {
+      const { challenge_id: id } = await request('POST', '/users', { body });
+      if (typeof id !== 'string') throw new AuthEngineError('unexpected_response');
+      return id;
+    },
+    /** Signs the person in, or leaves them with a Pending Sign-in. */
+    async verifyRegistration(
+      kind: IdentifierKind,
+      body: VerificationRequest,
+    ): Promise<SignInResult> {
+      return resultOf(await request('POST', `/${kind}-verifications`, { body }));
+    },
+    /** Accepted whether or not anything was sent. */
+    async requestVerificationCode(kind: IdentifierKind, challengeId: string): Promise<void> {
+      const body = { challenge_id: challengeId };
+      await request('POST', `/${kind}-verification-codes`, { body, empty: 202 });
+    },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;
     },
     async signOut(token: string): Promise<void> {
       await request('DELETE', '/session', { token });
     },
-    async getSignInOptions() {
+    async getSignInOptions(): Promise<SignInOptions> {
       return (await request('GET', '/sign-in-options')) as unknown as SignInOptions;
     },
   };

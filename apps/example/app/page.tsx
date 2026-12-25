@@ -21,6 +21,8 @@ export default function Home() {
       <p>Nothing here is ready for use.</p>
       <p>
         <a href="/login">Sign in</a>
+        {' · '}
+        <a href="/signup">Sign up</a>
       </p>
       <Sample title="Default look" />
       <Sample title="Follows the system" theme="system" />

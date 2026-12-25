@@ -97,3 +97,12 @@
   text-align: center;
   text-decoration: none;
 }
+
+/* A question with the link that answers it, a space apart. */
+.ae-sign-in .ae-ask {
+  margin: 0;
+}
+
+.ae-sign-in .ae-ask .ae-link {
+  padding-inline: 0;
+}

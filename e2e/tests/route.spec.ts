@@ -7,7 +7,7 @@ const refused = [
   '/auth-engine/v1/admin/users',
   '/auth-engine/v1/admin/tenant',
   '/auth-engine/v1/management/tenants',
-  '/auth-engine/v1/users',
+  '/auth-engine/v1/users/usr_1',
   '/auth-engine/v1/session',
   '/auth-engine/v1%2Fsessions',
   '/auth-engine/v1%252Fsessions',

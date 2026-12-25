@@ -171,7 +171,7 @@ test('a Tenant that takes phone numbers only shows the phone screen at once', as
     'Start with + and the country code, such as +66812345678',
   );
   await expect(page.getByLabel('Email')).toHaveCount(0);
-  await expect(page.locator('.ae-link')).toHaveCount(0);
+  await expect(page.locator('button.ae-link')).toHaveCount(0);
 
   // Without a default country nothing is guessed.
   await page.getByLabel('Phone number').fill('081 234 0004');
@@ -189,7 +189,7 @@ test('a Tenant with codes off offers none', async ({ page }) => {
   await page.goto('/login');
 
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
-  await expect(page.locator('.ae-link')).toHaveCount(0);
+  await expect(page.locator('button.ae-link')).toHaveCount(0);
 });
 
 test('a wrong code is told under the field, and the right one still works', async ({ page }) => {

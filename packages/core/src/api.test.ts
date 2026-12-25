@@ -31,6 +31,11 @@ test('the vendored document holds the operations of the library, and no prose', 
     'post /user/second-factor/confirmation',
     'post /user/identifiers',
     'post /user/identifiers/{identifier_id}/verification',
+    'post /users',
+    'post /email-verifications',
+    'post /email-verification-codes',
+    'post /phone-verifications',
+    'post /phone-verification-codes',
   ]);
   expect(text).not.toMatch(/"description": "[^"]|"summary"|"x-(?!auth-engine-release)/);
 });

@@ -15,7 +15,9 @@ export type Tenant =
   | 'SECOND_THAI'
   | 'IDENTIFIER'
   | 'ENROL_IDENTIFIER'
-  | 'NEEDS_EMAIL';
+  | 'NEEDS_EMAIL'
+  | 'SIGNUP'
+  | 'CLOSING';
 
 const fromBase32 = (secret: string) => {
   const bits = [...secret]

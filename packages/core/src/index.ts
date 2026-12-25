@@ -8,11 +8,13 @@ export {
   type Fetch,
   type IdentifierToAdd,
   type PendingSignIn,
+  type RegisterRequest,
   type SessionDetails,
   type SignInCodeRequest,
   type SignInOptions,
   type SignInRequest,
   type SignInResult,
+  type VerificationRequest,
 } from './client.js';
 export {
   createSignInFlow,
@@ -48,3 +50,12 @@ export {
   type SecondStepState,
 } from './second-step.js';
 export { secondStepMessages, type SecondStepMessages } from './second-step-messages.js';
+export {
+  createSignUpFlow,
+  signUpWays,
+  type SignUpError,
+  type SignUpFlow,
+  type SignUpState,
+  type SignUpWays,
+} from './sign-up.js';
+export { signUpMessages, type SignUpMessages } from './sign-up-messages.js';

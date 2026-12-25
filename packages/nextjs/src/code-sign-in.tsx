@@ -3,19 +3,19 @@
 import './code-sign-in.css';
 import {
   messages,
-  signInLinkOf,
-  withoutSignInLink,
+  signUpMessages,
   type Language,
   type PhoneCountry,
   type SignInFlow,
   type SignInState,
   type SignInWays,
 } from '@katipwork/auth-engine-core';
-import { useRouter, useSearchParams } from 'next/navigation.js';
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { CodeForm } from './code-form.js';
 import { FieldError } from './field-error.js';
+import { PageLink } from './page-link.js';
 import { PhoneField, phoneNumberIn } from './phone-field.js';
+import { useLink } from './use-link.js';
 
 type Screen = 'password' | 'email' | 'phone' | 'link';
 
@@ -38,6 +38,7 @@ export function useCodeSignIn({
   ways,
   defaultCountry,
   describedBy,
+  signUp,
   onLeave,
 }: {
   flow: SignInFlow;
@@ -49,13 +50,13 @@ export function useCodeSignIn({
   defaultCountry?: PhoneCountry | undefined;
   /** For the phone field: what was said above the form that is to be read with it. */
   describedBy?: string | undefined;
+  /** The page for signing up, where one is to be offered. */
+  signUp?: string | undefined;
   onLeave: () => void;
 }) {
   const words = messages[language];
-  const query = useSearchParams();
-  const router = useRouter();
   // Read once: the values leave the address, and the screen for them stays.
-  const [link] = useState(() => signInLinkOf(query));
+  const link = useLink();
   const home: Screen = ways.email ? 'password' : 'phone';
   const [screen, setScreen] = useState<Screen>(link ? 'link' : home);
   const [email, setEmail] = useState('');
@@ -81,20 +82,6 @@ export function useCodeSignIn({
   const broken = screen === 'link' && error?.kind === 'broken_link';
   // What the card shows. A link that failed is a screen of its own: its button is gone.
   const shown = sent ? 'code' : broken ? 'broken' : screen;
-
-  useEffect(() => {
-    if (!link) return;
-    // After the effects of this first render: Next.js watches the history only from its own, and
-    // would otherwise go on holding the address with the values in it.
-    const timer = setTimeout(() => {
-      const { pathname, search, hash } = window.location;
-      window.history.replaceState(null, '', `${pathname}${withoutSignInLink(search)}${hash}`);
-      // The router also keeps the query it drew the page from, and writes it into the history
-      // state. Drawing the page again, from the address as it is now, takes it out there too.
-      router.refresh();
-    });
-    return () => clearTimeout(timer);
-  }, [link, router]);
 
   const before = useRef(shown);
   useEffect(() => {
@@ -133,6 +120,14 @@ export function useCodeSignIn({
     </button>
   );
   const links = (...entries: (ReactNode | false)[]) => <div className="ae-links">{entries}</div>;
+  // Under the other ways of the first screen.
+  const ask =
+    signUp === undefined ? null : (
+      <p className="ae-ask" key="sign-up">
+        {signUpMessages[language].noAccount}{' '}
+        <PageLink href={signUp}>{signUpMessages[language].signUp}</PageLink>
+      </p>
+    );
   const submitButton = (label: string) => (
     <button type="submit" className="ae-submit" disabled={!ready} aria-disabled={busy || undefined}>
       {label}
@@ -246,7 +241,7 @@ export function useCodeSignIn({
                 }}
               />
               {submitButton(words.sendCode)}
-              {ways.email ? links(way('password', words.useEmail)) : null}
+              {ways.email ? links(way('password', words.useEmail)) : ask ? links(ask) : null}
             </form>
           ),
         };
@@ -297,10 +292,11 @@ export function useCodeSignIn({
     email,
     /** What stands under the button of the password form. */
     links:
-      ways.emailCode || ways.phone
+      ways.emailCode || ways.phone || ask
         ? links(
             ways.emailCode && way('email', words.useCode),
             ways.phone && way('phone', words.usePhone),
+            ask,
           )
         : null,
   };

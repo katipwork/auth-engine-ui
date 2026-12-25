@@ -16,6 +16,7 @@ export function CodeForm({
   refusal = words.wrongCode,
   label = words.code,
   incomplete = words.enterCode,
+  confirm = words.confirmCode,
   recovery = false,
   again,
   other,
@@ -30,6 +31,8 @@ export function CodeForm({
   label?: string;
   /** What is said of a code that is not all there. */
   incomplete?: string;
+  /** What the button says. */
+  confirm?: string;
   /** For a Recovery Code, which has letters and is not one that a phone can fill in. */
   recovery?: boolean;
   /** For a code that was sent, which can be asked for again from `at`, in ms since the epoch. */
@@ -87,7 +90,7 @@ export function CodeForm({
           <FieldError id={`${id}error`}>{error}</FieldError>
         </div>
         <button type="submit" className="ae-submit" aria-disabled={busy || undefined}>
-          {words.confirmCode}
+          {confirm}
         </button>
       </form>
       {again ? (

@@ -2,8 +2,8 @@
 
 **Not ready for use.** This package is not published, and every name below may still change.
 
-auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
-address and a password, with a code sent by email or SMS, or with the link in the email; a
+auth-engine sign-in pages for the Next.js App Router. So far a person can sign up with an email
+address or a phone number, sign in with an email address and a password, with a code sent by email or SMS, or with the link in the email; a
 server component knows who they are, and they can be signed out. An account with a Second Factor
 is asked for it, and one that has to add one does so on the same page, as does an account that
 lacks an email address or phone number that the Tenant requires.
@@ -73,6 +73,46 @@ also be typed as it is written there, such as `081 234 5678`, and a `0` left aft
 code, as in `+66 081 234 5678`, is dropped where the rules of that country say so. The numbering
 rules (about 45 kB compressed) are then fetched when the phone screen is opened, and never
 otherwise.
+
+## Signing up
+
+`<SignUp />` is the page for a new account. Place it on the page that `pages.signUp` names:
+
+```tsx
+// app/signup/page.tsx
+import { SignUp } from '@katipwork/auth-engine-nextjs';
+import { auth } from '@/auth';
+
+export default function Page() {
+  return <SignUp auth={auth} />;
+}
+```
+
+What it asks for follows the Tenant's settings:
+
+| What is offered                  | Offered when                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| anything at all                  | `sign_up` is `open`, which it is unless set; else the page says that sign-up is closed |
+| an email address with a password | `identifier_kinds` has `email`                                                         |
+| an email address without one     | also `email_code_sign_in` is `enabled`                                                 |
+| a phone number, with no password | `identifier_kinds` has `phone`                                                         |
+
+`<SignIn />` links to it where `sign_up` is `open` and `pages.signUp` is named.
+
+- **A Sender.** As for codes: SMTP or HTTP for email, HTTP for SMS, and `sms_allowed_prefixes`.
+- **The link.** Set the Tenant's `verification_link_url` to the address of the page that
+  `<SignUp />` is on, such as `https://app.example.com/signup`. auth-engine refuses a
+  registration by email without it. The link is treated as that of a sign-in is: it signs nobody
+  in until the button is pressed, its two values leave the address bar, and your access logs
+  should not write down the query.
+- **Traits** are not collected. A Traits Schema that requires one refuses every registration from
+  this page, and your server's log says so.
+- **An address that has an account** is answered as a new one is, and sent no code. Only a Tenant
+  that set `enumeration_protection` to `disabled` is told that it has one.
+- **Limits.** auth-engine takes 20 registrations an hour from a client address, and 10 requests
+  that could send an SMS. Without a proxy (below) all your visitors are one address.
+- **Turnstile** is not shown yet. A Tenant that guards `registration` or `new_code` with it cannot
+  sign people up from this page.
 
 ## Put a proxy in front of your application
 
@@ -203,7 +243,7 @@ Each way in has a page of its own, and you place one component on each. `pages` 
 paths, once. `pages` and each path in it may be left out: a link to a page that is not named is not
 shown, and no path is guessed. A link is a whole navigation, as going to `afterSignIn` is.
 
-On `<SignIn />` itself there is one setting, `layout`; see "The look".
+On `<SignIn />` and `<SignUp />` themselves there is one setting, `layout`; see "The look".
 
 ## The second step
 
@@ -257,14 +297,17 @@ It forwards these requests and nothing else, never the Admin API or the Manageme
 - `POST /v1/user/identifiers`
 - `POST /v1/user/identifiers/{identifier_id}/verification`, where the id has the shape that
   auth-engine gives its ids
+- `POST /v1/users`
+- `POST /v1/email-verifications` and `POST /v1/phone-verifications`
+- `POST /v1/email-verification-codes` and `POST /v1/phone-verification-codes`
 
-The last four are for a Pending Sign-in only, and no cookie goes with them. Of the cookies of your
-application the route passes on the Session's only, with the first two. It refuses a request whose
+Of the cookies of your application the route passes on the Session's only, with
+`POST /v1/sessions` and `POST /v1/sign-in-codes`, and no cookie with the others. It refuses a request whose
 `Origin` is not of the host that was addressed.
 
 ## The look
 
-`<SignIn />` draws the whole page: it fills the window with the page colour
+`<SignIn />` and `<SignUp />` draw the whole page: it fills the window with the page colour
 (`--ae-color-page`) and puts one card, at most 420px wide, in the middle. Where its container
 is 480px or narrower, the card has no border, starts at the top and fills the window with its own
 colour. The component brings its stylesheet with it.
