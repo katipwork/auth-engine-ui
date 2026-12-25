@@ -1,5 +1,6 @@
 import { AuthEngineError, type Client } from './client.js';
 import type { Language } from './messages.js';
+import { isPasswordRefusal, type PasswordRefusal } from './new-password.js';
 
 /** A link is sent for an address at most this often. A request that comes sooner does nothing. */
 export const secondsBetweenResetLinks = 5 * 60;
@@ -16,7 +17,7 @@ export type ResetRequestError =
 export type NewPasswordError =
   | ResetError
   /** A refusal of the password alone. The token still works. */
-  | { kind: 'password'; code: 'password_too_short' | 'password_too_long' | 'password_breached' };
+  | { kind: 'password'; code: PasswordRefusal };
 
 /** A link that was asked for. Whether one was sent, auth-engine does not say. */
 export interface AskedLink {
@@ -74,6 +75,9 @@ const store = <State>(initial: State) => {
 /** Asking for the link by which a forgotten password is replaced. */
 export function createResetRequestFlow(client: Client, now: () => number = Date.now) {
   const { getState, subscribe, become } = store<ResetRequestState>({ status: 'ready' });
+  // When each address may be asked for again. A request that comes sooner is accepted and sends
+  // nothing, so a countdown that began anew for it would promise too much.
+  const asked = new Map<string, number>();
 
   return {
     getState,
@@ -83,20 +87,26 @@ export function createResetRequestFlow(client: Client, now: () => number = Date.
       const state = getState();
       if (state.status !== 'ready') return;
       const before = state.sent;
+      const waiting = asked.get(email);
+      if (waiting !== undefined && now() < waiting) {
+        return become({ status: 'ready', sent: { email, again: waiting } });
+      }
       become({ status: 'submitting', ...(before ? { sent: before } : {}) });
       try {
         await client.requestPasswordReset({ email, language });
-        become({
-          status: 'ready',
-          sent: { email, again: now() + secondsBetweenResetLinks * 1000 },
-        });
+        const again = now() + secondsBetweenResetLinks * 1000;
+        asked.set(email, again);
+        become({ status: 'ready', sent: { email, again } });
       } catch (cause) {
         const error: ResetRequestError =
           codeOf(cause) === 'identifier_not_found' ? { kind: 'unknown_address' } : errorOf(cause);
+        // An unknown address is said under its field, so there is no screen of a sent link left.
         const sent =
-          before && error.kind === 'wait'
-            ? { ...before, again: now() + error.seconds * 1000 }
-            : before;
+          error.kind === 'unknown_address'
+            ? undefined
+            : before && error.kind === 'wait'
+              ? { ...before, again: now() + error.seconds * 1000 }
+              : before;
         become({ status: 'ready', error, ...(sent ? { sent } : {}) });
       }
     },
@@ -125,11 +135,9 @@ export function createNewPasswordFlow(client: Client, token: string | undefined)
       } catch (cause) {
         const code = codeOf(cause);
         if (code === 'invalid_reset_token') return become({ status: 'expired' });
-        const refused =
-          code === 'password_too_short' ||
-          code === 'password_too_long' ||
-          code === 'password_breached';
-        become({ status: 'ready', error: refused ? { kind: 'password', code } : errorOf(cause) });
+        const error: NewPasswordError =
+          code && isPasswordRefusal(code) ? { kind: 'password', code } : errorOf(cause);
+        become({ status: 'ready', error });
       }
     },
   };

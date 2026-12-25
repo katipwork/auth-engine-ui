@@ -12,7 +12,7 @@ import {
   type NewPasswordError,
   type PasswordRefusal,
 } from '@katipwork/auth-engine-core';
-import { useSearchParams } from 'next/navigation.js';
+import { useRouter, useSearchParams } from 'next/navigation.js';
 import { useEffect, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { Card, type Look } from './card.js';
 import { NewPasswordField } from './new-password-field.js';
@@ -38,6 +38,7 @@ export function NewPasswordForm({
   forgotPassword?: string;
 }) {
   const query = useSearchParams();
+  const router = useRouter();
   // Read once: the token leaves the address, and is held in the flow and nowhere else.
   const [{ flow, carried }] = useState(() => ({
     flow: createNewPasswordFlow(pageClient(), resetTokenOf(query)),
@@ -73,8 +74,12 @@ export function NewPasswordForm({
     else setSaidHere(true);
   }, [state.status, signIn, by]);
   useEffect(() => {
-    if (error?.kind === 'password') input.current?.focus();
-  }, [error]);
+    if (error?.kind !== 'password') return;
+    input.current?.focus();
+    // The minimum that the page knows is not the Tenant's: it was changed, or could not be read.
+    // Drawn again, the page reads it, and the flow keeps the token.
+    if (error.code === 'password_too_short') router.refresh();
+  }, [error, router]);
 
   const screen =
     state.status === 'expired' || state.status === 'no_link'

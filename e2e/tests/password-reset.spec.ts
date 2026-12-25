@@ -160,6 +160,8 @@ test('an invited person chooses a first password, in words of its own', async ({
   );
   await expect(page.locator('.ae-root')).not.toContainText(/new|again|forgot/i);
   await expect(page).toHaveURL(`${origin()}/welcome`);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+  await expect.poll(() => readable(page)).not.toContain(address.searchParams.get('token'));
 
   await save(page, chosen, 'Password', 'Set password');
 
@@ -185,6 +187,18 @@ test('a link opened a second time says so, and offers a new one', async ({ page 
   await expect(heading(page, 'This link no longer works')).toBeFocused();
   await link(page, 'Ask for a new link').click();
   await expect(page).toHaveURL(`${origin()}/forgot-password`);
+});
+
+test('the notice is left behind with the screen it arrived on', async ({ page }) => {
+  await page.goto(`${env('E2E_CODE_URL')}/login`);
+  await page.evaluate(() => sessionStorage.setItem('auth-engine:password-set', 'reset'));
+  await page.reload();
+  await expect(notice(page)).toHaveText(resetDone);
+
+  await button(page, 'Get a code by email instead').click();
+
+  await expect(heading(page, 'Get a code by email')).toBeVisible();
+  await expect(page.getByText(resetDone)).toHaveCount(0);
 });
 
 test('an invited person whose link was used is led to ask for a new one', async ({ page }) => {
@@ -227,7 +241,8 @@ test('a password that is refused leaves the token for another', async ({ page })
     const answered = page.waitForResponse('**/v1/password-resets');
     await save(page, 'twelve chars');
     expect((await answered).status()).toBe(400);
-    await expect(page.getByText('Use at least 8 characters')).toBeVisible();
+    // The page learns the minimum that it did not know.
+    await expect(page.getByText('Use at least 16 characters')).toBeVisible();
     await expect(newPassword(page)).toBeFocused();
 
     await save(page, 'sixteen characters or more');

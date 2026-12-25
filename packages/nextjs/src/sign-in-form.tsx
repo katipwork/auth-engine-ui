@@ -87,6 +87,8 @@ export function SignInForm({
   const emailInput = useRef<HTMLInputElement>(null);
   // Set when the second step was left, so that the focus is put on the screen that follows.
   const returned = useRef(false);
+  // The notice of a new password is for the screen that the person arrives at.
+  const [left, setLeft] = useState(false);
   const id = useId();
   const words = messages[language];
   const ended = state.status === 'ready' && state.error?.kind === 'ended';
@@ -101,6 +103,7 @@ export function SignInForm({
     describedBy: ended ? `${id}alert` : undefined,
     // What was said of the fields of the password form is of no use once it was left.
     onLeave: () => {
+      setLeft(true);
       setInvalid({});
       setShown(false);
     },
@@ -174,7 +177,7 @@ export function SignInForm({
       lead={code.screen?.lead ?? words.signInLead}
       {...brand}
     >
-      <PasswordSetNotice language={language} />
+      {left ? null : <PasswordSetNotice language={language} />}
       {/* Both regions are there from the start, so that what appears in them is announced. */}
       <div className="ae-alert" role="alert" id={`${id}alert`}>
         {/* Put in by the browser, also when the server knew it: what is in the page from

@@ -57,16 +57,47 @@ test.each([
 
 test('asking again too soon keeps the screen and counts down anew', async () => {
   const { client } = answering([202], refused('rate_limited', 429, { 'Retry-After': '90' }));
-  const flow = createResetRequestFlow(client, () => 1000);
+  let time = 1000;
+  const flow = createResetRequestFlow(client, () => time);
   await flow.request('ada@example.com', 'en');
+  time = 301_000;
 
   await flow.request('ada@example.com', 'en');
 
   expect(flow.getState()).toEqual({
     status: 'ready',
     error: { kind: 'wait', seconds: 90 },
-    sent: { email: 'ada@example.com', again: 91_000 },
+    sent: { email: 'ada@example.com', again: 391_000 },
   });
+});
+
+test('an address that was just asked for is not asked for again, and keeps its wait', async () => {
+  const { client, sent } = answering([202]);
+  let time = 1000;
+  const flow = createResetRequestFlow(client, () => time);
+  await flow.request('ada@example.com', 'en');
+  flow.reset();
+  time = 61_000;
+
+  await flow.request('ada@example.com', 'en');
+
+  expect(sent).toHaveLength(1);
+  expect(flow.getState()).toEqual({
+    status: 'ready',
+    sent: { email: 'ada@example.com', again: 301_000 },
+  });
+});
+
+test('an address found to be unknown when asked again goes back to its field', async () => {
+  const { client } = answering([202], refused('identifier_not_found', 404));
+  let time = 0;
+  const flow = createResetRequestFlow(client, () => time);
+  await flow.request('ada@example.com', 'en');
+  time = 300_000;
+
+  await flow.request('ada@example.com', 'en');
+
+  expect(flow.getState()).toEqual({ status: 'ready', error: { kind: 'unknown_address' } });
 });
 
 test.each(['password_too_short', 'password_too_long', 'password_breached'])(
