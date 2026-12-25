@@ -1,6 +1,11 @@
 // Tenants, their keys and their Users, made through the Management API and the Admin API.
 
-const call = async (method: string, url: string, headers: Record<string, string>, body?: object) => {
+const call = async (
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  body?: object,
+) => {
   const response = await fetch(url, {
     method,
     headers: { ...headers, 'Content-Type': 'application/json' },
