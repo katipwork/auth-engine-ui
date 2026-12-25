@@ -111,6 +111,16 @@
   background: var(--ae-role-color-surface);
 }
 
+.ae-sign-in input[aria-invalid='true'] {
+  border-color: var(--ae-role-color-danger);
+  border-width: var(--ae-role-border-width-invalid);
+}
+
+.ae-sign-in .ae-field-error {
+  color: var(--ae-role-color-danger);
+  font-size: var(--ae-role-font-size-small);
+}
+
 .ae-sign-in .ae-password {
   display: flex;
   gap: var(--ae-role-space-label);

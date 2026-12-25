@@ -10,6 +10,8 @@ export interface Messages {
   hide: string;
   showPassword: string;
   hidePassword: string;
+  enterEmail: string;
+  enterPassword: string;
   wrongCredentials: string;
   unreachable: string;
   notAvailable: string;
@@ -43,6 +45,8 @@ export const messages: Record<Language, Messages> = {
     hide: 'Hide',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    enterEmail: 'Enter a full email, such as ada@example.com',
+    enterPassword: 'Enter your password',
     wrongCredentials: 'The email or password is not right',
     unreachable: 'We cannot reach the sign-in service. Try again in a moment',
     notAvailable: 'Signing in is not available',
@@ -58,6 +62,8 @@ export const messages: Record<Language, Messages> = {
     hide: 'ซ่อน',
     showPassword: 'แสดง รหัสผ่าน',
     hidePassword: 'ซ่อน รหัสผ่าน',
+    enterEmail: 'กรอกอีเมลให้ครบ เช่น ada@example.com',
+    enterPassword: 'ใส่รหัสผ่าน',
     wrongCredentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
     unreachable: 'ติดต่อระบบเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่',
     notAvailable: 'ขณะนี้ยังเข้าสู่ระบบไม่ได้',

@@ -26,7 +26,7 @@ export interface Connection {
 const isPath = (value: string) => {
   const base = 'http://application.invalid';
   // A browser drops tabs and line breaks and reads "\" as "/", so that "/\t/host" is a host.
-  if (!value.startsWith('/') || /[\\\s\p{Cc}]/u.test(value)) return false;
+  if (!value.startsWith('/') || value.startsWith('//') || /[\\\s\p{Cc}]/u.test(value)) return false;
   return new URL(value, base).origin === base;
 };
 

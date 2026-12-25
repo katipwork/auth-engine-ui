@@ -15,6 +15,13 @@ const release = (JSON.parse(readFileSync(vendored, 'utf8')) as { 'x-auth-engine-
 const image = `ghcr.io/katipwork/auth-engine:${release}`;
 const postgres = 'postgres:17-alpine';
 
+/** Runs every one, and then fails when one of them did. */
+export async function settle(tasks: (() => Promise<unknown>)[]) {
+  const results = await Promise.allSettled(tasks.map((task) => task()));
+  const failed = results.filter((result) => result.status === 'rejected');
+  if (failed.length > 0) throw new AggregateError(failed.map((result) => result.reason));
+}
+
 const secret = () => randomBytes(32).toString('base64');
 
 async function until(what: string, ready: () => Promise<unknown>) {
@@ -36,9 +43,16 @@ export async function startAuthEngine() {
   const containers: string[] = [];
   let network: string | undefined;
 
+  // Made first and started after, so that its id is known also when it does not start.
+  const start = async (...args: string[]) => {
+    const id = await docker('create', ...args);
+    containers.push(id);
+    await docker('start', id);
+    return id;
+  };
   const stop = async () => {
     // By the ids of what was made here, the newest first.
-    for (const id of containers.splice(0).reverse()) await docker('rm', '-f', '-v', id);
+    await settle(containers.splice(0).map((id) => () => docker('rm', '-f', '-v', id)));
     if (network) await docker('network', 'rm', network);
     network = undefined;
   };
@@ -54,11 +68,9 @@ export async function startAuthEngine() {
       '{{range .IPAM.Config}}{{.Gateway}} {{end}}',
     );
     const database = `${name}-db`;
-    containers.push(
-      await docker(
-        ...['run', '-d', '--name', database, '--network', name],
-        ...['-e', 'POSTGRES_PASSWORD=postgres', postgres],
-      ),
+    await start(
+      ...['--name', database, '--network', name],
+      ...['-e', 'POSTGRES_PASSWORD=postgres', postgres],
     );
     // Over TCP: the server that sets the database up listens on a socket only.
     await until('PostgreSQL', () =>
@@ -74,11 +86,10 @@ export async function startAuthEngine() {
     await docker('run', '--rm', '--network', name, ...environment, image, 'migrate');
 
     const serve = async (trustedProxies: string) => {
-      const id = await docker(
-        ...['run', '-d', '--network', name, '-p', '127.0.0.1::8080', ...environment],
+      const id = await start(
+        ...['--network', name, '-p', '127.0.0.1::8080', ...environment],
         ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
       );
-      containers.push(id);
       const port = (await docker('port', id, '8080/tcp')).split(':').at(-1);
       // 127.0.0.1, while the pages are on localhost: without X-Forwarded-Host from a trusted
       // proxy, auth-engine cannot take them for one host.

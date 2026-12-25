@@ -59,6 +59,7 @@ test('an account that needs a second step is told so, and is not signed in', asy
   await expect(page.getByRole('status')).toHaveText(
     'This account needs a step that is not supported here yet',
   );
+  await expect(page.getByRole('status')).toBeFocused();
   await expect(page.getByLabel('Email')).toHaveCount(0);
   expect(await context.cookies()).toEqual([]);
 });

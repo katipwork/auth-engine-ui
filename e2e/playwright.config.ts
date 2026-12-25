@@ -7,7 +7,7 @@ export default defineConfig({
   globalSetup: './stack/setup.ts',
   globalTimeout: 10 * 60_000,
   workers: 2,
-  // The proxy of the main application listens here.
-  use: { baseURL: 'http://localhost:3100' },
+  // The proxy of the main application. The setup says where it listens, before the tests run.
+  use: { ...(process.env['E2E_URL'] ? { baseURL: process.env['E2E_URL'] } : {}) },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

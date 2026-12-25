@@ -75,7 +75,9 @@ const cookieOf = (request: Request) => {
 /** Settings of auth-engine or of this application, told on the server. */
 const hints: Record<string, string> = {
   origin_not_allowed:
-    'List the origin of the pages in the Allowed URLs (`allowed_urls`) of the Tenant.',
+    'List the origin of the pages in the Allowed URLs (`allowed_urls`) of the Tenant. For a ' +
+    'browser that already holds a Session cookie, also check that AUTH_ENGINE_TRUSTED_PROXIES ' +
+    'of auth-engine names the address of this server.',
   unauthenticated: 'auth-engine does not know the Publishable Key.',
   wrong_key_kind: 'auth-engine refuses this kind of key here.',
   tenant_disabled: 'The Tenant is disabled.',
@@ -149,7 +151,8 @@ export function createHandlers(options: AuthEngineOptions) {
       json = Object(JSON.parse(text)) as Record<string, unknown>;
     } catch {
       report(`auth-engine answered ${response.status} without JSON. Is \`url\` its address?`);
-      return unavailable();
+      // As for a page that reads the sign-in options: what fails there is between the two.
+      return response.status >= 500 ? refusal(503, 'unreachable') : unavailable();
     }
 
     const passed = new Headers();

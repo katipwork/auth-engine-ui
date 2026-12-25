@@ -63,12 +63,17 @@ describe('configuration', () => {
     expect(create).not.toThrow(/very_secret/);
   });
 
-  test.each(['https://evil.test', '//evil.test', '/\\evil.test', '/\t/evil.test', 'account', ''])(
-    'afterSignIn %j is not a path of the application',
-    (afterSignIn) => {
-      expect(() => createAuthEngine({ ...options, afterSignIn })).toThrow(/afterSignIn/);
-    },
-  );
+  test.each([
+    'https://evil.test',
+    '//evil.test',
+    '//application.invalid/x',
+    '/\\evil.test',
+    '/\t/evil.test',
+    'account',
+    '',
+  ])('afterSignIn %j is not a path of the application', (afterSignIn) => {
+    expect(() => createAuthEngine({ ...options, afterSignIn })).toThrow(/afterSignIn/);
+  });
 
   test('missing values are not an error until they are needed, so that a build passes', async () => {
     const auth = createAuthEngine({ ...options, url: undefined, publishableKey: undefined });
@@ -307,6 +312,17 @@ describe('the route', () => {
     expect(await response.json()).toEqual({ error: { code: 'sign_in_unavailable' } });
   });
 
+  test('a gateway that answers for an auth-engine it cannot reach is unreachable', async () => {
+    answers.push(() => new Response('<html>', { status: 502 }));
+
+    const response = await send(post());
+
+    expect([response.status, await response.json()]).toEqual([
+      503,
+      { error: { code: 'unreachable' } },
+    ]);
+  });
+
   test('an auth-engine that does not answer is unreachable', async () => {
     const response = await send(post());
 
@@ -320,7 +336,7 @@ describe('the route', () => {
 
     await send(post());
 
-    expect(logged()).toMatch(/origin_not_allowed.*Allowed URLs/s);
+    expect(logged()).toMatch(/origin_not_allowed.*Allowed URLs.*AUTH_ENGINE_TRUSTED_PROXIES/s);
   });
 
   test('a body that is too large is not forwarded', async () => {

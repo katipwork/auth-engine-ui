@@ -62,8 +62,7 @@ pnpm --filter @katipwork/e2e exec playwright install chromium
 pnpm e2e
 ```
 
-They start PostgreSQL and auth-engine in containers, on free ports, and remove them again. The
-main application listens on port 3100. On a Linux machine that lacks the libraries Chromium
+They start PostgreSQL and auth-engine in containers, on free ports, and remove them again. On a Linux machine that lacks the libraries Chromium
 needs, add `--with-deps` to the first command. CI runs them on Node.js 24, and skips them for a
 pull request from a fork, which cannot pull the image.
 

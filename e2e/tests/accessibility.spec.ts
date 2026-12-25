@@ -21,6 +21,23 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('an empty or partial field has its words under it', async ({ page }) => {
+  await page.goto('/login');
+  const email = page.getByLabel('Email');
+  const secret = page.getByLabel('Password', { exact: true });
+  await email.fill('ada');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription('Enter a full email, such as ada@example.com');
+  await expect(secret).toHaveAccessibleDescription('Enter your password');
+  expect(await violations(page)).toEqual([]);
+
+  await email.fill('ada@example.com');
+  await expect(email).not.toHaveAttribute('aria-invalid');
+});
+
 test('the whole flow works with the keyboard alone', async ({ page }) => {
   await page.goto('/login');
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });

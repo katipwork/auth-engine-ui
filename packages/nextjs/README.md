@@ -47,8 +47,7 @@ ends that Session, answers the page with an error, and says on your server what 
 ## Put a proxy in front of your application
 
 **A production setup needs a proxy in front of Next.js that writes `X-Forwarded-For`, and no way
-to Next.js around it.** auth-engine slows the guessing of passwords by the person's address
-(twenty wrong passwords from one address are free, then it waits). A route handler of Next.js
+to Next.js around it.** auth-engine slows the guessing of passwords by the person's address. A route handler of Next.js
 cannot see the address of the connection: Next.js writes it into `X-Forwarded-For` only when a
 request has no such header, and keeps whatever a client wrote otherwise. So only a proxy of yours
 can say what the address is.
@@ -75,8 +74,7 @@ that is not one of them.
 
 Then tell the library that the proxy is there, with `trustForwardedFor: true`. **Without it the
 address is not passed on at all.** auth-engine then takes every person for your server, so that
-they all share one count: twenty-one wrong passwords from anyone make everybody wait, up to 15
-minutes at a time. That is what development without a proxy does. Setting it with no proxy in
+they all share one count: enough wrong passwords from anyone make everybody wait. That is what development without a proxy does. Setting it with no proxy in
 front is worse: any client then chooses its own address and is not slowed by it.
 
 ## The application
@@ -137,6 +135,11 @@ export default async function Page() {
   );
 }
 ```
+
+**Under `next dev`, the Session token does reach the page.** React's debugging data, which the
+development server streams to the browser, includes what a server component read from the
+cookies, so a page that calls `getSession()` receives the token, where scripts can get at it. A
+production build does not do this. Do not use real accounts with a development server.
 
 The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 `http://localhost`, though not all of them do.

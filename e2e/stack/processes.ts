@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 const example = fileURLToPath(new URL('../../apps/example/', import.meta.url));
 const next = createRequire(`${example}package.json`).resolve('next/dist/bin/next');
 
-const listen = (server: Server, port = 0) =>
+const listen = (server: Server) =>
   new Promise<number>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve((server.address() as AddressInfo).port));
+    server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port));
   });
 
 /** A port that nothing listens on, for now. */
@@ -35,7 +35,12 @@ export async function startExample(environment: Record<string, string>) {
   const stop = () =>
     new Promise<void>((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();
-      child.once('exit', () => resolve());
+      // A server that hangs must not keep the containers from being removed.
+      const insist = setTimeout(() => child.kill('SIGKILL'), 5_000);
+      child.once('exit', () => {
+        clearTimeout(insist);
+        resolve();
+      });
       child.kill();
     });
 
@@ -55,10 +60,10 @@ export async function startExample(environment: Record<string, string>) {
 }
 
 /**
- * The proxy of the documented setup, as nginx does it: it keeps Host and appends the address it
- * sees to X-Forwarded-For.
+ * A proxy of the documented setup, as nginx does it with `$proxy_add_x_forwarded_for`: it keeps
+ * Host, sets X-Forwarded-Host, and appends the address it sees to X-Forwarded-For.
  */
-export async function startProxy(target: number, port = 0) {
+export async function startProxy(target: number) {
   const server = createServer((incoming, outgoing) => {
     const before = incoming.headers['x-forwarded-for'];
     const address = incoming.socket.remoteAddress!;
@@ -70,6 +75,7 @@ export async function startProxy(target: number, port = 0) {
         path: incoming.url,
         headers: {
           ...incoming.headers,
+          'x-forwarded-host': incoming.headers.host,
           'x-forwarded-for': before ? `${String(before)}, ${address}` : address,
         },
       },
@@ -81,7 +87,7 @@ export async function startProxy(target: number, port = 0) {
     forwarded.on('error', () => outgoing.destroy());
     incoming.pipe(forwarded);
   });
-  const bound = await listen(server, port);
+  const bound = await listen(server);
   return {
     port: bound,
     stop: () =>
