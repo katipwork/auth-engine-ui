@@ -300,6 +300,15 @@ for (const search of ['', '?token=', '?token=a&token=b', `?token=${'a'.repeat(10
   });
 }
 
+test('the welcome page without its token asks nothing of an invited person again', async ({
+  page,
+}) => {
+  await page.goto(`${origin()}/welcome`);
+
+  await expect(heading(page, 'This link does not work')).toBeVisible();
+  await expect(page.locator('.ae-root')).not.toContainText(/new password|again|forgot/i);
+});
+
 test('the person signed in on this browser is signed out by their reset', async ({ page }) => {
   const person = await user();
   await signIn(page, person.email, password, origin());
