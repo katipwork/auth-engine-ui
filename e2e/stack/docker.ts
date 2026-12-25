@@ -52,9 +52,12 @@ export async function startAuthEngine() {
   };
   const stop = async () => {
     // By the ids of what was made here, the newest first.
-    await settle(containers.splice(0).map((id) => () => docker('rm', '-f', '-v', id)));
-    if (network) await docker('network', 'rm', network);
-    network = undefined;
+    try {
+      await settle(containers.splice(0).map((id) => () => docker('rm', '-f', '-v', id)));
+    } finally {
+      if (network) await docker('network', 'rm', network);
+      network = undefined;
+    }
   };
 
   try {
@@ -110,7 +113,8 @@ export async function startAuthEngine() {
       stop,
     };
   } catch (error) {
-    await stop();
+    // What failed first is what has to be read.
+    await stop().catch(console.error);
     throw error;
   }
 }

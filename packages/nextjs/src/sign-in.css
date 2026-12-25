@@ -15,7 +15,7 @@
 
 .ae-sign-in .ae-card {
   display: grid;
-  gap: var(--ae-role-space-card);
+  gap: var(--ae-role-space-section);
   max-width: var(--ae-role-size-card);
   margin-inline: auto;
   padding: var(--ae-role-space-card);
@@ -122,8 +122,12 @@
 }
 
 .ae-sign-in .ae-password {
-  display: flex;
-  gap: var(--ae-role-space-label);
+  position: relative;
+}
+
+/* Room for the button, which lies over the end of the input. */
+.ae-sign-in .ae-password input {
+  padding-inline-end: 5rem;
 }
 
 .ae-sign-in button {
@@ -133,8 +137,16 @@
 }
 
 .ae-sign-in .ae-show {
+  position: absolute;
+  inset-block: var(--ae-role-space-label);
+  inset-inline-end: var(--ae-role-space-label);
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: var(--ae-role-space-stack);
   color: var(--ae-role-color-primary);
-  background: var(--ae-role-color-surface);
+  background: transparent;
+  border: 0;
+  font-size: var(--ae-role-font-size-small);
 }
 
 .ae-sign-in .ae-show:hover {

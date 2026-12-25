@@ -78,7 +78,7 @@ export default async function setup() {
     process.env['E2E_AUTH_ENGINE_URL'] = engine.url;
     return stop;
   } catch (error) {
-    await stop();
+    await stop().catch(console.error);
     throw error;
   }
 }

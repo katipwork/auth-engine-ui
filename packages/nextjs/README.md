@@ -136,10 +136,13 @@ export default async function Page() {
 }
 ```
 
-**Under `next dev`, the Session token does reach the page.** React's debugging data, which the
-development server streams to the browser, includes what a server component read from the
-cookies, so a page that calls `getSession()` receives the token, where scripts can get at it. A
-production build does not do this. Do not use real accounts with a development server.
+**Take care with `next dev`.** The development server streams React's debugging data to the
+browser, and that data can hold what a server component read from the cookies. With the packages
+installed as packages, `getSession()` was not seen to put the Session token there (tried with
+Next.js 16.5.3). It does when the packages are linked from their sources, as the example of this
+repository is, and so does code of your own that reads the Session cookie with `cookies()`. Then a
+script on the page can get at the token. A production build does not do this. Do not use real
+accounts with a development server.
 
 The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 `http://localhost`, though not all of them do.
