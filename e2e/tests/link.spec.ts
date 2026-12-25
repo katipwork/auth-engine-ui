@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { sessionsOf } from '../stack/tenants.js';
-import { alert, env, message } from './support.js';
+import { alert, env, message, targetSize } from './support.js';
 
 const origin = () => env('E2E_CODE_URL');
 const heading = (page: Page, name: string) => page.getByRole('heading', { name });
@@ -71,7 +71,9 @@ test('the link arrives as "Continue", leaves the address, and signs in only on a
   await page.waitForLoadState('networkidle');
   expect(sent).toEqual([]);
   expect(await sessionsOfUser('link')).toBe(0);
-  expect(await new AxeBuilder({ page }).include('.ae-root').analyze()).toMatchObject({
+  expect(
+    await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze(),
+  ).toMatchObject({
     violations: [],
   });
 
@@ -149,7 +151,10 @@ for (const theme of ['light', 'dark']) {
       await page.locator('html').evaluate((html, value) => {
         html.setAttribute('data-ae-theme', value);
       }, theme);
-      const { violations } = await new AxeBuilder({ page }).include('.ae-root').analyze();
+      const { violations } = await new AxeBuilder({ page })
+        .options(targetSize)
+        .include('.ae-root')
+        .analyze();
       expect(violations).toEqual([]);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

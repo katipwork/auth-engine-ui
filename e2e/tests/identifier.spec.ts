@@ -4,7 +4,16 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Message } from '../stack/receiver.js';
 import { sessionsOf } from '../stack/tenants.js';
 import { api, newPhone, newPhoneUser, newUser, totp, type Tenant } from './second-factor.js';
-import { alert, env, expectNoToken, message, password, record, signIn } from './support.js';
+import {
+  alert,
+  env,
+  expectNoToken,
+  message,
+  password,
+  record,
+  signIn,
+  targetSize,
+} from './support.js';
 
 const ended = 'This sign-in has ended. Sign in again';
 const wrongCode =
@@ -19,7 +28,7 @@ const confirm = (page: Page) => page.getByRole('button', { name: 'Confirm' });
 const otherCode = (code: string) => (code === '000000' ? '111111' : '000000');
 
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include('.ae-root').analyze()).violations;
+  (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze()).violations;
 
 async function inBothThemes(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });

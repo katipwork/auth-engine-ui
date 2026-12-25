@@ -119,13 +119,19 @@ test('the margin of body comes back on the page after signing in', async ({ page
 });
 
 test("an application's own style for body wins", async ({ page }) => {
-  await open(page);
-
   // First in the head, so that it does not win by coming last.
-  await page.evaluate(() => {
-    document.head.insertAdjacentHTML('afterbegin', '<style>body { margin: 24px }</style>');
-  });
+  const write = (css: string) =>
+    page.evaluate((text) => {
+      document.head.insertAdjacentHTML('afterbegin', `<style>${text}</style>`);
+    }, css);
 
+  await open(page);
+  await write('body { margin: 24px }');
+  expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
+
+  // In a layer of its own, with the line that the README gives.
+  await open(page);
+  await write('@layer ae-page, base; @layer base { body { margin: 24px } }');
   expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
 });
 

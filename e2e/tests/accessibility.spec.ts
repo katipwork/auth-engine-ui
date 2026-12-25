@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { alert, env, password, wrongCredentials } from './support.js';
+import { alert, env, password, wrongCredentials, targetSize } from './support.js';
 
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include('.ae-root').analyze()).violations;
+  (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze()).violations;
 
 for (const theme of ['light', 'dark']) {
   test(`the card passes the accessibility check in ${theme}`, async ({ page }) => {

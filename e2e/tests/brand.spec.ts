@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { brandName, longBrandName } from '../stack/setup.js';
-import { env } from './support.js';
+import { env, targetSize } from './support.js';
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
 
@@ -35,7 +35,9 @@ for (const theme of ['light', 'dark']) {
     for (const part of [logo, text]) {
       expect(part.x + part.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
     }
-    expect((await new AxeBuilder({ page }).include('.ae-root').analyze()).violations).toEqual([]);
+    expect(
+      (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze()).violations,
+    ).toEqual([]);
   });
 }
 

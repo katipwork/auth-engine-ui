@@ -36,6 +36,10 @@
   flex: 1 1 9rem;
 }
 
+.ae-sign-in .ae-enrolment > .ae-notice {
+  flex-basis: 100%;
+}
+
 .ae-sign-in .ae-enrolment p {
   margin: 0;
 }

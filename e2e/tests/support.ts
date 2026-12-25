@@ -17,6 +17,9 @@ export async function signIn(page: Page, email: string, secret = password, origi
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
+/** For axe, which leaves this rule off unless asked: what is pressed is large or apart enough. */
+export const targetSize = { rules: { 'target-size': { enabled: true } } };
+
 export const alert = (page: Page) => page.locator('.ae-alert');
 
 /** A request whose path and headers are sent exactly as written, which `fetch` would not do. */

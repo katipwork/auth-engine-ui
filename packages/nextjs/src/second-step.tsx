@@ -237,10 +237,9 @@ export function SecondStep({
                   label={own.qrCode}
                   onFail={() => setUndrawn(enrolment.otpauthUrl)}
                 />
-                <div>
+                <SecretKey secret={enrolment.secret} language={language}>
                   <p>{undrawn === enrolment.otpauthUrl ? own.typeKey : own.scan}</p>
-                  <SecretKey secret={enrolment.secret} language={language} />
-                </div>
+                </SecretKey>
               </div>
               <CodeForm
                 words={words}
@@ -356,21 +355,35 @@ function useCopy(text: string) {
   return [tried?.text === text ? tried.copied : undefined, () => void copy()] as const;
 }
 
-/** The key beside the QR code, for typing, or for copying where the phone shows this page. */
-function SecretKey({ secret, language }: { secret: string; language: Language }) {
+/**
+ * The key beside the QR code, for typing, or for copying where the phone shows this page. How the
+ * copying went is told under both, where there is room for it.
+ */
+function SecretKey({
+  secret,
+  language,
+  children,
+}: {
+  secret: string;
+  language: Language;
+  children: ReactNode;
+}) {
   const [copied, copy] = useCopy(secret);
   const own = secondStepMessages[language];
   return (
     <>
-      {/* In groups of four for the eye, and with no space in what is copied. */}
-      <p className="ae-secret">
-        {secret.match(/.{1,4}/g)?.map((group, at) => (
-          <span key={at}>{group}</span>
-        ))}
-      </p>
-      <button type="button" className="ae-plain" onClick={copy}>
-        {own.copyKey}
-      </button>
+      <div>
+        {children}
+        {/* In groups of four for the eye, and with no space in what is copied. */}
+        <p className="ae-secret">
+          {secret.match(/.{1,4}/g)?.map((group, at) => (
+            <span key={at}>{group}</span>
+          ))}
+        </p>
+        <button type="button" className="ae-plain" onClick={copy}>
+          {own.copyKey}
+        </button>
+      </div>
       <div className="ae-notice" role="status">
         {copied === undefined ? null : copied ? own.copied : own.keyCopyFailed}
       </div>

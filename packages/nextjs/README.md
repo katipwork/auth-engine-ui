@@ -259,7 +259,7 @@ application the route passes on the Session's only, with the first two. It refus
 ## The look
 
 `<SignIn />` draws the whole page: it fills the window with the page colour
-(`--ae-role-color-page`) and puts one card, at most 420px wide, in the middle. Where its container
+(`--ae-color-page`) and puts one card, at most 420px wide, in the middle. Where its container
 is 480px or narrower, the card has no border, starts at the top and fills the window with its own
 colour. The component brings its stylesheet with it.
 

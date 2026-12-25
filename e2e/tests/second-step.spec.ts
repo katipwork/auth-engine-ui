@@ -22,6 +22,7 @@ import {
   password,
   record,
   signIn,
+  targetSize,
 } from './support.js';
 
 const ended = 'This sign-in has ended. Sign in again';
@@ -37,7 +38,7 @@ const fontOf = (element: Locator) =>
   element.evaluate((found) => getComputedStyle(found).fontFamily);
 
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include('.ae-root').analyze()).violations;
+  (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze()).violations;
 
 const inBothThemes = async (page: Page, check: () => Promise<void>) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -477,6 +478,18 @@ test('every screen of the second step fits 320px', async ({ page }) => {
   await field.fill(recoveryCode);
   await whole(field);
   await fits();
+});
+
+test('the second step follows the layout "card" too', async ({ page }) => {
+  const user = await newUser('SECOND');
+  await page.goto(`${env('E2E_SECOND_FACTOR_URL')}/card`);
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  await expect(page.locator('.ae-qr')).toBeVisible();
+  await expect(page.locator('.ae-page')).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('margin-top', '8px');
 });
 
 test('the key can be copied, for a phone that cannot scan its own screen', async ({

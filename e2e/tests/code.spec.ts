@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { sessionsOf } from '../stack/tenants.js';
-import { alert, env, expectNoToken, message, record, signIn } from './support.js';
+import { alert, env, expectNoToken, message, record, signIn, targetSize } from './support.js';
 
 const origin = () => env('E2E_CODE_URL');
 const heading = (page: Page, name: string) => page.getByRole('heading', { name });
@@ -12,7 +12,7 @@ const confirm = (page: Page) => page.getByRole('button', { name: 'Confirm' });
 const wrongCode =
   'That code does not work. Check the latest one you received, or ask for a new one';
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include('.ae-root').analyze()).violations;
+  (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze()).violations;
 
 async function askByEmail(page: Page, email: string) {
   await page.goto(`${origin()}/login`);
