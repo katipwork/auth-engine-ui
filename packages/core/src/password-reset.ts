@@ -6,9 +6,7 @@ export const secondsBetweenResetLinks = 5 * 60;
 
 /** Why a request of these pages did not succeed. */
 export type ResetError =
-  | { kind: 'wait'; seconds: number }
-  | { kind: 'unreachable' }
-  | { kind: 'not_available' };
+  { kind: 'wait'; seconds: number } | { kind: 'unreachable' } | { kind: 'not_available' };
 
 export type ResetRequestError =
   | ResetError

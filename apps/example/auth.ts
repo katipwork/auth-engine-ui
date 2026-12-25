@@ -6,7 +6,9 @@ export const auth = createAuthEngine({
   publishableKey: process.env['AUTH_ENGINE_PUBLISHABLE_KEY'],
   afterSignIn: '/account',
   // Left out by the browser tests that need an application with no pages named.
-  pages: process.env['EXAMPLE_NO_PAGES'] ? {} : { signIn: '/login', signUp: '/signup' },
+  pages: process.env['EXAMPLE_NO_PAGES']
+    ? {}
+    : { signIn: '/login', signUp: '/signup', forgotPassword: '/forgot-password' },
   appName: process.env['EXAMPLE_APP_NAME'],
   logo: process.env['EXAMPLE_LOGO'],
   // Such as TH, so that a phone number can be typed as people write it there.

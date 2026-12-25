@@ -189,6 +189,7 @@ test('a Tenant with codes off offers none', async ({ page }) => {
   await page.goto('/login');
 
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+  // "Forgot password?" is a link to another page, and not a way to a code.
   await expect(page.locator('button.ae-link')).toHaveCount(0);
 });
 

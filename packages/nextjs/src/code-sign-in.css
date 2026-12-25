@@ -106,3 +106,18 @@
 .ae-sign-in .ae-ask .ae-link {
   padding-inline: 0;
 }
+
+/* The label of a password, and "Forgot password?" at the other end of its line. */
+.ae-sign-in .ae-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ae-role-space-label);
+}
+
+.ae-sign-in .ae-label-row .ae-link {
+  min-height: 0;
+  padding: 0;
+  font-size: var(--ae-role-font-size-small);
+}

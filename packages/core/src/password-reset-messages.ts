@@ -78,8 +78,7 @@ export const passwordResetMessages: Record<Language, PasswordResetMessages> = {
     noLinkLeadAlone: 'Open the link in your email again',
     askNewLink: 'Ask for a new link',
     doneHeading: 'Password set',
-    resetDone:
-      'Your password is set and every device is signed out. Sign in with the new password',
+    resetDone: 'Your password is set and every device is signed out. Sign in with the new password',
     invitationDone: 'Your password is set. Sign in with it',
   },
   th: {
@@ -91,8 +90,7 @@ export const passwordResetMessages: Record<Language, PasswordResetMessages> = {
     cannotSend: 'ขณะนี้ส่งลิงก์ไม่ได้',
     noEmail: 'ที่นี่ตั้งรหัสผ่านใหม่ทางอีเมลไม่ได้',
     sentHeading: 'ดูอีเมลของคุณ',
-    sentLead: (email) =>
-      `ถ้ามีบัญชีที่ใช้ ${email} เราส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปแล้ว ถ้าไม่เจอ ลองดูในอีเมลขยะ`,
+    sentLead: (email) => `ถ้ามีบัญชีที่ใช้ ${email} เราส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปแล้ว ถ้าไม่เจอ ลองดูในอีเมลขยะ`,
     sendLinkAgain: 'ส่งลิงก์อีกครั้ง',
     askAgainIn: (seconds) =>
       `ขอลิงก์อีกครั้งได้ในอีก ${parts(

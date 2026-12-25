@@ -3,7 +3,8 @@
 **Not ready for use.** This package is not published, and every name below may still change.
 
 auth-engine sign-in pages for the Next.js App Router. So far a person can sign up with an email
-address or a phone number, sign in with an email address and a password, with a code sent by email or SMS, or with the link in the email; a
+address or a phone number, sign in with an email address and a password, with a code sent by email
+or SMS, or with the link in the email, replace a forgotten password, and accept an invitation; a
 server component knows who they are, and they can be signed out. An account with a Second Factor
 is asked for it, and one that has to add one does so on the same page, as does an account that
 lacks an email address or phone number that the Tenant requires.
@@ -113,6 +114,71 @@ What it asks for follows the Tenant's settings:
   that could send an SMS. Without a proxy (below) all your visitors are one address.
 - **Turnstile** is not shown yet. A Tenant that guards `registration` or `new_code` with it cannot
   sign people up from this page.
+
+## A forgotten password, and an invitation
+
+Three components, each on a page of its own, and each with `layout` as `<SignIn />` has it:
+
+```tsx
+// app/forgot-password/page.tsx: asks for the link
+import { ForgotPassword } from '@katipwork/auth-engine-nextjs';
+import { auth } from '@/auth';
+
+export default function Page() {
+  return <ForgotPassword auth={auth} />;
+}
+```
+
+| Component              | The page                                               |
+| ---------------------- | ------------------------------------------------------ |
+| `<ForgotPassword />`   | asks for the link                                      |
+| `<ResetPassword />`    | the link of a reset opens it: choose a new password    |
+| `<AcceptInvitation />` | the link of an invitation opens it: the first password |
+
+Name `pages.signIn` and `pages.forgotPassword`. "Forgot password?" is on the sign-in page only
+where `forgotPassword` is named. After a password is set, nobody is signed in and every Session of
+the person has ended: the page goes to `signIn`, which says so once. Without `signIn` the page
+says it itself.
+
+The Tenant needs:
+
+- **A Sender** for email, SMTP or HTTP.
+- **`password_reset_link_url`**: the address of the page with `<ResetPassword />`, such as
+  `https://app.example.com/reset-password`.
+- **`invitation_link_url`**: the address of the page with `<AcceptInvitation />`. Without it, an
+  invitation opens the page of a reset, with its words.
+
+**Keep the token of the link to yourself.** The link carries it in the query. The page takes it
+out of the address as soon as its script runs, and asks the browser to send no referrer. The
+requests for that script and for the styles go out before that, so send the header with both
+pages too:
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  headers: () =>
+    Promise.resolve(
+      ['/reset-password', '/welcome'].map((source) => ({
+        source,
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      })),
+    ),
+};
+```
+
+Your server is asked for the address with the token in it, so keep its access logs, and those of
+the proxy, from writing down the query. A page that is loaded again no longer has the token: the
+person opens the link from the email once more.
+
+- **What is said.** auth-engine answers the same whether or not an account exists, unless the
+  Tenant set `enumeration_protection` to `disabled`, and so does the page. A link is sent for an
+  address at most once in five minutes, and the page offers to ask again after that.
+- **A Tenant without `email`** in `identifier_kinds` gets a page that says a password cannot be
+  reset by email here.
+- **Limits.** auth-engine takes 20 requests an hour from a client address for each of the two
+  steps, so set up the proxy below.
+- **Turnstile** is not shown yet. A Tenant that guards `reset_request` with it cannot send links
+  from this page.
 
 ## Put a proxy in front of your application
 
@@ -292,6 +358,8 @@ It forwards these requests and nothing else, never the Admin API or the Manageme
 
 - `POST /v1/sessions`
 - `POST /v1/sign-in-codes`
+- `POST /v1/password-reset-requests`
+- `POST /v1/password-resets`
 - `POST /v1/user/second-factor`
 - `POST /v1/user/second-factor/confirmation`
 - `POST /v1/user/identifiers`
@@ -302,7 +370,9 @@ It forwards these requests and nothing else, never the Admin API or the Manageme
 - `POST /v1/email-verification-codes` and `POST /v1/phone-verification-codes`
 
 Of the cookies of your application the route passes on the Session's only, with
-`POST /v1/sessions` and `POST /v1/sign-in-codes`, and no cookie with the others. It refuses a request whose
+`POST /v1/sessions` and `POST /v1/sign-in-codes`, and no cookie with the others. After a password
+reset it asks auth-engine whether the Session of that cookie has ended, and removes the cookie if
+it has. It refuses a request whose
 `Origin` is not of the host that was addressed.
 
 ## The look

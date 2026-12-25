@@ -4,6 +4,7 @@ import {
   createClient,
   createSignInFlow,
   messages,
+  passwordResetMessages,
   secondStepMessages,
   type Language,
   type Messages,
@@ -14,6 +15,8 @@ import {
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { Card, type Look } from './card.js';
 import { useCodeSignIn } from './code-sign-in.js';
+import { PageLink } from './page-link.js';
+import { PasswordSetNotice } from './password-set-notice.js';
 import { SecondStep } from './second-step.js';
 
 /** Where the route of the library is mounted in an application. */
@@ -52,6 +55,7 @@ export function SignInForm({
   ways,
   defaultCountry,
   signUp,
+  forgotPassword,
   ...brand
 }: Look & {
   language: Language;
@@ -61,6 +65,7 @@ export function SignInForm({
   defaultCountry?: PhoneCountry;
   /** The page for signing up, where the Tenant takes new accounts. */
   signUp?: string;
+  forgotPassword?: string;
 }) {
   const [client] = useState(() =>
     createClient({
@@ -169,6 +174,7 @@ export function SignInForm({
       lead={code.screen?.lead ?? words.signInLead}
       {...brand}
     >
+      <PasswordSetNotice language={language} />
       {/* Both regions are there from the start, so that what appears in them is announced. */}
       <div className="ae-alert" role="alert" id={`${id}alert`}>
         {/* Put in by the browser, also when the server knew it: what is in the page from
@@ -200,7 +206,13 @@ export function SignInForm({
             {fieldError('email', words.enterEmail)}
           </div>
           <div className="ae-field">
-            <label htmlFor={`${id}password`}>{words.password}</label>
+            {/* The link stands beside the label and not in it, which would name the field. */}
+            <div className="ae-label-row">
+              <label htmlFor={`${id}password`}>{words.password}</label>
+              <PageLink href={forgotPassword}>
+                {passwordResetMessages[language].forgotLink}
+              </PageLink>
+            </div>
             <div className="ae-password">
               <input
                 id={`${id}password`}

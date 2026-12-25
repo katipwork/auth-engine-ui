@@ -527,7 +527,8 @@ test('the whole way works with the keyboard alone', async ({ page }) => {
   const password_ = async () => {
     await type('Tab');
     await page.keyboard.type(user.email);
-    await type('Tab');
+    // Past "Forgot password?".
+    await type('Tab', 'Tab');
     await page.keyboard.type(password);
     await type('Enter');
   };

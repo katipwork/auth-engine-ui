@@ -313,6 +313,8 @@ test('the whole way works with the keyboard alone, at 320px', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
   await page.keyboard.press('Tab');
   await page.keyboard.type(user.email);
+  // Past "Forgot password?".
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.type(password);
   await page.keyboard.press('Enter');

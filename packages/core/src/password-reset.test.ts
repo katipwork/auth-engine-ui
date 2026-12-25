@@ -115,5 +115,7 @@ test('one password is sent at a time, so that a second click cannot lose the fir
 test('the error of the client is the one of this library', async () => {
   const { client } = answering(refused('invalid_reset_token'));
 
-  await expect(client.resetPassword({ token: 't', password: 'p' })).rejects.toThrow(AuthEngineError);
+  await expect(client.resetPassword({ token: 't', password: 'p' })).rejects.toThrow(
+    AuthEngineError,
+  );
 });

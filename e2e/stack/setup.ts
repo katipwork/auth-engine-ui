@@ -171,6 +171,20 @@ export default async function setup() {
     }
     await noCookie.configure(sender);
 
+    // Every test of the reset makes a User of its own: an address is sent one link in five
+    // minutes. They all ask from one address, more often than a person would.
+    const reset = await tenant({ session_cookie: 'enabled', ...sender }, []);
+    // Tells of an unknown address. Also the one whose minimum length a test changes.
+    const open = await tenant(
+      { session_cookie: 'enabled', enumeration_protection: 'disabled', ...sender },
+      [],
+    );
+    for (const created of [reset, open]) {
+      await created.limit({
+        rate_limits: { reset_request_by_client_address: 1000, reset_token_by_client_address: 1000 },
+      });
+    }
+
     const app = async (
       url: string,
       publishableKey: string,
@@ -237,6 +251,12 @@ export default async function setup() {
       E2E_CLOSING_URL: await app(engine.url, signUpClosing.publishableKey, {
         env: { EXAMPLE_APP_NAME: brandName },
       }),
+      E2E_RESET_URL: await app(engine.url, reset.publishableKey),
+      // The same Tenant, in an application that names no pages.
+      E2E_RESET_BARE_URL: await app(engine.url, reset.publishableKey, {
+        env: { EXAMPLE_NO_PAGES: 'true' },
+      }),
+      E2E_RESET_OPEN_URL: await app(engine.url, open.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
         cookieMode.publishableKey,
@@ -261,6 +281,15 @@ export default async function setup() {
       [noCookie, apps.E2E_COOKIE_OFF_URL],
     ] as const) {
       await created.configure({ verification_link_url: `${origin}/signup?from=mail%20box` });
+    }
+    for (const [created, { origin }] of [
+      [reset, apps.E2E_RESET_URL],
+      [open, apps.E2E_RESET_OPEN_URL],
+    ] as const) {
+      await created.configure({
+        password_reset_link_url: `${origin}/reset-password?from=mail%20box`,
+        invitation_link_url: `${origin}/welcome`,
+      });
     }
     process.env['E2E_MESSAGES_URL'] = engine.messagesUrl;
     process.env['E2E_CODE_SECRET_KEY'] = byCode.secretKey;
@@ -287,6 +316,8 @@ export default async function setup() {
       NEEDS_EMAIL: needsEmail,
       SIGNUP: signUp,
       CLOSING: signUpClosing,
+      RESET: reset,
+      RESET_OPEN: open,
     })) {
       process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
     }

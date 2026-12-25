@@ -35,6 +35,7 @@ export async function SignIn({ auth, layout = 'page' }: { auth: AuthEngine; layo
       language={options.language ?? tenant?.default_language ?? 'en'}
       afterSignIn={options.afterSignIn}
       ways={signInWays(tenant)}
+      {...(options.pages?.forgotPassword ? { forgotPassword: options.pages.forgotPassword } : {})}
       {...(options.defaultCountry && isPhoneCountry(options.defaultCountry)
         ? { defaultCountry: options.defaultCountry }
         : {})}

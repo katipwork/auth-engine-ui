@@ -1,3 +1,4 @@
+import { AuthEngineError } from '@katipwork/auth-engine-core';
 import { connectionOf, type AuthEngineOptions, type Connection } from './config.js';
 import { isToken, report, serverClient, sessionCookie, upstreamFetch } from './upstream.js';
 
@@ -26,6 +27,8 @@ interface Operation {
    * refuses that together with a Session, and a browser may hold the cookie of an earlier one.
    */
   cookie?: false;
+  /** For a success that ends every Session of a person, who may be the one of this browser. */
+  endsSessions?: true;
 }
 
 /** An id of an Identifier: its prefix and 26 characters of Crockford's base32 in lower case. */
@@ -128,6 +131,21 @@ const operations: readonly Operation[] = [
     session: 201,
     cookie: false,
   },
+  {
+    method: 'POST',
+    path: ['v1', 'password-reset-requests'],
+    success: { 202: [] },
+    empty: 202,
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'password-resets'],
+    success: { 204: [] },
+    empty: 204,
+    cookie: false,
+    endsSessions: true,
+  },
 ];
 
 const largestBody = 64 * 1024;
@@ -217,6 +235,8 @@ const hints: Record<string, string> = {
   smtp_sender_not_configured: 'Email goes through SMTP, and the Tenant has no SMTP Sender.',
   http_sender_not_configured:
     'The Tenant has no HTTP Sender, which sends SMS, and email where `email_sender` is "http".',
+  password_reset_link_not_configured:
+    'The Tenant has no `password_reset_link_url`, the page that the link of a reset opens.',
   captcha_required: 'The Tenant asks for Turnstile here, which this library does not show yet.',
   verification_link_not_configured:
     'Set `verification_link_url` of the Tenant to the address of the page that `<SignUp />` is on.',
@@ -232,6 +252,19 @@ const revoke = async (connection: Connection, token: string) => {
     return 'The Session was ended.';
   } catch {
     return 'The Session could not be ended and stays until it expires.';
+  }
+};
+
+// A browser takes a __Host- cookie, also to remove it, only with Secure and Path=/.
+const removedCookie = `${sessionCookie}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+
+/** Whether auth-engine says that the Session is over. Where it cannot say, it is not. */
+const isOver = async (connection: Connection, token: string) => {
+  try {
+    await serverClient(connection).getSession(token);
+    return false;
+  } catch (error) {
+    return error instanceof AuthEngineError && error.code === 'invalid_session';
   }
 };
 
@@ -297,6 +330,10 @@ export function createHandlers(options: AuthEngineOptions) {
     }
     if (text === '' && response.status === operation.empty) {
       passed.set('Cache-Control', 'no-store');
+      // The cookie is removed only when its Session is over: the password that was set may be
+      // that of somebody else than the person signed in here.
+      const held = operation.endsSessions ? cookieOf(request) : undefined;
+      if (held && (await isOver(connection, held))) passed.append('Set-Cookie', removedCookie);
       return new Response(null, { status: response.status, headers: passed });
     }
 

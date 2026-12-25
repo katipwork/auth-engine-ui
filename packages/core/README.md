@@ -5,21 +5,25 @@
 Framework-free logic of the auth-engine sign-in pages: what a component of any framework needs
 to sign a person in. It depends on no framework and not on the DOM.
 
-| Export                 | Holds                                                                      |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `createClient`         | the User API calls the pages make; errors carry the code and `Retry-After` |
-| `createSignInFlow`     | the sign-in as a state machine: password, code by email or SMS, and link   |
-| `createSignUpFlow`     | registration and verification: password or none, phone, code and link      |
-| `createSecondStepFlow` | what follows a Pending Sign-in: Second Factor, Enrolment, Identifier       |
-| `messages`             | the words of the pages, in English (`en`) and Thai (`th`)                  |
-| `secondStepMessages`   | the words of the second step                                               |
-| `signUpMessages`       | the words of signing up                                                    |
-| `signUpWays`           | what a Tenant's sign-in options offer a new person                         |
-| `checkNewPassword`     | what can be said of a new password before it is sent                       |
-| `signInWays`           | which ways in a Tenant's sign-in options offer                             |
-| `signInLinkOf`         | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
-| `readCode`             | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
-| `toPhoneNumber`        | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
+| Export                   | Holds                                                                      |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `createClient`           | the User API calls the pages make; errors carry the code and `Retry-After` |
+| `createSignInFlow`       | the sign-in as a state machine: password, code by email or SMS, and link   |
+| `createSignUpFlow`       | registration and verification: password or none, phone, code and link      |
+| `createSecondStepFlow`   | what follows a Pending Sign-in: Second Factor, Enrolment, Identifier       |
+| `createResetRequestFlow` | asking for the link of a password reset                                    |
+| `createNewPasswordFlow`  | choosing a password with the token of a reset or an invitation             |
+| `passwordResetMessages`  | the words of those two                                                     |
+| `resetTokenOf`           | the token of such a link in a query; `withoutResetToken` removes it        |
+| `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
+| `secondStepMessages`     | the words of the second step                                               |
+| `signUpMessages`         | the words of signing up                                                    |
+| `signUpWays`             | what a Tenant's sign-in options offer a new person                         |
+| `checkNewPassword`       | what can be said of a new password before it is sent                       |
+| `signInWays`             | which ways in a Tenant's sign-in options offer                             |
+| `signInLinkOf`           | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
+| `readCode`               | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
+| `toPhoneNumber`          | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
 
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
 

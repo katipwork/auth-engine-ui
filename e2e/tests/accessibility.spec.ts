@@ -50,6 +50,8 @@ test('the whole flow works with the keyboard alone', async ({ page }) => {
   await expect(page.getByLabel('Email')).toBeFocused();
   await page.keyboard.type('ada@example.com');
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Forgot password?' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(secret).toBeFocused();
   await page.keyboard.type('wrong');
   await page.keyboard.press('Enter');
