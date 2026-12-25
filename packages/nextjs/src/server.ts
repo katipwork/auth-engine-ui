@@ -1,13 +1,13 @@
 import 'server-only';
 import { AuthEngineError, type SessionDetails } from '@katipwork/auth-engine-core';
 import { cookies } from 'next/headers.js';
-import { checkOptions, connectionOf, type AuthEngineOptions } from './config.js';
+import { checkOptions, connectionOf, type AuthEngineOptions, type Pages } from './config.js';
 import { internals, type Internals } from './internals.js';
 import { createHandlers } from './route.js';
 import { isToken, serverClient, sessionCookie } from './upstream.js';
 
 export { AuthEngineError };
-export type { AuthEngineOptions };
+export type { AuthEngineOptions, Pages };
 export type { RouteHandler } from './route.js';
 /** Who is signed in, as auth-engine tells it. */
 export type Session = SessionDetails;

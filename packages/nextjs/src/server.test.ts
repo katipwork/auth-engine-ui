@@ -56,6 +56,19 @@ afterEach(() => {
 });
 
 describe('configuration', () => {
+  test('each page has to be a path of the application, and each may be left out', () => {
+    expect(() => createAuthEngine({ ...options, pages: {} })).not.toThrow();
+    const pages = { signIn: '/login', signUp: '/signup', forgotPassword: '/forgot-password' };
+    expect(() => createAuthEngine({ ...options, pages })).not.toThrow();
+    for (const name of Object.keys(pages)) {
+      for (const path of ['https://elsewhere.test', '//elsewhere.test', '/\\host', 'login', '']) {
+        expect(() => createAuthEngine({ ...options, pages: { [name]: path } })).toThrow(
+          `pages.${name}`,
+        );
+      }
+    }
+  });
+
   test('a Secret Key is refused, and is not repeated', () => {
     const create = () => createAuthEngine({ ...options, publishableKey: 'sk_very_secret' });
 

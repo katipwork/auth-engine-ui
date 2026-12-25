@@ -1,0 +1,78 @@
+'use client';
+
+import './code-sign-in.css';
+import type { Messages, PasswordRefusal } from '@katipwork/auth-engine-core';
+import { useId, useState, type Ref } from 'react';
+import { FieldError } from './field-error.js';
+
+const refusalOf = (words: Messages, minLength: number, refusal: PasswordRefusal) => {
+  switch (refusal) {
+    case 'password_too_short':
+      return words.passwordTooShort(minLength);
+    case 'password_too_long':
+      return words.passwordTooLong;
+    case 'password_breached':
+      return words.passwordBreached;
+  }
+};
+
+/**
+ * A field for a password that is being chosen, named `password` in its form. `checkNewPassword`
+ * tells what is wrong with it before it is sent.
+ */
+export function NewPasswordField({
+  words,
+  label,
+  minLength,
+  refusal,
+  inputRef,
+  onChange,
+}: {
+  words: Messages;
+  label: string;
+  /** The `min_password_length` of the Tenant. */
+  minLength: number;
+  /** Why the password cannot be used, or nothing. */
+  refusal?: PasswordRefusal | undefined;
+  inputRef?: Ref<HTMLInputElement>;
+  onChange?: () => void;
+}) {
+  const [shown, setShown] = useState(false);
+  const id = useId();
+  const error = refusal && refusalOf(words, minLength, refusal);
+  return (
+    <div className="ae-field">
+      <label htmlFor={id}>{label}</label>
+      <span className="ae-hint" id={`${id}hint`}>
+        {words.passwordHint(minLength)}
+      </span>
+      <div className="ae-password">
+        {/* No minLength or maxLength: they count otherwise than auth-engine, and the second
+              would cut a pasted password short. */}
+        <input
+          ref={inputRef}
+          id={id}
+          name="password"
+          type={shown ? 'text' : 'password'}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}hint ${id}error` : `${id}hint`}
+          onChange={onChange}
+        />
+        <button
+          type="button"
+          className="ae-show"
+          aria-label={shown ? words.hidePassword : words.showPassword}
+          aria-controls={id}
+          onClick={() => setShown(!shown)}
+        >
+          {shown ? words.hide : words.show}
+        </button>
+      </div>
+      <FieldError id={`${id}error`}>{error}</FieldError>
+    </div>
+  );
+}

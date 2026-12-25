@@ -1,9 +1,10 @@
 import { codeMessages, type CodeMessages } from './code-messages.js';
+import { passwordMessages, type PasswordMessages } from './password-messages.js';
 
 /** The words of the pages. `default_language` of a Tenant is one of these. */
 export type Language = 'en' | 'th';
 
-export interface Messages extends CodeMessages {
+export interface Messages extends CodeMessages, PasswordMessages {
   signIn: string;
   signInLead: string;
   email: string;
@@ -40,6 +41,7 @@ const thai = (seconds: number) => {
 export const messages: Record<Language, Messages> = {
   en: {
     ...codeMessages.en,
+    ...passwordMessages.en,
     signIn: 'Sign in',
     signInLead: 'Good to see you again',
     email: 'Email',
@@ -58,6 +60,7 @@ export const messages: Record<Language, Messages> = {
   },
   th: {
     ...codeMessages.th,
+    ...passwordMessages.th,
     signIn: 'เข้าสู่ระบบ',
     signInLead: 'ยินดีต้อนรับกลับมา',
     email: 'อีเมล',

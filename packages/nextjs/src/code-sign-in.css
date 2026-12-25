@@ -80,3 +80,20 @@
 .ae-sign-in .ae-submit[aria-disabled='true'] {
   cursor: progress;
 }
+
+/* A link to another page, which looks as the button of the same kind does. */
+.ae-sign-in a.ae-link {
+  display: inline-block;
+  border-radius: var(--ae-role-radius);
+}
+
+.ae-sign-in a.ae-submit {
+  display: grid;
+  place-items: center;
+  min-height: var(--ae-role-size-control);
+  padding: var(--ae-role-space-stack) var(--ae-role-space-field);
+  border-radius: var(--ae-role-radius);
+  font-weight: var(--ae-role-font-weight-strong);
+  text-align: center;
+  text-decoration: none;
+}

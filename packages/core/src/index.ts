@@ -30,6 +30,13 @@ export {
 } from './code-flow.js';
 export type { CodeMessages } from './code-messages.js';
 export { readCode, readRecoveryCode } from './one-time-code.js';
+export {
+  checkNewPassword,
+  isPasswordRefusal,
+  maxPasswordLength,
+  type PasswordRefusal,
+} from './new-password.js';
+export type { PasswordMessages } from './password-messages.js';
 export { isPhoneCountry, loadNumbering, toPhoneNumber, type PhoneCountry } from './phone.js';
 export { signInLinkOf, withoutSignInLink, type SignInLink } from './sign-in-link.js';
 export { signInWays, type SignInWays } from './sign-in-ways.js';

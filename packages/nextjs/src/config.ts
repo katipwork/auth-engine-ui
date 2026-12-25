@@ -1,5 +1,18 @@
 import { isPhoneCountry, type Language } from '@katipwork/auth-engine-core';
 
+/**
+ * The paths of the pages of the application, one for each way in. A link to a page that is not
+ * named is not drawn.
+ */
+export interface Pages {
+  /** Where `<SignIn />` is. */
+  signIn?: string | undefined;
+  /** Where `<SignUp />` is. */
+  signUp?: string | undefined;
+  /** Where the page for a forgotten password is. */
+  forgotPassword?: string | undefined;
+}
+
 export interface AuthEngineOptions {
   /** The address of auth-engine, as this server reaches it. */
   url: string | undefined;
@@ -7,6 +20,7 @@ export interface AuthEngineOptions {
   publishableKey: string | undefined;
   /** The path of the application to go to after signing in. */
   afterSignIn: string;
+  pages?: Pages | undefined;
   /** The language of the pages. Without it, the default language of the Tenant. */
   language?: Language;
   /** The name of the application, shown above the heading. Shown as given. */
@@ -61,6 +75,13 @@ export function checkOptions(options: AuthEngineOptions): void {
     throw new Error(
       'createAuthEngine: `afterSignIn` has to be a path of the application, such as "/account".',
     );
+  }
+  for (const [name, path] of Object.entries(options.pages ?? {})) {
+    if (path !== undefined && !isPath(path)) {
+      throw new Error(
+        `createAuthEngine: \`pages.${name}\` has to be a path of the application, such as "/login".`,
+      );
+    }
   }
   if (options.appName !== undefined && !options.appName.trim()) {
     throw new Error('createAuthEngine: `appName` is blank. Give a name or leave it out.');

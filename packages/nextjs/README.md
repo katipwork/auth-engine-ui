@@ -124,6 +124,7 @@ export const auth = createAuthEngine({
   url: process.env.AUTH_ENGINE_URL,
   publishableKey: process.env.AUTH_ENGINE_PUBLISHABLE_KEY,
   afterSignIn: '/account',
+  pages: { signIn: '/login', signUp: '/signup' }, // optional
   trustForwardedFor: true, // only behind a proxy, as above
   appName: 'Acme', // optional
   logo: '/logo.svg', // optional
@@ -191,11 +192,16 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `url`               | the address of auth-engine                                                              |
 | `publishableKey`    | the Publishable Key; a Secret Key (`sk_…`) is refused                                   |
 | `afterSignIn`       | the path of your application to go to after signing in; an address elsewhere is refused |
+| `pages`             | the paths of your pages: `signIn`, `signUp`, `forgotPassword`; see below                |
 | `language`          | `'en'` or `'th'`; without it, the default language of the Tenant                        |
 | `trustForwardedFor` | `true` behind a proxy that writes `X-Forwarded-For`; see above                          |
 | `appName`           | the name of your application, shown above the heading as given, not translated          |
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
+
+Each way in has a page of its own, and you place one component on each. `pages` names those
+paths, once. `pages` and each path in it may be left out: a link to a page that is not named is not
+shown, and no path is guessed. A link is a whole navigation, as going to `afterSignIn` is.
 
 On `<SignIn />` itself there is one setting, `layout`; see "The look".
 
