@@ -1,5 +1,14 @@
-/* One card. It answers to the width of its container and not of the window, since it is placed
-   in somebody else's page. Everything comes from the roles of the tokens. */
+/* One card, and in layout `page` the page around it. It answers to the width of its container and
+   not of the window, since it is placed in somebody else's page. */
+
+/* A browser's margin of body would be a white edge around the page colour. Nothing else is set on
+   it, only while such a page is shown, and any style of the application without a layer wins. */
+@layer ae-page {
+  :where(body:has(.ae-page)) {
+    margin: 0;
+  }
+}
+
 .ae-sign-in {
   container-type: inline-size;
   width: 100%;
@@ -13,8 +22,20 @@
   box-sizing: border-box;
 }
 
+.ae-sign-in .ae-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px 16px;
+  background: var(--ae-role-color-page);
+}
+
 .ae-sign-in .ae-card {
   display: grid;
+  align-content: start;
+  width: 100%;
   gap: var(--ae-role-space-section);
   max-width: var(--ae-role-size-card);
   margin-inline: auto;
@@ -27,6 +48,13 @@
 }
 
 @container (max-width: 480px) {
+  /* The card is the whole page. */
+  .ae-sign-in .ae-page {
+    align-content: stretch;
+    padding: 0;
+    background: var(--ae-role-color-surface);
+  }
+
   .ae-sign-in .ae-card {
     max-width: none;
     padding-inline: var(--ae-role-space-card-narrow);
@@ -44,8 +72,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--ae-role-space-label);
-  margin-block-end: var(--ae-role-space-field);
+  gap: 4px;
+  margin-block-end: 14px;
   font-weight: var(--ae-role-font-weight-strong);
   overflow-wrap: anywhere;
 }
@@ -57,7 +85,7 @@
 /* The height is set, so that nothing moves when the picture arrives. */
 .ae-sign-in .ae-logo {
   width: auto;
-  height: var(--ae-role-size-control);
+  height: var(--ae-role-size-logo);
   object-fit: contain;
 }
 
@@ -66,10 +94,11 @@
   font-size: var(--ae-role-font-size-heading);
   font-weight: var(--ae-role-font-weight-strong);
   line-height: var(--ae-role-line-height-heading);
+  text-wrap: balance;
 }
 
 .ae-sign-in .ae-lead {
-  margin: var(--ae-role-space-label) 0 0;
+  margin: 0;
   color: var(--ae-role-color-text-muted);
 }
 
@@ -128,6 +157,7 @@
 .ae-sign-in input {
   width: 100%;
   min-width: 0;
+  padding-inline: 12px;
   color: var(--ae-role-color-text);
   background: var(--ae-role-color-surface);
 }
@@ -148,7 +178,7 @@
 
 /* Room for the button, which lies over the end of the input. */
 .ae-sign-in .ae-password input {
-  padding-inline-end: 5rem;
+  padding-inline-end: 4.5rem;
 }
 
 .ae-sign-in button {
@@ -159,15 +189,17 @@
 
 .ae-sign-in .ae-show {
   position: absolute;
-  inset-block: var(--ae-role-space-label);
-  inset-inline-end: var(--ae-role-space-label);
+  inset-block: 4px;
+  inset-inline-end: 4px;
   min-height: 0;
   padding-block: 0;
   padding-inline: var(--ae-role-space-stack);
   color: var(--ae-role-color-primary);
   background: transparent;
   border: 0;
+  border-radius: calc(var(--ae-role-radius) - 3px);
   font-size: var(--ae-role-font-size-small);
+  font-weight: var(--ae-role-font-weight-text);
 }
 
 .ae-sign-in .ae-show:hover {

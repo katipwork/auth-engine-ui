@@ -26,9 +26,7 @@ test('each role reads the property an application sets, and holds the default of
     if ('darkProperty' in role) expect(line).toContain(`var(${role.darkProperty}`);
     const defaults =
       'light' in role ? [role.light, role.dark] : 'value' in role ? [role.value] : [];
-    for (const value of defaults) {
-      if (value !== undefined) expect(line).toContain(value);
-    }
+    for (const value of defaults) expect(line).toContain(value);
   }
 });
 

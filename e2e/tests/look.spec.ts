@@ -1,0 +1,146 @@
+// The page around the card, and the font.
+import { expect, test, type Page } from '@playwright/test';
+import { env, password } from './support.js';
+
+const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in', exact: true });
+
+async function open(page: Page, path = '/login') {
+  await page.goto(path);
+  await expect(signInButton(page)).toBeEnabled();
+}
+
+const styleOf = (page: Page, selector: string, property: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+
+const scrolls = (page: Page) =>
+  page.evaluate(() => ({
+    across: document.documentElement.scrollWidth > window.innerWidth,
+    down: document.documentElement.scrollHeight > window.innerHeight,
+  }));
+
+const themes = [
+  { theme: 'light', scheme: 'dark' },
+  { theme: 'dark', scheme: 'light' },
+  { theme: 'system', scheme: 'light' },
+  { theme: 'system', scheme: 'dark' },
+] as const;
+
+test('the page fills the window and has the card in its middle', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 860 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+
+  const painted: string[] = [];
+  for (const { theme, scheme } of themes) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.locator('html').evaluate((html, value) => {
+      html.setAttribute('data-ae-theme', value);
+    }, theme);
+    // No edge of the browser's own around the colour of the page, and nothing to scroll.
+    expect(await page.locator('.ae-page').boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      width: 900,
+      height: 860,
+    });
+    expect(await scrolls(page)).toEqual({ across: false, down: false });
+    painted.push(await styleOf(page, '.ae-page', 'background-color'));
+  }
+  const [light, dark, systemLight, systemDark] = painted;
+  expect(light).not.toBe('rgba(0, 0, 0, 0)');
+  expect(dark).not.toBe(light);
+  expect([systemLight, systemDark]).toEqual([light, dark]);
+
+  const card = (await page.locator('.ae-card').boundingBox())!;
+  expect(Math.abs(card.x + card.width / 2 - 450)).toBeLessThanOrEqual(1);
+  expect(Math.abs(card.y + card.height / 2 - 430)).toBeLessThanOrEqual(1);
+});
+
+test('a card too tall for the window keeps its distance from the edges', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 300 });
+  await open(page);
+
+  const card = (await page.locator('.ae-card').boundingBox())!;
+  const whole = (await page.locator('.ae-page').boundingBox())!;
+  expect(card.y).toBe(40);
+  expect(whole.height).toBeCloseTo(card.height + 80, 0);
+  expect(await scrolls(page)).toEqual({ across: false, down: true });
+});
+
+test('on a narrow screen the card is the whole window', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await open(page);
+
+  expect(await page.locator('.ae-card').boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: 390,
+    height: 780,
+  });
+  expect(await styleOf(page, '.ae-card', 'border-top-width')).toBe('0px');
+  expect(await styleOf(page, '.ae-page', 'background-color')).toBe(
+    await styleOf(page, '.ae-card', 'background-color'),
+  );
+  expect(await scrolls(page)).toEqual({ across: false, down: false });
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect((await page.locator('.ae-card').boundingBox())!.width).toBe(320);
+  expect(await scrolls(page)).toEqual({ across: false, down: false });
+});
+
+test('the layout "card" paints nothing around the card and leaves body alone', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 860 });
+  await open(page, '/card');
+
+  await expect(page.locator('.ae-page')).toHaveCount(0);
+  expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
+  expect(await styleOf(page, '.ae-sign-in', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  // Under the header of the page, and no taller than the card.
+  const header = (await page.locator('header').boundingBox())!;
+  const around = (await page.locator('.ae-sign-in').boundingBox())!;
+  const card = (await page.locator('.ae-card').boundingBox())!;
+  expect(around.y).toBeCloseTo(header.y + header.height, 0);
+  expect(around.height).toBeCloseTo(card.height, 0);
+});
+
+test('the margin of body comes back on the page after signing in', async ({ page }) => {
+  await open(page);
+  expect(await styleOf(page, 'body', 'margin-top')).toBe('0px');
+
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await signInButton(page).click();
+
+  await expect(page).toHaveURL(`${env('E2E_URL')}/account`);
+  expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
+});
+
+test("an application's own style for body wins", async ({ page }) => {
+  await open(page);
+
+  // First in the head, so that it does not win by coming last.
+  await page.evaluate(() => {
+    document.head.insertAdjacentHTML('afterbegin', '<style>body { margin: 24px }</style>');
+  });
+
+  expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
+});
+
+test('the components have a font of their own, which an application changes', async ({ page }) => {
+  await open(page);
+
+  const own = '"Noto Sans Thai", "Noto Sans", system-ui, sans-serif';
+  for (const selector of ['.ae-card h1', '.ae-card input', '.ae-submit']) {
+    expect(await styleOf(page, selector, 'font-family')).toBe(own);
+  }
+
+  await page.locator('html').evaluate((html) => {
+    html.style.setProperty('--ae-font-family', 'Georgia, serif');
+  });
+  for (const selector of ['.ae-card h1', '.ae-card input', '.ae-submit']) {
+    expect(await styleOf(page, selector, 'font-family')).toBe('Georgia, serif');
+  }
+});

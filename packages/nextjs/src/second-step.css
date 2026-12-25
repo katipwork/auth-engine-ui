@@ -5,6 +5,7 @@
 
 /* A Recovery Code is longer than a code of six digits, and is read letter by letter. */
 .ae-sign-in .ae-code.ae-recovery {
+  padding-inline-start: calc(12px + 0.1em);
   font-family: ui-monospace, monospace;
   letter-spacing: 0.1em;
 }
@@ -28,7 +29,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ae-role-space-field);
+  gap: 20px;
 }
 
 .ae-sign-in .ae-enrolment > div {
@@ -54,8 +55,8 @@
 
 /* One press selects all of the key. */
 .ae-sign-in .ae-secret {
-  margin-block-start: var(--ae-role-space-label);
   font-family: ui-monospace, monospace;
+  font-size: var(--ae-role-font-size-small);
   overflow-wrap: anywhere;
   -webkit-user-select: all;
   user-select: all;
@@ -71,12 +72,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ae-role-space-label) var(--ae-role-space-field);
   margin: 0;
-  padding: var(--ae-role-space-field);
+  padding: 14px;
   list-style: none;
-  text-align: center;
   font-family: ui-monospace, monospace;
   background: var(--ae-role-color-sunken);
   border-radius: var(--ae-role-radius);
+}
+
+.ae-sign-in .ae-enrolment .ae-plain {
+  margin-block: var(--ae-role-space-label);
 }
 
 .ae-sign-in .ae-two {
@@ -85,12 +89,16 @@
   gap: var(--ae-role-space-stack);
 }
 
-.ae-sign-in .ae-two button {
+/* Buttons beside the one that goes on. */
+.ae-sign-in .ae-two button,
+.ae-sign-in .ae-plain {
   color: var(--ae-role-color-text);
   background: var(--ae-role-color-surface);
+  font-weight: 500;
 }
 
-.ae-sign-in .ae-two button:hover {
+.ae-sign-in .ae-two button:hover,
+.ae-sign-in .ae-plain:hover {
   background: var(--ae-role-color-sunken);
 }
 
@@ -108,7 +116,7 @@
   width: 1.25rem;
   height: 1.25rem;
   min-height: 0;
-  margin-block-start: 0.15rem;
+  margin: 3px 3px 0 4px;
   padding: 0;
   accent-color: var(--ae-role-color-primary);
 }

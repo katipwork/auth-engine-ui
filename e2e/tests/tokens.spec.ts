@@ -186,12 +186,13 @@ test('nothing changes on the page of the application', async ({ page }) => {
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
-test('the font of the application is inherited until its property is set', async ({ page }) => {
+test('the parts have a font of their own, until its property is set', async ({ page }) => {
   const { card, button } = parts(page, 'Default look');
+  const own = '"Noto Sans Thai", "Noto Sans", system-ui, sans-serif';
 
   await page.addStyleTag({ content: 'body { font-family: cursive }' });
-  await expect(card).toHaveCSS('font-family', 'cursive');
-  await expect(button).toHaveCSS('font-family', 'cursive');
+  await expect(card).toHaveCSS('font-family', own);
+  await expect(button).toHaveCSS('font-family', own);
 
   await page.addStyleTag({ content: ':root { --ae-font-family: monospace }' });
   await expect(card).toHaveCSS('font-family', 'monospace');

@@ -1,7 +1,7 @@
 'use client';
 
 import { readCode, readRecoveryCode, type Messages } from '@katipwork/auth-engine-core';
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { FieldError } from './field-error.js';
 import { SendAgain } from './send-again.js';
 
@@ -18,6 +18,7 @@ export function CodeForm({
   incomplete = words.enterCode,
   recovery = false,
   again,
+  other,
   onSubmit,
 }: {
   words: Messages;
@@ -33,6 +34,8 @@ export function CodeForm({
   recovery?: boolean;
   /** For a code that was sent, which can be asked for again from `at`, in ms since the epoch. */
   again?: { at: number; onAgain: () => void } | undefined;
+  /** What stands on the line of "Send again", such as the way to another address. */
+  other?: ReactNode;
   onSubmit: (code: string) => void;
 }) {
   const [unread, setUnread] = useState(false);
@@ -88,21 +91,24 @@ export function CodeForm({
         </button>
       </form>
       {again ? (
-        <SendAgain
-          // Counts anew from each time it is given.
-          key={again.at}
-          at={again.at}
-          words={words}
-          busy={busy}
-          onAgain={() => {
-            if (busy) return;
-            // To the field that the new code goes into; the button gives way to the countdown.
-            input.current!.value = '';
-            input.current!.focus();
-            setUnread(false);
-            again.onAgain();
-          }}
-        />
+        <div className="ae-who">
+          <SendAgain
+            // Counts anew from each time it is given.
+            key={again.at}
+            at={again.at}
+            words={words}
+            busy={busy}
+            onAgain={() => {
+              if (busy) return;
+              // To the field that the new code goes into; the button gives way to the countdown.
+              input.current!.value = '';
+              input.current!.focus();
+              setUnread(false);
+              again.onAgain();
+            }}
+          />
+          {other}
+        </div>
       ) : null}
     </>
   );

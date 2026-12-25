@@ -54,8 +54,7 @@ const declaration = (entry: (typeof roles)[keyof typeof roles]): string => {
   }
   if ('light' in entry) return pair(entry, entry.light, entry.dark);
   if ('value' in entry) {
-    const fallback = entry.value === undefined ? '' : `, ${entry.value}`;
-    return `--ae-role-${entry.name}: var(${entry.property}${fallback});`;
+    return `--ae-role-${entry.name}: var(${entry.property}, ${entry.value});`;
   }
   throw new Error(`No declaration for the role ${entry.name}.`);
 };

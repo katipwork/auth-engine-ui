@@ -176,9 +176,12 @@ export function useCodeSignIn({
               busy={busy}
               refused={error?.kind === 'wrong_code' ? error : undefined}
               again={{ at: sent.again, onAgain: () => void flow.requestCode(to, language) }}
+              other={way(
+                byEmail ? 'email' : 'phone',
+                byEmail ? words.otherEmail : words.otherPhone,
+              )}
               onSubmit={(code) => void flow.submitCode(code)}
             />
-            {links(way(byEmail ? 'email' : 'phone', byEmail ? words.otherEmail : words.otherPhone))}
           </div>
         ),
       };

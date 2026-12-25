@@ -34,7 +34,8 @@ export const base = {
   fontWeight: { regular: '400', semibold: '600' },
   lineHeight: { tight: '1.35', loose: '1.6' },
   space: { 150: '6px', 250: '10px', 400: '16px', 500: '20px', 550: '22px', 800: '32px' },
-  size: { control: '48px', card: '420px' },
+  fontFamily: { sans: '"Noto Sans Thai", "Noto Sans", system-ui, sans-serif' },
+  size: { control: '48px', card: '420px', logo: '44px' },
   radius: { medium: '8px' },
   borderWidth: { thin: '1px', medium: '2px', thick: '3px' },
   shadow: { none: 'none' },
@@ -53,11 +54,12 @@ const themed = <Name extends string>(name: Name, light: string, dark: string) =>
   dark,
 });
 
-/** A role with one value in both themes. Without a value, nothing is set and the page decides. */
-const plain = <Name extends string, Value extends string | undefined>(
-  name: Name,
-  value: Value,
-) => ({ name, property: `--ae-${name}` as const, value });
+/** A role with one value in both themes. */
+const plain = <Name extends string, Value extends string>(name: Name, value: Value) => ({
+  name,
+  property: `--ae-${name}` as const,
+  value,
+});
 
 /** Named roles, the only thing a component uses. */
 export const roles = {
@@ -88,7 +90,7 @@ export const roles = {
   colorInfo: themed('color-info', color.blue800, color.blue300),
   colorInfoSurface: themed('color-info-surface', color.blue50, color.blue950),
 
-  fontFamily: plain('font-family', undefined),
+  fontFamily: plain('font-family', base.fontFamily.sans),
   fontSizeText: plain('font-size-text', base.fontSize[200]),
   fontSizeSmall: plain('font-size-small', base.fontSize[100]),
   fontSizeHeading: plain('font-size-heading', base.fontSize[400]),
@@ -106,6 +108,8 @@ export const roles = {
 
   sizeControl: plain('size-control', base.size.control),
   sizeCard: plain('size-card', base.size.card),
+  /** The height of the application's logo, whose proportions are its own. */
+  sizeLogo: plain('size-logo', base.size.logo),
 
   radius: plain('radius', base.radius.medium),
   /** Follows the radius, so that one property changes both. */

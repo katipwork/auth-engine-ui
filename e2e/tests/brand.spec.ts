@@ -29,7 +29,7 @@ for (const theme of ['light', 'dark']) {
     const text = (await name.boundingBox())!;
     const heading = await box(page, '.ae-heading');
     const card = await box(page, '.ae-card');
-    expect(logo.height).toBe(48);
+    expect(logo.height).toBe(44);
     expect(logo.y + logo.height).toBeLessThanOrEqual(text.y);
     expect(text.y + text.height).toBeLessThanOrEqual(heading.y);
     for (const part of [logo, text]) {

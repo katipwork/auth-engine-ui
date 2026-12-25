@@ -12,7 +12,7 @@ import {
   type SignInWays,
 } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
-import { Card, type Brand } from './card.js';
+import { Card, type Look } from './card.js';
 import { useCodeSignIn } from './code-sign-in.js';
 import { SecondStep } from './second-step.js';
 
@@ -52,7 +52,7 @@ export function SignInForm({
   ways,
   defaultCountry,
   ...brand
-}: Brand & {
+}: Look & {
   language: Language;
   afterSignIn: string;
   initialError?: SignInError;

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { sessionsOf } from '../stack/tenants.js';
 import {
   api,
@@ -32,6 +32,9 @@ const codeField = (page: Page) => page.getByLabel('6-digit code');
 const confirm = (page: Page) => page.getByRole('button', { name: 'Confirm' });
 const codes = (page: Page) => page.locator('.ae-codes li');
 const secretShown = async (page: Page) => (await page.locator('.ae-secret').textContent())!;
+
+const fontOf = (element: Locator) =>
+  element.evaluate((found) => getComputedStyle(found).fontFamily);
 
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).include('.ae-root').analyze()).violations;
@@ -445,8 +448,13 @@ test('every screen of the second step fits 320px', async ({ page }) => {
   const { secret } = await toEnrolment(page);
   await fits();
   await codeField(page).fill(totp(secret));
+  // All six digits are seen, large as they are.
+  const whole = async (field: Locator) =>
+    expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBe(0);
+  await whole(codeField(page));
   await confirm(page).click();
   await expect(codes(page)).toHaveCount(10);
+  const recoveryCode = (await codes(page).first().textContent())!;
   await fits();
   // Two columns, and no code broken over two lines.
   const [first, second, third] = await codes(page).all();
@@ -464,6 +472,36 @@ test('every screen of the second step fits 320px', async ({ page }) => {
   await toSecondStep(page, user.email);
   await expect(codeField(page)).toBeVisible();
   await fits();
+  await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
+  const field = page.getByLabel('Recovery code');
+  await field.fill(recoveryCode);
+  await whole(field);
+  await fits();
+});
+
+test('the key can be copied, for a phone that cannot scan its own screen', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { secret } = await toEnrolment(page);
+  const copy = page.getByRole('button', { name: 'Copy key' });
+  const told = page.locator('.ae-enrolment [role="status"]');
+  expect(await fontOf(page.locator('.ae-secret'))).toContain('monospace');
+
+  await copy.click();
+  await expect(told).toHaveText('Copied');
+  // In one piece, although it is read in groups.
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(secret);
+  expect(secret).toMatch(/^[A-Z2-7]+$/);
+  await inBothThemes(page, async () => expect(await violations(page)).toEqual([]));
+
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException('No.'));
+  });
+  await copy.click();
+  await expect(told).toHaveText('Copying did not work here. Select the key and copy it');
+  await expectNotKept(page, secret);
 });
 
 test('the whole way works with the keyboard alone', async ({ page }) => {
@@ -485,6 +523,8 @@ test('the whole way works with the keyboard alone', async ({ page }) => {
   await expect(heading(page, 'Add an authenticator app')).toBeFocused();
   await expect(page.locator('.ae-qr')).toBeVisible();
   const secret = await secretShown(page);
+  await type('Tab');
+  await expect(page.getByRole('button', { name: 'Copy key' })).toBeFocused();
   await type('Tab');
   await expect(codeField(page)).toBeFocused();
   await page.keyboard.type(totp(secret));

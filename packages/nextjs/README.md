@@ -197,13 +197,16 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
 
+On `<SignIn />` itself there is one setting, `layout`; see "The look".
+
 ## The second step
 
 `<SignIn />` goes on to it by itself, and there is nothing to set.
 
 - **A Second Factor:** the six digits of the authenticator app, or a Recovery Code.
 - **An Enrolment**, where the Tenant's `second_factor_policy` is `required`: a QR code and the same
-  key as text, then the first six digits, then the ten Recovery Codes with "Copy" and "Download".
+  key as text with "Copy key", for a phone that cannot scan its own screen, then the first six
+  digits, then the ten Recovery Codes with "Copy" and "Download".
   They are shown once. The page warns before it is closed, and goes on only when the person ticks
   that they saved them.
 - **A missing Identifier**, where the Tenant's `required_identifier_kinds` names a kind that the
@@ -255,16 +258,67 @@ application the route passes on the Session's only, with the first two. It refus
 
 ## The look
 
-One card, at most 420px wide, which fills a container of 480px or less without a border. It
-brings its stylesheet with it.
+`<SignIn />` draws the whole page: it fills the window with the page colour
+(`--ae-role-color-page`) and puts one card, at most 420px wide, in the middle. Where its container
+is 480px or narrower, the card has no border, starts at the top and fills the window with its own
+colour. The component brings its stylesheet with it.
+
+On a page with a header or a menu of its own, ask for the card only:
+
+```tsx
+<SignIn auth={auth} layout="card" />
+```
+
+| `layout`           | What is drawn                                            |
+| ------------------ | -------------------------------------------------------- |
+| `'page'` (default) | the whole window, with the card in it                    |
+| `'card'`           | the card; nothing around it, and `body` is left as it is |
+
+A browser gives `body` a margin, which would show as an edge around the page colour. While a
+component in layout `'page'` is on screen, the stylesheet takes that margin away. A style of your
+own for `body` wins. The one exception: a style inside a cascade layer that the browser meets
+before this stylesheet. Name the layer of this library first, in the first stylesheet you load:
+
+```css
+@layer ae-page, base;
+```
 
 With `logo` and `appName`, they stand centred above the heading, the logo first. Either can be
-given alone, such as a logo that already holds the name. The logo is as high as a control
-(`--ae-size-control`), keeps its proportions, and has no alternative text: give `appName` too where
+given alone, such as a logo that already holds the name. The logo is 44px high
+(`--ae-size-logo`), keeps its proportions, and has no alternative text: give `appName` too where
 the picture does not say the name. The same image is used in light and in dark, so choose one that
 reads on both. An image at another address is fetched from there by each visitor's browser.
 
-Change the look with the properties of
+**Font.** The components use Noto Sans Thai and Noto Sans where the machine has them, and the font
+of its system where it does not. No font is downloaded by this library. To use a font of your own,
+or to send Noto Sans with your application, load it with
+[`next/font`](https://nextjs.org/docs/app/api-reference/components/font) and set
+`--ae-font-family`:
+
+```tsx
+// app/layout.tsx
+import { Noto_Sans_Thai } from 'next/font/google';
+import './globals.css';
+
+const font = Noto_Sans_Thai({ subsets: ['latin', 'thai'], variable: '--font-app' });
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="th" className={font.variable}>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+```css
+/* app/globals.css */
+:root {
+  --ae-font-family: var(--font-app), system-ui, sans-serif;
+}
+```
+
+Change the rest of the look with the properties of
 [`@katipwork/auth-engine-tokens`](https://github.com/katipwork/auth-engine-ui/tree/main/packages/tokens).
 
 Not supported yet: a `basePath` in the Next.js configuration.

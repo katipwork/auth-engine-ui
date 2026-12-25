@@ -16,7 +16,7 @@ import {
 } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { AddressForm } from './address-form.js';
-import { Card, type Brand } from './card.js';
+import { Card, type Look } from './card.js';
 import { CodeForm } from './code-form.js';
 import { QrCode } from './qr-code.js';
 
@@ -75,7 +75,7 @@ export function SecondStep({
   pending: PendingSignIn;
   language: Language;
   afterSignIn: string;
-  brand: Brand;
+  brand: Look;
   defaultCountry?: PhoneCountry | undefined;
   onLeave: (error?: SignInError) => void;
 }) {
@@ -174,17 +174,16 @@ export function SecondStep({
   const said = (refusal && describe(language, view, refusal)) ?? undefined;
   const busy = 'busy' in view && view.busy;
   const back = (
-    <div className="ae-links">
-      <button
-        type="button"
-        className="ae-link"
-        aria-disabled={busy || undefined}
-        onClick={() => (busy ? undefined : onLeave())}
-      >
-        {words.backToSignIn}
-      </button>
-    </div>
+    <button
+      type="button"
+      className="ae-link"
+      aria-disabled={busy || undefined}
+      onClick={() => (busy ? undefined : onLeave())}
+    >
+      {words.backToSignIn}
+    </button>
   );
+  const links = <div className="ae-links">{back}</div>;
   const send = (code: string) => void flow.submitCode(code);
 
   switch (view.step) {
@@ -215,8 +214,8 @@ export function SecondStep({
             >
               {app ? own.useRecoveryCode : own.useApp}
             </button>
+            {back}
           </div>
-          {back}
         </>,
       );
     }
@@ -240,12 +239,7 @@ export function SecondStep({
                 />
                 <div>
                   <p>{undrawn === enrolment.otpauthUrl ? own.typeKey : own.scan}</p>
-                  {/* In groups of four for the eye, and with no space in what is copied. */}
-                  <p className="ae-secret">
-                    {enrolment.secret.match(/.{1,4}/g)?.map((group, at) => (
-                      <span key={at}>{group}</span>
-                    ))}
-                  </p>
+                  <SecretKey secret={enrolment.secret} language={language} />
                 </div>
               </div>
               <CodeForm
@@ -266,7 +260,7 @@ export function SecondStep({
               {error.kind === 'enrolment_expired' ? own.newQrCode : own.tryAgain}
             </button>
           ) : null}
-          {back}
+          {links}
         </>,
       );
     }
@@ -292,7 +286,7 @@ export function SecondStep({
                 void flow.askCode(address);
               }}
             />
-            {back}
+            {links}
           </>,
         );
       }
@@ -308,20 +302,20 @@ export function SecondStep({
               busy={busy}
               refused={refusal}
               again={{ at: sent.again, onAgain: () => void flow.askCode(sent.value) }}
+              other={
+                <button
+                  type="button"
+                  className="ae-link"
+                  aria-disabled={busy || undefined}
+                  onClick={flow.changeIdentifier}
+                >
+                  {email ? words.otherEmail : words.otherPhone}
+                </button>
+              }
               onSubmit={send}
             />
           </div>
-          <div className="ae-links">
-            <button
-              type="button"
-              className="ae-link"
-              aria-disabled={busy || undefined}
-              onClick={flow.changeIdentifier}
-            >
-              {email ? words.otherEmail : words.otherPhone}
-            </button>
-          </div>
-          {back}
+          {links}
         </>,
       );
     }
@@ -340,10 +334,48 @@ export function SecondStep({
           <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
             {words.unsupportedStep}
           </div>
-          {back}
+          {links}
         </>,
       );
   }
+}
+
+/** Copying, and whether it worked: `undefined` until it was tried with this text. */
+function useCopy(text: string) {
+  const [tried, setTried] = useState<{ text: string; copied: boolean }>();
+  const copy = async () => {
+    setTried(undefined);
+    try {
+      // Missing outside a secure context, which fails here like a refusal.
+      await navigator.clipboard.writeText(text);
+      setTried({ text, copied: true });
+    } catch {
+      setTried({ text, copied: false });
+    }
+  };
+  return [tried?.text === text ? tried.copied : undefined, () => void copy()] as const;
+}
+
+/** The key beside the QR code, for typing, or for copying where the phone shows this page. */
+function SecretKey({ secret, language }: { secret: string; language: Language }) {
+  const [copied, copy] = useCopy(secret);
+  const own = secondStepMessages[language];
+  return (
+    <>
+      {/* In groups of four for the eye, and with no space in what is copied. */}
+      <p className="ae-secret">
+        {secret.match(/.{1,4}/g)?.map((group, at) => (
+          <span key={at}>{group}</span>
+        ))}
+      </p>
+      <button type="button" className="ae-plain" onClick={copy}>
+        {own.copyKey}
+      </button>
+      <div className="ae-notice" role="status">
+        {copied === undefined ? null : copied ? own.copied : own.keyCopyFailed}
+      </div>
+    </>
+  );
 }
 
 function RecoveryCodes({
@@ -355,25 +387,15 @@ function RecoveryCodes({
   language: Language;
   onContinue: () => void;
 }) {
-  const [copied, setCopied] = useState<boolean>();
   const [unsaved, setUnsaved] = useState(false);
   const id = useId();
   const own = secondStepMessages[language];
-  const text = () => `${codes.join('\n')}\n`;
+  const text = `${codes.join('\n')}\n`;
+  const [copied, copy] = useCopy(text);
 
-  const copy = async () => {
-    setCopied(undefined);
-    try {
-      // Missing outside a secure context, which fails here like a refusal.
-      await navigator.clipboard.writeText(text());
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
   // A file made in the browser, with no request.
   const download = () => {
-    const url = URL.createObjectURL(new Blob([text()], { type: 'text/plain' }));
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
@@ -398,7 +420,7 @@ function RecoveryCodes({
         ))}
       </ul>
       <div className="ae-two">
-        <button type="button" onClick={() => void copy()}>
+        <button type="button" onClick={copy}>
           {own.copy}
         </button>
         <button type="button" onClick={download}>

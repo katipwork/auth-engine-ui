@@ -23,6 +23,8 @@ export interface SecondStepMessages {
   scan: string;
   /** In the place of `scan` where the QR code cannot be drawn. */
   typeKey: string;
+  copyKey: string;
+  keyCopyFailed: string;
   qrCode: string;
   preparing: string;
   wrongCode: string;
@@ -69,6 +71,8 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
       'Use an app such as Google Authenticator or 1Password',
     scan: 'Scan this QR code with the app, or type this key',
     typeKey: 'Type this key in the app',
+    copyKey: 'Copy key',
+    keyCopyFailed: 'Copying did not work here. Select the key and copy it',
     qrCode: 'QR code for your authenticator app',
     preparing: 'Preparing your QR code',
     wrongCode: 'That code is not right. Wait for the next one in the app and try again',
@@ -113,6 +117,8 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
       'ใช้แอปอย่าง Google Authenticator หรือ 1Password',
     scan: 'สแกน QR นี้ด้วยแอป หรือพิมพ์รหัสนี้เอง',
     typeKey: 'พิมพ์รหัสนี้ในแอป',
+    copyKey: 'คัดลอกรหัส',
+    keyCopyFailed: 'คัดลอกที่นี่ไม่ได้ เลือกรหัสแล้วคัดลอกเอง',
     qrCode: 'QR code สำหรับแอปยืนยันตัวตน',
     preparing: 'กำลังเตรียม QR code',
     wrongCode: 'รหัสไม่ถูกต้อง รอรหัสใหม่ในแอปแล้วลองอีกครั้ง',

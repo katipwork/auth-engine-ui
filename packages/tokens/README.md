@@ -52,7 +52,10 @@ primary colour as described above. If you set `--ae-color-on-primary`, set
 A pure black or white primary colour has a hover colour equal to itself; set
 `--ae-color-primary-hover` there.
 
-**Font.** The components use the font of your page. `--ae-font-family` changes it.
+**Font.** The components have a font of their own, whatever the font of your page is:
+`"Noto Sans Thai", "Noto Sans", system-ui, sans-serif`. `--ae-font-family` changes it. No font is
+downloaded by these packages, so a machine without Noto Sans shows the font of its system.
+Codes and the key of an authenticator app are in a monospaced font.
 
 ## Light and dark
 
@@ -100,13 +103,14 @@ Each colour also has its `-dark` property.
 
 | Set this                                              | Default                       |
 | ----------------------------------------------------- | ----------------------------- |
-| `--ae-font-family`                                    | the font of your page         |
+| `--ae-font-family`                                    | Noto Sans, see above          |
 | `--ae-font-size-text`, `-small`, `-heading`           | `1rem`, `0.9375rem`, `1.5rem` |
 | `--ae-font-weight-text`, `-strong`                    | `400`, `600`                  |
 | `--ae-line-height-text`, `-heading`                   | `1.6`, `1.35`                 |
 | `--ae-space-label`, `-stack`, `-field`                | `6px`, `10px`, `16px`         |
 | `--ae-space-section`, `-card`, `-card-narrow`         | `22px`, `32px`, `20px`        |
 | `--ae-size-control` (lowest height), `-card` (widest) | `48px`, `420px`               |
+| `--ae-size-logo` (height)                             | `44px`                        |
 | `--ae-radius`                                         | `8px`                         |
 | `--ae-radius-card`                                    | 1.75 × the radius             |
 | `--ae-border-width`, `-invalid`                       | `1px`, `2px`                  |
