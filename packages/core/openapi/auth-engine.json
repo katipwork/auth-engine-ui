@@ -161,6 +161,94 @@
           }
         }
       }
+    },
+    "/user/second-factor": {
+      "post": {
+        "operationId": "startSecondFactorEnrolment",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          },
+          {
+            "tenantKey": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSecondFactorEnrolmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorEnrolment"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/user/second-factor/confirmation": {
+      "post": {
+        "operationId": "confirmSecondFactorEnrolment",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          },
+          {
+            "tenantKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmSecondFactorEnrolmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolledAndSignedInOrPending"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -485,6 +573,139 @@
               "en",
               "th"
             ]
+          }
+        }
+      },
+      "StartSecondFactorEnrolmentRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          }
+        }
+      },
+      "SecondFactorEnrolment": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_url",
+          "expires_at"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "otpauth_url": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConfirmSecondFactorEnrolmentRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "totp_code": {
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          }
+        }
+      },
+      "RecoveryCodes": {
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "minItems": 10,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EnrolledAndSignedInOrPending": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EnrolledAndSignedIn"
+          },
+          {
+            "$ref": "#/components/schemas/EnrolledAndPending"
+          }
+        ]
+      },
+      "EnrolledAndSignedIn": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "recovery_codes"
+        ],
+        "properties": {
+          "session_token": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "recovery_codes": {
+            "type": "array",
+            "minItems": 10,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EnrolledAndPending": {
+        "type": "object",
+        "required": [
+          "pending_sign_in_token",
+          "expires_at",
+          "requires",
+          "missing_identifier_kinds",
+          "recovery_codes"
+        ],
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requires": {
+            "type": "string",
+            "enum": [
+              "identifier"
+            ]
+          },
+          "missing_identifier_kinds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKind"
+            }
+          },
+          "recovery_codes": {
+            "type": "array",
+            "minItems": 10,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

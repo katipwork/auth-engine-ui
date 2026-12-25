@@ -26,14 +26,16 @@ export async function createTenant(
     second_factor_policy?: 'required';
     email_code_sign_in?: 'enabled';
     identifier_kinds?: ('email' | 'phone')[];
+    required_identifier_kinds?: ('email' | 'phone')[];
     sms_allowed_prefixes?: string[];
     email_sender?: 'http';
     http_sender?: { url: string; secret: string };
   },
+  tenantName = 'Browser tests',
 ) {
   const operator = { Authorization: `Bearer ${instanceCredential}` };
   const tenants = `${url}/v1/management/tenants`;
-  const tenant = await call('POST', tenants, operator, { name: 'Browser tests' });
+  const tenant = await call('POST', tenants, operator, { name: tenantName });
   const key = async (kind: 'publishable' | 'secret') =>
     (await call('POST', `${tenants}/${tenant['id']}/keys`, operator, { name: kind, kind }))[
       'value'

@@ -75,3 +75,19 @@ test('it can begin with an error, which the next submission clears', async () =>
 
   expect(flow.getState()).toEqual({ status: 'submitting' });
 });
+
+test('a second step that is given up goes back to the form, with why when there is a why', async () => {
+  const pending = {
+    pending_sign_in_token: 'psi_1',
+    expires_at: 'later',
+    requires: 'second_factor' as const,
+  };
+  const flow = createSignInFlow(client(async () => ({ status: 'pending', pending })));
+  await flow.submitPassword(credentials);
+  flow.restart({ kind: 'ended' });
+  expect(flow.getState()).toEqual({ status: 'ready', error: { kind: 'ended' } });
+
+  await flow.submitPassword(credentials);
+  flow.restart();
+  expect(flow.getState()).toEqual({ status: 'ready' });
+});

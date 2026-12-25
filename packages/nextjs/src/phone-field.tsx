@@ -11,6 +11,7 @@ export function PhoneField({
   error,
   defaultValue,
   inputRef,
+  describedBy,
   onChange,
 }: {
   words: Messages;
@@ -19,6 +20,8 @@ export function PhoneField({
   error?: string | undefined;
   defaultValue?: string;
   inputRef?: Ref<HTMLInputElement>;
+  /** An explanation elsewhere that is to be read with the field. */
+  describedBy?: string | undefined;
   onChange?: () => void;
 }) {
   const id = useId();
@@ -42,7 +45,9 @@ export function PhoneField({
         required
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}hint ${id}error` : `${id}hint`}
+        aria-describedby={[describedBy, `${id}hint`, error && `${id}error`]
+          .filter(Boolean)
+          .join(' ')}
         onChange={onChange}
       />
       <FieldError id={`${id}error`}>{error}</FieldError>

@@ -4,8 +4,9 @@
 
 auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
 address and a password, with a code sent by email or SMS, or with the link in the email; a
-server component knows who they are, and they can be signed out. An account that needs a further
-step, such as a Second Factor, is told that the step is not supported yet.
+server component knows who they are, and they can be signed out. An account with a Second Factor
+is asked for it, and one that has to add one does so on the same page. An account that lacks an
+email address or phone number that the Tenant requires is told that the step is not supported yet.
 
 It needs **auth-engine 0.4.0 or newer**, Next.js 16 and React 19.2 or newer.
 
@@ -196,6 +197,31 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
 
+## The second step
+
+`<SignIn />` goes on to it by itself, and there is nothing to set.
+
+- **A Second Factor:** the six digits of the authenticator app, or a Recovery Code.
+- **An Enrolment**, where the Tenant's `second_factor_policy` is `required`: a QR code and the same
+  key as text, then the first six digits, then the ten Recovery Codes with "Copy" and "Download".
+  They are shown once. The page warns before it is closed, and goes on only when the person ticks
+  that they saved them.
+
+The QR code is drawn in the browser, with
+[`qrcode-generator`](https://github.com/kazuhikoarase/qrcode-generator), which is fetched only when
+an Enrolment is shown. The secret is sent to nobody to draw it. The secret, the Recovery Codes and
+the token of the Pending Sign-in are kept in memory only.
+
+A Pending Sign-in ends after ten minutes or five wrong codes. The person is then back at the first
+step, told why. auth-engine does not say whether a code at the second step was wrong or the Pending
+Sign-in had already ended, so until the page can know, it says only that the code was not accepted.
+
+**Set up cookie mode before you require a Second Factor.** The confirmation of an Enrolment starts
+the Session and gives the Recovery Codes in one answer. When that answer holds the Session token,
+because cookie mode is off or the proxy is not trusted, the route refuses all of it: the Second
+Factor counts from then on, and the person has not seen their Recovery Codes. Sign in once with a
+password, without a Second Factor, to check the setup first.
+
 ## On the server
 
 `auth.getSession()` gives `{ user_id, authenticated_at, methods }`, or `null` when nobody is
@@ -208,9 +234,16 @@ keeps the cookie, so that nobody is told they are signed out while the Session s
 
 ## The route
 
-It forwards two requests, `POST /v1/sessions` and `POST /v1/sign-in-codes`, and nothing else:
-never the Admin API or the Management API. Of the cookies of your application it passes on the
-Session's only. It refuses a request whose `Origin` is not of the host that was addressed.
+It forwards these requests and nothing else, never the Admin API or the Management API:
+
+- `POST /v1/sessions`
+- `POST /v1/sign-in-codes`
+- `POST /v1/user/second-factor`
+- `POST /v1/user/second-factor/confirmation`
+
+The last two are for an Enrolment in a Pending Sign-in only, and no cookie goes with them. Of the
+cookies of your application the route passes on the Session's only, with the first two. It refuses
+a request whose `Origin` is not of the host that was addressed.
 
 ## The look
 

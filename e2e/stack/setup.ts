@@ -42,8 +42,14 @@ export default async function setup() {
     const tenant = async (
       configuration: Parameters<typeof createTenant>[2],
       names = ['ada', 'grace'],
+      tenantName?: string,
     ) => {
-      const created = await createTenant(engine.url, engine.instanceCredential, configuration);
+      const created = await createTenant(
+        engine.url,
+        engine.instanceCredential,
+        configuration,
+        tenantName,
+      );
       const users: Record<string, string> = {};
       for (const name of names) {
         users[name] = await created.createUser(`${name}@example.com`, password);
@@ -81,6 +87,42 @@ export default async function setup() {
       session_cookie: 'enabled',
       second_factor_policy: 'required',
       ...codes,
+    });
+    // Phone numbers only, and a Second Factor for every account.
+    const secondPhone = await tenant(
+      {
+        session_cookie: 'enabled',
+        identifier_kinds: ['phone'],
+        second_factor_policy: 'required',
+        ...phones,
+      },
+      [],
+    );
+    // Of their own, so that their wrong codes make nobody else wait.
+    const secondLimited = await tenant({
+      session_cookie: 'enabled',
+      second_factor_policy: 'required',
+    });
+    const secondNoCookie = await tenant({
+      session_cookie: 'disabled',
+      second_factor_policy: 'required',
+    });
+    // A name that is long in an otpauth address, since every Thai letter is nine characters there.
+    const secondThai = await tenant(
+      { session_cookie: 'enabled', second_factor_policy: 'required', default_language: 'th' },
+      undefined,
+      'ร้านใบชาคัดมือจากดอยสูง',
+    );
+    const needsPhone = {
+      identifier_kinds: ['email', 'phone'] as ('email' | 'phone')[],
+      required_identifier_kinds: ['phone'] as 'phone'[],
+      ...phones,
+    };
+    const identifier = await tenant({ session_cookie: 'enabled', ...needsPhone });
+    const enrolThenIdentifier = await tenant({
+      session_cookie: 'enabled',
+      second_factor_policy: 'required',
+      ...needsPhone,
     });
 
     const app = async (
@@ -122,6 +164,15 @@ export default async function setup() {
       }),
       // Phone numbers only, and no default country.
       E2E_PHONE_URL: await app(engine.url, phoneOnly.publishableKey),
+      E2E_SECOND_PHONE_URL: await app(engine.url, secondPhone.publishableKey),
+      E2E_SECOND_LIMITED_URL: await app(engine.url, secondLimited.publishableKey),
+      E2E_SECOND_COOKIE_OFF_URL: await app(engine.url, secondNoCookie.publishableKey),
+      E2E_SECOND_UNTRUSTED_URL: await app(engine.untrustingUrl, secondFactor.publishableKey),
+      E2E_SECOND_THAI_URL: await app(engine.url, secondThai.publishableKey, {
+        env: { EXAMPLE_APP_NAME: brandName },
+      }),
+      E2E_IDENTIFIER_URL: await app(engine.url, identifier.publishableKey),
+      E2E_ENROL_IDENTIFIER_URL: await app(engine.url, enrolThenIdentifier.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
         cookieMode.publishableKey,
@@ -131,6 +182,9 @@ export default async function setup() {
     // The port of the application is known only now. The link keeps what the address has.
     await byCode.configure({
       sign_in_link_url: `${apps.E2E_CODE_URL.origin}/login?from=mail%20box`,
+    });
+    await secondFactor.configure({
+      sign_in_link_url: `${apps.E2E_SECOND_FACTOR_URL.origin}/login`,
     });
     process.env['E2E_MESSAGES_URL'] = engine.messagesUrl;
     process.env['E2E_CODE_SECRET_KEY'] = byCode.secretKey;
@@ -145,6 +199,18 @@ export default async function setup() {
     process.env['E2E_COOKIE_OFF_USER_ID'] = noCookie.users['ada']!;
     process.env['E2E_PUBLISHABLE_KEY'] = cookieMode.publishableKey;
     process.env['E2E_AUTH_ENGINE_URL'] = engine.url;
+    // The keys of the Tenants whose Users the tests of the second step make for themselves.
+    for (const [name, created] of Object.entries({
+      SECOND: secondFactor,
+      SECOND_PHONE: secondPhone,
+      SECOND_LIMITED: secondLimited,
+      SECOND_COOKIE_OFF: secondNoCookie,
+      SECOND_THAI: secondThai,
+      IDENTIFIER: identifier,
+      ENROL_IDENTIFIER: enrolThenIdentifier,
+    })) {
+      process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
+    }
     return stop;
   } catch (error) {
     await stop().catch(console.error);

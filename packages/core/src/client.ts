@@ -1,4 +1,5 @@
 import type { components } from './api.js';
+import type { Language } from './messages.js';
 
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type PendingSignIn = components['schemas']['PendingSignIn'];
@@ -8,6 +9,18 @@ export type SignInCodeRequest = components['schemas']['SignInCodeRequest'];
 
 /** What a sign-in ends in. The Session itself is in a cookie, which the client never reads. */
 export type SignInResult = { status: 'signed_in' } | { status: 'pending'; pending: PendingSignIn };
+
+/** What an authenticator app is set up with. */
+export interface Enrolment {
+  secret: string;
+  otpauthUrl: string;
+}
+
+/** The first code of an Enrolment was right. The Recovery Codes are given here and never again. */
+export interface Enrolled {
+  recoveryCodes: string[];
+  next: SignInResult;
+}
 
 /** As much of `fetch` as the client uses. The caller adds what its own platform needs. */
 export type Fetch = (
@@ -57,6 +70,16 @@ const parse = (text: string): Record<string, unknown> | undefined => {
   }
 };
 
+// Only a Pending Sign-in has `pending_sign_in_token`. A Session given as a cookie has no token in
+// the body, so the absence of `session_token` tells nothing.
+const resultOf = (answer: Record<string, unknown>): SignInResult => {
+  if ('pending_sign_in_token' in answer) {
+    return { status: 'pending', pending: answer as unknown as PendingSignIn };
+  }
+  if (typeof answer['user_id'] === 'string') return { status: 'signed_in' };
+  throw new AuthEngineError('unexpected_response');
+};
+
 export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
   const request = async (
     method: string,
@@ -99,15 +122,31 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
   };
 
   return {
-    async signIn(body: SignInRequest): Promise<SignInResult> {
-      const answer = await request('POST', '/sessions', { body });
-      // Only a Pending Sign-in has this. A Session given as a cookie has no token in the body,
-      // so the absence of `session_token` tells nothing.
-      if ('pending_sign_in_token' in answer) {
-        return { status: 'pending', pending: answer as unknown as PendingSignIn };
+    async startEnrolment(token: string): Promise<Enrolment> {
+      const answer = await request('POST', '/user/second-factor', {
+        body: { pending_sign_in_token: token },
+      });
+      const { secret, otpauth_url: otpauthUrl } = answer;
+      if (typeof secret !== 'string' || typeof otpauthUrl !== 'string') {
+        throw new AuthEngineError('unexpected_response');
       }
-      if (typeof answer['user_id'] === 'string') return { status: 'signed_in' };
-      throw new AuthEngineError('unexpected_response');
+      return { secret, otpauthUrl };
+    },
+    async confirmEnrolment(body: {
+      pending_sign_in_token: string;
+      totp_code: string;
+      /** That of the messages that auth-engine sends about it. */
+      language?: Language;
+    }): Promise<Enrolled> {
+      const answer = await request('POST', '/user/second-factor/confirmation', { body });
+      const { recovery_codes: codes, ...rest } = answer;
+      if (!Array.isArray(codes) || !codes.every((code) => typeof code === 'string')) {
+        throw new AuthEngineError('unexpected_response');
+      }
+      return { recoveryCodes: codes, next: resultOf(rest) };
+    },
+    async signIn(body: SignInRequest): Promise<SignInResult> {
+      return resultOf(await request('POST', '/sessions', { body }));
     },
     /** Accepted whether or not an account exists, and whether or not anything was sent. */
     async requestSignInCode(body: SignInCodeRequest): Promise<void> {

@@ -12,10 +12,17 @@ interface Operation {
   path: readonly string[];
   /** The fields of a success that the page is given, by status. */
   success: Readonly<Record<number, readonly string[]>>;
-  /** The status at which a Session has started. */
+  /**
+   * The status at which a Session has started, unless the answer is a Pending Sign-in that goes on.
+   */
   session?: number;
   /** The status that auth-engine answers with no body. */
   empty?: number;
+  /**
+   * `false` for a request made with the token of a Pending Sign-in in its body. auth-engine
+   * refuses that together with a Session, and a browser may hold the cookie of an earlier one.
+   */
+  cookie?: false;
 }
 
 /**
@@ -33,6 +40,28 @@ const operations: readonly Operation[] = [
     session: 201,
   },
   { method: 'POST', path: ['v1', 'sign-in-codes'], success: { 202: [] }, empty: 202 },
+  {
+    method: 'POST',
+    path: ['v1', 'user', 'second-factor'],
+    success: { 201: ['secret', 'otpauth_url', 'expires_at'] },
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'user', 'second-factor', 'confirmation'],
+    success: {
+      201: [
+        'user_id',
+        'recovery_codes',
+        'pending_sign_in_token',
+        'expires_at',
+        'requires',
+        'missing_identifier_kinds',
+      ],
+    },
+    session: 201,
+    cookie: false,
+  },
 ];
 
 const largestBody = 64 * 1024;
@@ -158,10 +187,10 @@ export function createHandlers(options: AuthEngineOptions) {
     if (userAgent) headers['User-Agent'] = userAgent;
     const forwardedFor = request.headers.get('x-forwarded-for');
     if (options.trustForwardedFor && forwardedFor) headers['X-Forwarded-For'] = forwardedFor;
-    const token = cookieOf(request);
+    const token = operation.cookie === false ? undefined : cookieOf(request);
     if (token) headers['Cookie'] = `${sessionCookie}=${token}`;
 
-    // auth-engine counts sign-ins and requests for a code by the person's address.
+    // auth-engine counts sign-ins, codes asked for and codes refused by the person's address.
     warnUndecided(options);
 
     let response: Response;
@@ -220,7 +249,8 @@ export function createHandlers(options: AuthEngineOptions) {
 
     const fields = operation.success[response.status];
     if (!fields) return unavailable();
-    if (response.status === operation.session && !passed.has('Set-Cookie')) {
+    const started = response.status === operation.session && !('pending_sign_in_token' in json);
+    if (started && !passed.has('Set-Cookie')) {
       report('auth-engine started a Session and gave no cookie.');
       return unavailable();
     }

@@ -7,7 +7,9 @@ export type SignInError =
   | { kind: 'wait'; seconds: number }
   | { kind: 'unreachable' }
   | { kind: 'not_available' }
-  | CodeError;
+  | CodeError
+  /** The Pending Sign-in ended before a second step finished it. */
+  | { kind: 'ended' };
 
 export type SignInState =
   /** `sent` is there once a code was asked for, until the screen for it is left. */
@@ -63,6 +65,11 @@ export function createSignInFlow(
       return () => {
         listeners.delete(listener);
       };
+    },
+    /** Gives up a Pending Sign-in and shows the first step again. */
+    restart(error?: SignInError) {
+      if (state.status !== 'pending') return;
+      become(error ? { status: 'ready', error } : { status: 'ready' });
     },
     async submitPassword({ email, password }: { email: string; password: string }) {
       if (state.status !== 'ready') return;

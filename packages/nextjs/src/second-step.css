@@ -1,0 +1,114 @@
+/* The parts of the second step, in the card of sign-in.css. */
+.ae-sign-in .ae-heading:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* A Recovery Code is longer than a code of six digits, and is read letter by letter. */
+.ae-sign-in .ae-code.ae-recovery {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+
+.ae-sign-in .ae-preparing {
+  color: var(--ae-role-color-text-muted);
+  text-align: center;
+}
+
+.ae-sign-in .ae-preparing:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Side by side where there is room for both. */
+.ae-sign-in .ae-enrolment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ae-role-space-field);
+}
+
+.ae-sign-in .ae-enrolment > div {
+  flex: 1 1 9rem;
+}
+
+.ae-sign-in .ae-enrolment p {
+  margin: 0;
+}
+
+/* The quiet zone is part of the picture; the line around it only marks the edge in light. */
+.ae-sign-in canvas.ae-qr {
+  box-sizing: content-box;
+  width: 11rem;
+  /* The line around it is outside the picture, which is not to be scaled by it. */
+  max-width: calc(100% - 2 * var(--ae-role-border-width));
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: var(--ae-role-border-width) solid var(--ae-role-color-line);
+  border-radius: var(--ae-role-radius);
+}
+
+/* One press selects all of the key. */
+.ae-sign-in .ae-secret {
+  margin-block-start: var(--ae-role-space-label);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.ae-sign-in .ae-secret span {
+  display: inline-block;
+  margin-inline-end: 0.5em;
+}
+
+.ae-sign-in .ae-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ae-role-space-label) var(--ae-role-space-field);
+  margin: 0;
+  padding: var(--ae-role-space-field);
+  list-style: none;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+  background: var(--ae-role-color-sunken);
+  border-radius: var(--ae-role-radius);
+}
+
+.ae-sign-in .ae-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ae-role-space-stack);
+}
+
+.ae-sign-in .ae-two button {
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+}
+
+.ae-sign-in .ae-two button:hover {
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ae-role-space-stack);
+  font-size: var(--ae-role-font-size-text);
+  font-weight: var(--ae-role-font-weight-text);
+}
+
+/* A box is not a field, which fills its line and is as high as a control. */
+.ae-sign-in input[type='checkbox'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin-block-start: 0.15rem;
+  padding: 0;
+  accent-color: var(--ae-role-color-primary);
+}

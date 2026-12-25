@@ -64,6 +64,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/user/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startSecondFactorEnrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/second-factor/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmSecondFactorEnrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -153,6 +185,42 @@ export interface components {
             phone?: string;
             /** @enum {string} */
             language?: "en" | "th";
+        };
+        StartSecondFactorEnrolmentRequest: {
+            pending_sign_in_token?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        SecondFactorEnrolment: {
+            secret: string;
+            otpauth_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ConfirmSecondFactorEnrolmentRequest: {
+            pending_sign_in_token?: string;
+            totp_code?: string;
+            language?: components["schemas"]["Language"];
+        } & {
+            [key: string]: unknown;
+        };
+        RecoveryCodes: {
+            recovery_codes: string[];
+        };
+        EnrolledAndSignedInOrPending: components["schemas"]["EnrolledAndSignedIn"] | components["schemas"]["EnrolledAndPending"];
+        EnrolledAndSignedIn: {
+            session_token?: string;
+            user_id: string;
+            recovery_codes: string[];
+        };
+        EnrolledAndPending: {
+            pending_sign_in_token: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            requires: "identifier";
+            missing_identifier_kinds: components["schemas"]["IdentifierKind"][];
+            recovery_codes: string[];
         };
     };
     responses: {
@@ -301,6 +369,62 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["RateLimitedOrSmsLimitReached"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    startSecondFactorEnrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartSecondFactorEnrolmentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorEnrolment"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    confirmSecondFactorEnrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmSecondFactorEnrolmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolledAndSignedInOrPending"];
+                };
+            };
             default: components["responses"]["Failure"];
         };
     };

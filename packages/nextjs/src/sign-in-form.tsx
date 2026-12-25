@@ -4,6 +4,7 @@ import {
   createClient,
   createSignInFlow,
   messages,
+  secondStepMessages,
   type Language,
   type Messages,
   type PhoneCountry,
@@ -13,12 +14,15 @@ import {
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { Card, type Brand } from './card.js';
 import { useCodeSignIn } from './code-sign-in.js';
+import { SecondStep } from './second-step.js';
 
 /** Where the route of the library is mounted in an application. */
 const route = '/auth-engine/v1';
 
-const describe = (words: Messages, error: SignInError) => {
+const describe = (words: Messages, ended: string, error: SignInError) => {
   switch (error.kind) {
+    case 'ended':
+      return ended;
     case 'wrong_credentials':
       return words.wrongCredentials;
     case 'wait':
@@ -55,16 +59,14 @@ export function SignInForm({
   ways: SignInWays;
   defaultCountry?: PhoneCountry;
 }) {
-  const [flow] = useState(() =>
-    createSignInFlow(
-      createClient({
-        baseUrl: route,
-        headers: {},
-        fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }),
-      }),
-      initialError,
-    ),
+  const [client] = useState(() =>
+    createClient({
+      baseUrl: route,
+      headers: {},
+      fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }),
+    }),
   );
+  const [flow] = useState(() => createSignInFlow(client, initialError));
   const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
   // Before React has taken over, a submit would be the browser's own.
   const ready = useSyncExternalStore(
@@ -74,9 +76,12 @@ export function SignInForm({
   );
   const [shown, setShown] = useState(false);
   const [invalid, setInvalid] = useState<{ email?: boolean; password?: boolean }>({});
-  const notice = useRef<HTMLDivElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  // Set when the second step was left, so that the focus is put on the screen that follows.
+  const returned = useRef(false);
   const id = useId();
   const words = messages[language];
+  const ended = state.status === 'ready' && state.error?.kind === 'ended';
   const code = useCodeSignIn({
     flow,
     state,
@@ -84,12 +89,14 @@ export function SignInForm({
     language,
     ways,
     defaultCountry,
+    describedBy: ended ? `${id}alert` : undefined,
     // What was said of the fields of the password form is of no use once it was left.
     onLeave: () => {
       setInvalid({});
       setShown(false);
     },
   });
+  const { headingRef, field: codeField } = code;
 
   useEffect(() => {
     // A whole navigation, so that nothing drawn for a signed-out person is shown again.
@@ -97,9 +104,13 @@ export function SignInForm({
   }, [state.status, afterSignIn]);
 
   useEffect(() => {
-    // The form is gone, and the focus would go with it.
-    if (state.status === 'pending') notice.current?.focus();
-  }, [state.status]);
+    if (state.status !== 'ready' || !returned.current) return;
+    returned.current = false;
+    // An explanation is read with the field that the focus lands on. The first screen is the
+    // password form, or the phone screen for a Tenant that takes numbers only.
+    if (state.error) (emailInput.current ?? codeField.current)?.focus();
+    else headingRef.current?.focus();
+  }, [state, headingRef, codeField]);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -127,26 +138,42 @@ export function SignInForm({
     ) : null;
   const busy = state.status === 'submitting' || state.status === 'signed_in';
 
+  if (state.status === 'pending') {
+    return (
+      <SecondStep
+        client={client}
+        pending={state.pending}
+        language={language}
+        afterSignIn={afterSignIn}
+        brand={brand}
+        onLeave={(error) => {
+          returned.current = true;
+          setShown(false);
+          setInvalid({});
+          flow.restart(error);
+        }}
+      />
+    );
+  }
+
   return (
     <Card
       language={language}
       heading={code.screen?.heading ?? words.signIn}
-      headingRef={code.headingRef}
+      headingRef={headingRef}
       lead={code.screen?.lead ?? words.signInLead}
       {...brand}
     >
       {/* Both regions are there from the start, so that what appears in them is announced. */}
-      <div className="ae-alert" role="alert">
+      <div className="ae-alert" role="alert" id={`${id}alert`}>
         {/* Put in by the browser, also when the server knew it: what is in the page from
               the start is not announced. */}
         {ready && state.status === 'ready'
-          ? (code.alert ?? (state.error ? describe(words, state.error) : null))
+          ? (code.alert ??
+            (state.error ? describe(words, secondStepMessages[language].ended, state.error) : null))
           : null}
       </div>
-      <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
-        {state.status === 'pending' ? words.unsupportedStep : null}
-      </div>
-      {state.status === 'pending' ? null : code.screen ? (
+      {code.screen ? (
         code.screen.body
       ) : (
         <form className="ae-form" method="post" noValidate onSubmit={submit}>
@@ -160,8 +187,10 @@ export function SignInForm({
               autoCapitalize="none"
               spellCheck={false}
               required
+              ref={emailInput}
               defaultValue={code.email}
               {...fieldState('email')}
+              {...(ended && !invalid.email ? { 'aria-describedby': `${id}alert` } : {})}
             />
             {fieldError('email', words.enterEmail)}
           </div>

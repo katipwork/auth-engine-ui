@@ -231,6 +231,12 @@ describe('the route', () => {
     ['GET', ['v1', 'session']],
     ['DELETE', ['v1', 'session']],
     ['PATCH', ['v1', 'sessions']],
+    ['DELETE', ['v1', 'user', 'second-factor']],
+    ['GET', ['v1', 'user', 'second-factor']],
+    ['POST', ['v1', 'user']],
+    ['POST', ['v1', 'user', 'recovery-codes']],
+    ['POST', ['v1', 'user', 'identifiers']],
+    ['POST', ['v1', 'user%2Fsecond-factor']],
   ])('refuses %s %j without asking auth-engine', async (method, path) => {
     const request = new Request('http://app.test/auth-engine/x', {
       method,
@@ -435,6 +441,99 @@ describe('the route, asked for a code', () => {
 
     expect((await send(request, path)).status).toBe(404);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('the route of an Enrolment', () => {
+  const start = ['v1', 'user', 'second-factor'];
+  const confirm = [...start, 'confirmation'];
+  const codes = ['AAAAA-22222', 'BBBBB-33333'];
+  const enrol = (path: string[], body: object, headers: Record<string, string> = {}) =>
+    send(post(headers, JSON.stringify(body)), path);
+  const confirmation = () =>
+    enrol(confirm, { pending_sign_in_token: 'psi_1', totp_code: '123456' });
+
+  test.each([start, confirm])(
+    'the Session cookie of somebody else is not sent with %s %s',
+    async (...path) => {
+      json(401, { error: { code: 'invalid_credentials' } });
+
+      await enrol(path, { pending_sign_in_token: 'psi_1' }, { cookie: `${cookie}=st_old` });
+
+      expect(calls[0]!.url).toBe(`http://auth.internal:8080/${path.join('/')}`);
+      expect(calls[0]!.headers).not.toHaveProperty('Cookie');
+      expect(calls[0]!.headers).not.toHaveProperty('Authorization');
+    },
+  );
+
+  test('the secret is passed on to the page', async () => {
+    const enrolment = { secret: 'ABCD', otpauth_url: 'otpauth://totp/x', expires_at: 'later' };
+    json(201, { ...enrolment, extra: 'no' });
+
+    const response = await enrol(start, { pending_sign_in_token: 'psi_1' });
+
+    expect([response.status, await response.json()]).toEqual([201, enrolment]);
+  });
+
+  test('the Recovery Codes come with the cookie of the Session', async () => {
+    json(201, { user_id: 'usr_1', recovery_codes: codes }, { 'set-cookie': session });
+
+    const response = await confirmation();
+
+    expect(await response.json()).toEqual({ user_id: 'usr_1', recovery_codes: codes });
+    expect(response.headers.getSetCookie()).toEqual([session]);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test('where an Identifier is missing they come with no Session and so no cookie', async () => {
+    const pending = {
+      pending_sign_in_token: 'psi_1',
+      expires_at: 'later',
+      requires: 'identifier',
+      missing_identifier_kinds: ['phone'],
+      recovery_codes: codes,
+    };
+    json(201, pending);
+
+    const response = await confirmation();
+
+    expect([response.status, await response.json()]).toEqual([201, pending]);
+  });
+
+  test.each([
+    ['a token in the body', { user_id: 'usr_1', recovery_codes: codes, session_token: 'st_leak' }],
+    [
+      'a token beside a Pending Sign-in',
+      { pending_sign_in_token: 'psi_1', recovery_codes: codes, session_token: 'st_leak' },
+    ],
+  ])('%s never reaches the page, and its Session is ended', async (_, body) => {
+    json(201, body);
+    empty(204);
+
+    const response = await confirmation();
+
+    const text = await response.text();
+    expect(response.status).toBe(502);
+    expect(JSON.parse(text)).toEqual({ error: { code: 'sign_in_unavailable' } });
+    expect(text + JSON.stringify([...response.headers])).not.toContain('st_');
+    expect(calls[1]).toMatchObject({
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer st_leak' },
+    });
+    expect(logged()).not.toContain('st_leak');
+    expect(logged()).not.toContain(codes[0]);
+  });
+
+  test.each([
+    ['a Session with no cookie', 201, { user_id: 'usr_1', recovery_codes: codes }],
+    ['the answer to a Session that enrols, which is not forwarded', 200, { recovery_codes: codes }],
+  ])('%s is not passed on', async (_, status, body) => {
+    json(status, body);
+
+    const response = await confirmation();
+
+    expect(response.status).toBe(502);
+    expect(await response.text()).not.toContain(codes[0]);
   });
 });
 

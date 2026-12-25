@@ -6,7 +6,8 @@ Next.js comes first. Other frameworks, such as Angular, are meant to follow on t
 tokens and the same flow logic.
 
 **Not ready for use.** A person can sign in on Next.js with a password, with a code by email or
-SMS, or with the link in the email; the other ways in are not built, and nothing is published to
+SMS, or with the link in the email, with a Second Factor or an Enrolment where the account needs
+one; the other ways in are not built, and nothing is published to
 npm. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 

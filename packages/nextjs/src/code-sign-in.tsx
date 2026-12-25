@@ -38,6 +38,7 @@ export function useCodeSignIn({
   language,
   ways,
   defaultCountry,
+  describedBy,
   onLeave,
 }: {
   flow: SignInFlow;
@@ -47,6 +48,8 @@ export function useCodeSignIn({
   language: Language;
   ways: SignInWays;
   defaultCountry?: PhoneCountry | undefined;
+  /** For the phone field: what was said above the form that is to be read with it. */
+  describedBy?: string | undefined;
   onLeave: () => void;
 }) {
   const words = messages[language];
@@ -59,9 +62,19 @@ export function useCodeSignIn({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [invalid, setInvalid] = useState<string>();
+  // What the box above the form says, beside what auth-engine refused.
+  const [unloaded, setUnloaded] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const id = useId();
+
+  // Once a way in has ended in a Pending Sign-in, its screen is used up. The second step stands
+  // where these screens were, so whoever leaves it comes to the first one.
+  if (state.status === 'pending' && (screen !== home || invalid || unloaded)) {
+    setScreen(home);
+    setInvalid(undefined);
+    setUnloaded(false);
+  }
 
   const sent = state.status === 'pending' ? undefined : state.sent;
   const error = state.status === 'ready' ? state.error : undefined;
@@ -69,8 +82,6 @@ export function useCodeSignIn({
   const broken = screen === 'link' && error?.kind === 'broken_link';
   // What the card shows. A link that failed is a screen of its own: its button is gone.
   const shown = sent ? 'code' : broken ? 'broken' : screen;
-  // What the box above the form says, beside what auth-engine refused.
-  const [unloaded, setUnloaded] = useState(false);
 
   useEffect(() => {
     if (!link) return;
@@ -171,9 +182,8 @@ export function useCodeSignIn({
               words={words}
               busy={busy}
               refused={error?.kind === 'wrong_code' ? error : undefined}
-              againAt={sent.again}
+              again={{ at: sent.again, onAgain: () => void flow.requestCode(to, language) }}
               onSubmit={(code) => void flow.submitCode(code)}
-              onAgain={() => void flow.requestCode(to, language)}
             />
             {links(way(byEmail ? 'email' : 'phone', byEmail ? words.otherEmail : words.otherPhone))}
           </div>
@@ -233,6 +243,7 @@ export function useCodeSignIn({
                 error={invalid ?? phoneRefused}
                 defaultValue={phone}
                 inputRef={field}
+                describedBy={describedBy}
                 onChange={() => {
                   setInvalid(undefined);
                   if (phoneRefused) flow.reset();
@@ -283,6 +294,8 @@ export function useCodeSignIn({
   return {
     screen: view(),
     headingRef,
+    /** The field of the screen, where it has one. */
+    field,
     alert: unloaded ? words.unreachable : broken && !ways.emailCode ? words.deadLink : undefined,
     /** The email address typed on any screen, for the password form. */
     email,

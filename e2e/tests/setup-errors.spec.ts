@@ -54,7 +54,7 @@ test('an account that needs a second step is told so, and is not signed in', asy
   page,
   context,
 }) => {
-  await signIn(page, 'ada@example.com', undefined, env('E2E_SECOND_FACTOR_URL'));
+  await signIn(page, 'ada@example.com', undefined, env('E2E_IDENTIFIER_URL'));
 
   await expect(page.getByRole('status')).toHaveText(
     'This account needs a step that is not supported here yet',
@@ -62,4 +62,7 @@ test('an account that needs a second step is told so, and is not signed in', asy
   await expect(page.getByRole('status')).toBeFocused();
   await expect(page.getByLabel('Email')).toHaveCount(0);
   expect(await context.cookies()).toEqual([]);
+
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.getByLabel('Email')).toBeVisible();
 });

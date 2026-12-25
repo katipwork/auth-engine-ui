@@ -5,15 +5,17 @@
 Framework-free logic of the auth-engine sign-in pages: what a component of any framework needs
 to sign a person in. It depends on no framework and not on the DOM.
 
-| Export             | Holds                                                                      |
-| ------------------ | -------------------------------------------------------------------------- |
-| `createClient`     | the User API calls the pages make; errors carry the code and `Retry-After` |
-| `createSignInFlow` | the sign-in as a state machine: password, code by email or SMS, and link   |
-| `messages`         | the words of the pages, in English (`en`) and Thai (`th`)                  |
-| `signInWays`       | which ways in a Tenant's sign-in options offer                             |
-| `signInLinkOf`     | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
-| `readCode`         | a 6-digit code from what was typed or pasted                               |
-| `toPhoneNumber`    | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
+| Export                 | Holds                                                                      |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `createClient`         | the User API calls the pages make; errors carry the code and `Retry-After` |
+| `createSignInFlow`     | the sign-in as a state machine: password, code by email or SMS, and link   |
+| `createSecondStepFlow` | what a Pending Sign-in goes on to: a Second Factor or an Enrolment         |
+| `messages`             | the words of the pages, in English (`en`) and Thai (`th`)                  |
+| `secondStepMessages`   | the words of the second step                                               |
+| `signInWays`           | which ways in a Tenant's sign-in options offer                             |
+| `signInLinkOf`         | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
+| `readCode`             | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
+| `toPhoneNumber`        | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
 
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
 

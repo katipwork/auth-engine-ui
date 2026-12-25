@@ -1,37 +1,45 @@
 'use client';
 
-import { readCode, type Messages } from '@katipwork/auth-engine-core';
+import { readCode, readRecoveryCode, type Messages } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { FieldError } from './field-error.js';
 import { SendAgain } from './send-again.js';
 
-/** The code of a message: one field, a button, and "Send again". Nothing is sent by itself. */
+/**
+ * The one field for a code: of a message, of an authenticator app, or a Recovery Code. Nothing
+ * is sent by itself.
+ */
 export function CodeForm({
   words,
   busy,
   refused,
-  againAt,
+  refusal = words.wrongCode,
+  label = words.code,
+  incomplete = words.enterCode,
+  recovery = false,
+  again,
   onSubmit,
-  onAgain,
 }: {
   words: Messages;
   busy: boolean;
   /** Set when auth-engine refused the code. A new object for every refusal. */
   refused?: object | undefined;
-  /** When another code may be asked for, in milliseconds since the epoch. */
-  againAt: number;
+  /** What is said of a refused code. */
+  refusal?: string | undefined;
+  label?: string;
+  /** What is said of a code that is not all there. */
+  incomplete?: string;
+  /** For a Recovery Code, which has letters and is not one that a phone can fill in. */
+  recovery?: boolean;
+  /** For a code that was sent, which can be asked for again from `at`, in ms since the epoch. */
+  again?: { at: number; onAgain: () => void } | undefined;
   onSubmit: (code: string) => void;
-  onAgain: () => void;
 }) {
   const [unread, setUnread] = useState(false);
   const [changed, setChanged] = useState<object>();
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const error = unread
-    ? words.enterCode
-    : refused && refused !== changed
-      ? words.wrongCode
-      : undefined;
+  const error = unread ? incomplete : refused && refused !== changed ? refusal : undefined;
 
   useEffect(() => {
     // Selected, so that what is typed next takes its place.
@@ -42,7 +50,7 @@ export function CodeForm({
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = readCode(input.current!.value);
+    const code = (recovery ? readRecoveryCode : readCode)(input.current!.value);
     setUnread(!code);
     if (!code) return input.current!.focus();
     setChanged(undefined);
@@ -53,16 +61,17 @@ export function CodeForm({
     <>
       <form className="ae-form" method="post" noValidate onSubmit={submit}>
         <div className="ae-field">
-          <label htmlFor={id}>{words.code}</label>
+          <label htmlFor={id}>{label}</label>
           {/* No maxLength: it would cut a pasted "123 456" short. */}
           <input
             ref={input}
             id={id}
-            className="ae-code"
+            className={recovery ? 'ae-code ae-recovery' : 'ae-code'}
             name="code"
             type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
+            inputMode={recovery ? 'text' : 'numeric'}
+            autoComplete={recovery ? 'off' : 'one-time-code'}
+            autoCapitalize={recovery ? 'characters' : 'none'}
             spellCheck={false}
             required
             aria-invalid={error ? true : undefined}
@@ -78,21 +87,23 @@ export function CodeForm({
           {words.confirmCode}
         </button>
       </form>
-      <SendAgain
-        // Counts anew from each time it is given.
-        key={againAt}
-        at={againAt}
-        words={words}
-        busy={busy}
-        onAgain={() => {
-          if (busy) return;
-          // To the field that the new code goes into; the button gives way to the countdown.
-          input.current!.value = '';
-          input.current!.focus();
-          setUnread(false);
-          onAgain();
-        }}
-      />
+      {again ? (
+        <SendAgain
+          // Counts anew from each time it is given.
+          key={again.at}
+          at={again.at}
+          words={words}
+          busy={busy}
+          onAgain={() => {
+            if (busy) return;
+            // To the field that the new code goes into; the button gives way to the countdown.
+            input.current!.value = '';
+            input.current!.focus();
+            setUnread(false);
+            again.onAgain();
+          }}
+        />
+      ) : null}
     </>
   );
 }

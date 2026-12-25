@@ -43,6 +43,7 @@
   "dependencies": {
     "@katipwork/auth-engine-core": "workspace:*",
     "@katipwork/auth-engine-tokens": "workspace:*",
+    "qrcode-generator": "^2.0.4",
     "server-only": "^0.0.1"
   },
   "peerDependencies": {

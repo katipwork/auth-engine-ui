@@ -1,0 +1,348 @@
+'use client';
+
+import './code-sign-in.css';
+import './second-step.css';
+import {
+  createSecondStepFlow,
+  messages,
+  secondStepMessages,
+  type Client,
+  type Language,
+  type PendingSignIn,
+  type SecondStepError,
+  type SecondStepState,
+  type SignInError,
+} from '@katipwork/auth-engine-core';
+import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { Card, type Brand } from './card.js';
+import { CodeForm } from './code-form.js';
+import { QrCode } from './qr-code.js';
+
+/** The name of the file that "Download" makes. */
+const fileName = 'recovery-codes.txt';
+
+const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+  event.preventDefault();
+  // For browsers that look for this and not for preventDefault().
+  event.returnValue = true;
+};
+
+const describe = (language: Language, state: SecondStepState, error: SecondStepError) => {
+  const words = messages[language];
+  const own = secondStepMessages[language];
+  switch (error.kind) {
+    case 'code_refused':
+      return state.step === 'second_factor' && state.method === 'recovery'
+        ? own.recoveryCodeRefused
+        : own.codeRefused;
+    case 'wrong_code':
+      return own.wrongCode;
+    case 'enrolment_expired':
+      return own.enrolmentExpired;
+    case 'wait':
+      return words.wait(error.seconds);
+    case 'unreachable':
+      return words.unreachable;
+    case 'not_available':
+      return words.notAvailable;
+  }
+};
+
+/**
+ * What every way in goes on to with a Pending Sign-in. It replaces the screen that was there, and
+ * ends in `afterSignIn`, or in `onLeave` when the person has to begin again or wants to.
+ */
+export function SecondStep({
+  client,
+  pending,
+  language,
+  afterSignIn,
+  brand,
+  onLeave,
+}: {
+  client: Client;
+  pending: PendingSignIn;
+  language: Language;
+  afterSignIn: string;
+  brand: Brand;
+  onLeave: (error?: SignInError) => void;
+}) {
+  const [flow] = useState(() => createSecondStepFlow(client, pending, language));
+  const [view, setView] = useState(flow.getState);
+  // The address in the QR code that could not be drawn.
+  const [undrawn, setUndrawn] = useState<string>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  const leave = useRef(onLeave);
+  const words = messages[language];
+  const own = secondStepMessages[language];
+
+  useEffect(() => {
+    leave.current = onLeave;
+  });
+
+  // Before the effect that starts the Enrolment, so that nothing it does is missed.
+  useEffect(() => {
+    const follow = () => {
+      const state = flow.getState();
+      // While the Recovery Codes are shown, and at no other time.
+      if (state.step === 'recovery_codes') {
+        window.addEventListener('beforeunload', warnBeforeLeaving);
+      } else {
+        window.removeEventListener('beforeunload', warnBeforeLeaving);
+      }
+      if (state.step === 'ended') return leave.current({ kind: 'ended' });
+      if (state.step !== 'signed_in') return setView(state);
+      // The screen stays until the next page is there, without the codes.
+      setView((last) => (last.step === 'recovery_codes' ? { ...last, codes: [] } : last));
+      // A whole navigation, so that nothing drawn for a signed-out person is shown again.
+      window.location.assign(afterSignIn);
+    };
+    const unsubscribe = flow.subscribe(follow);
+    // Also when this runs again, so that the warning is back and nothing was missed.
+    follow();
+    return () => {
+      unsubscribe();
+      window.removeEventListener('beforeunload', warnBeforeLeaving);
+    };
+  }, [flow, afterSignIn]);
+
+  useEffect(() => {
+    void flow.start();
+  }, [flow]);
+
+  // An Enrolment with nothing to scan is a screen of its own: its field, which may have had the
+  // focus, is gone.
+  const screen =
+    view.step === 'second_factor'
+      ? view.method
+      : view.step === 'enrolment' && !view.enrolment && view.error
+        ? 'no_qr_code'
+        : view.step;
+  useEffect(() => {
+    if (screen === 'unsupported') notice.current?.focus();
+    else heading.current?.focus();
+  }, [screen]);
+
+  const card = (title: string, lead: string, children: ReactNode) => (
+    <Card language={language} heading={title} lead={lead} headingRef={heading} {...brand}>
+      {children}
+    </Card>
+  );
+  const error = 'error' in view ? view.error : undefined;
+  // A refused code is said under its field, and what concerns the whole form in the box above.
+  const refusal =
+    error?.kind === 'code_refused' || error?.kind === 'wrong_code' ? error : undefined;
+  const alert = (
+    <div className="ae-alert" role="alert">
+      {error && !refusal ? describe(language, view, error) : null}
+    </div>
+  );
+  const said = refusal ? describe(language, view, refusal) : undefined;
+  const busy = 'busy' in view && view.busy;
+  const back = (
+    <div className="ae-links">
+      <button
+        type="button"
+        className="ae-link"
+        aria-disabled={busy || undefined}
+        onClick={() => (busy ? undefined : onLeave())}
+      >
+        {words.backToSignIn}
+      </button>
+    </div>
+  );
+  const send = (code: string) => void flow.submitCode(code);
+
+  switch (view.step) {
+    case 'second_factor': {
+      const app = view.method === 'app';
+      return card(
+        app ? own.factorHeading : own.recoveryHeading,
+        app ? own.factorLead : own.recoveryLead,
+        <>
+          {alert}
+          <CodeForm
+            key={view.method}
+            words={words}
+            busy={busy}
+            refused={refusal}
+            refusal={said}
+            label={app ? words.code : own.recoveryCode}
+            incomplete={app ? own.enterCode : own.enterRecoveryCode}
+            recovery={!app}
+            onSubmit={send}
+          />
+          <div className="ae-links">
+            <button
+              type="button"
+              className="ae-link"
+              aria-disabled={busy || undefined}
+              onClick={() => flow.useMethod(app ? 'recovery' : 'app')}
+            >
+              {app ? own.useRecoveryCode : own.useApp}
+            </button>
+          </div>
+          {back}
+        </>,
+      );
+    }
+    case 'enrolment': {
+      const { enrolment } = view;
+      return card(
+        own.enrolHeading,
+        own.enrolLead(brand.appName),
+        <>
+          {alert}
+          <div className="ae-preparing" role="status">
+            {!enrolment && !error ? own.preparing : null}
+          </div>
+          {enrolment ? (
+            <>
+              <div className="ae-enrolment">
+                <QrCode
+                  text={enrolment.otpauthUrl}
+                  label={own.qrCode}
+                  onFail={() => setUndrawn(enrolment.otpauthUrl)}
+                />
+                <div>
+                  <p>{undrawn === enrolment.otpauthUrl ? own.typeKey : own.scan}</p>
+                  {/* In groups of four for the eye, and with no space in what is copied. */}
+                  <p className="ae-secret">
+                    {enrolment.secret.match(/.{1,4}/g)?.map((group, at) => (
+                      <span key={at}>{group}</span>
+                    ))}
+                  </p>
+                </div>
+              </div>
+              <CodeForm
+                words={words}
+                busy={busy}
+                refused={refusal}
+                refusal={said}
+                incomplete={own.enterCode}
+                onSubmit={send}
+              />
+            </>
+          ) : error ? (
+            <button
+              type="button"
+              className="ae-submit"
+              onClick={() => void flow.restartEnrolment()}
+            >
+              {error.kind === 'enrolment_expired' ? own.newQrCode : own.tryAgain}
+            </button>
+          ) : null}
+          {back}
+        </>,
+      );
+    }
+    case 'recovery_codes':
+      return card(
+        own.codesHeading,
+        own.codesLead,
+        <RecoveryCodes codes={view.codes} language={language} onContinue={flow.proceed} />,
+      );
+    default:
+      // A step that is not there yet, shown as the first screen with a notice.
+      return card(
+        words.signIn,
+        words.signInLead,
+        <>
+          <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
+            {words.unsupportedStep}
+          </div>
+          {back}
+        </>,
+      );
+  }
+}
+
+function RecoveryCodes({
+  codes,
+  language,
+  onContinue,
+}: {
+  codes: readonly string[];
+  language: Language;
+  onContinue: () => void;
+}) {
+  const [copied, setCopied] = useState<boolean>();
+  const [unsaved, setUnsaved] = useState(false);
+  const id = useId();
+  const own = secondStepMessages[language];
+  const text = () => `${codes.join('\n')}\n`;
+
+  const copy = async () => {
+    setCopied(undefined);
+    try {
+      // Missing outside a secure context, which fails here like a refusal.
+      await navigator.clipboard.writeText(text());
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  // A file made in the browser, with no request.
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([text()], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    // Not at once: a browser may not have read it yet.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const box = event.currentTarget.elements.namedItem('saved') as HTMLInputElement;
+    setUnsaved(!box.checked);
+    if (!box.checked) return box.focus();
+    onContinue();
+  };
+
+  return (
+    <>
+      <ul className="ae-codes">
+        {/* By their place, so that no code is in the tree that a tool may collect. */}
+        {codes.map((code, at) => (
+          <li key={at}>{code}</li>
+        ))}
+      </ul>
+      <div className="ae-two">
+        <button type="button" onClick={() => void copy()}>
+          {own.copy}
+        </button>
+        <button type="button" onClick={download}>
+          {own.download}
+        </button>
+      </div>
+      <div className="ae-notice" role="status">
+        {copied === undefined ? null : copied ? own.copied : own.copyFailed}
+      </div>
+      <form className="ae-form" method="post" noValidate onSubmit={submit}>
+        <div className="ae-field">
+          <label className="ae-check">
+            <input
+              type="checkbox"
+              name="saved"
+              required
+              aria-invalid={unsaved || undefined}
+              aria-describedby={unsaved ? `${id}error` : undefined}
+              onChange={() => setUnsaved(false)}
+            />
+            <span>{own.saved}</span>
+          </label>
+          {unsaved ? (
+            <span className="ae-field-error" id={`${id}error`}>
+              {own.tickSaved}
+            </span>
+          ) : null}
+        </div>
+        <button type="submit" className="ae-submit">
+          {own.goOn}
+        </button>
+      </form>
+    </>
+  );
+}

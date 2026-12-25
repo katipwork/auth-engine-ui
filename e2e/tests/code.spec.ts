@@ -250,20 +250,6 @@ test('a person can go back to the password, and to another address', async ({ pa
   await expect(page).toHaveURL(`${origin()}/account`);
 });
 
-test('a code that ends in a Pending Sign-in goes the way a password does', async ({ page }) => {
-  const at = env('E2E_SECOND_FACTOR_URL');
-  await page.goto(`${at}/login`);
-  await page.getByRole('button', { name: 'Get a code by email instead' }).click();
-  await page.getByLabel('Email').fill('ada@example.com');
-  await send(page).click();
-  await codeField(page).fill((await message('ada@example.com')).code!);
-  await confirm(page).click();
-
-  await expect(page.getByRole('status')).toHaveText(
-    'This account needs a step that is not supported here yet',
-  );
-});
-
 test.describe('in Thai', () => {
   const at = () => `${env('E2E_THAI_URL')}/login`;
 
