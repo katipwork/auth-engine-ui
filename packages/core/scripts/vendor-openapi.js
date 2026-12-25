@@ -19,6 +19,8 @@ const operations = [
   ['post', '/sign-in-codes'],
   ['post', '/user/second-factor'],
   ['post', '/user/second-factor/confirmation'],
+  ['post', '/user/identifiers'],
+  ['post', '/user/identifiers/{identifier_id}/verification'],
 ];
 
 const [source, release] = process.argv.slice(2);

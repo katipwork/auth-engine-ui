@@ -4,7 +4,6 @@ import './code-sign-in.css';
 import {
   messages,
   signInLinkOf,
-  toPhoneNumber,
   withoutSignInLink,
   type Language,
   type PhoneCountry,
@@ -16,7 +15,7 @@ import { useRouter, useSearchParams } from 'next/navigation.js';
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { CodeForm } from './code-form.js';
 import { FieldError } from './field-error.js';
-import { PhoneField } from './phone-field.js';
+import { PhoneField, phoneNumberIn } from './phone-field.js';
 
 type Screen = 'password' | 'email' | 'phone' | 'link';
 
@@ -152,16 +151,10 @@ export function useCodeSignIn({
     event.preventDefault();
     const input = field.current!;
     setUnloaded(false);
-    let number: string | undefined;
-    try {
-      number = await toPhoneNumber(input.value, defaultCountry);
-    } catch {
-      // The numbering rules could not be fetched, which says nothing about the number.
-      if (input.isConnected) setUnloaded(true);
-      return;
-    }
+    const number = await phoneNumberIn(input, defaultCountry);
     // The person may have gone to another screen meanwhile.
     if (!input.isConnected) return;
+    if (number === null) return setUnloaded(true);
     setInvalid(number ? undefined : words.invalidPhone);
     if (!number) return input.focus();
     setPhone(input.value);

@@ -5,8 +5,8 @@
 auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
 address and a password, with a code sent by email or SMS, or with the link in the email; a
 server component knows who they are, and they can be signed out. An account with a Second Factor
-is asked for it, and one that has to add one does so on the same page. An account that lacks an
-email address or phone number that the Tenant requires is told that the step is not supported yet.
+is asked for it, and one that has to add one does so on the same page, as does an account that
+lacks an email address or phone number that the Tenant requires.
 
 It needs **auth-engine 0.4.0 or newer**, Next.js 16 and React 19.2 or newer.
 
@@ -206,6 +206,11 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
   key as text, then the first six digits, then the ten Recovery Codes with "Copy" and "Download".
   They are shown once. The page warns before it is closed, and goes on only when the person ticks
   that they saved them.
+- **A missing Identifier**, where the Tenant's `required_identifier_kinds` names a kind that the
+  account has not proved: the address or the number, then the code sent to it, one kind after the
+  other. Where somebody else holds the address, auth-engine sends it no code and says nothing, so
+  the page says only that a code was sent if the address can be used. The Tenant needs the Sender
+  for what it requires, and `sms_allowed_prefixes` for a number.
 
 The QR code is drawn in the browser, with
 [`qrcode-generator`](https://github.com/kazuhikoarase/qrcode-generator), which is fetched only when
@@ -240,10 +245,13 @@ It forwards these requests and nothing else, never the Admin API or the Manageme
 - `POST /v1/sign-in-codes`
 - `POST /v1/user/second-factor`
 - `POST /v1/user/second-factor/confirmation`
+- `POST /v1/user/identifiers`
+- `POST /v1/user/identifiers/{identifier_id}/verification`, where the id has the shape that
+  auth-engine gives its ids
 
-The last two are for an Enrolment in a Pending Sign-in only, and no cookie goes with them. Of the
-cookies of your application the route passes on the Session's only, with the first two. It refuses
-a request whose `Origin` is not of the host that was addressed.
+The last four are for a Pending Sign-in only, and no cookie goes with them. Of the cookies of your
+application the route passes on the Session's only, with the first two. It refuses a request whose
+`Origin` is not of the host that was addressed.
 
 ## The look
 

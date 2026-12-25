@@ -20,10 +20,23 @@ const refuse = (code: string, retryAfter?: number) => async () => {
   throw new AuthEngineError(code, 400, retryAfter);
 };
 
-const setup = (requires: string, client: Partial<Record<keyof Client, unknown>>) => {
-  const clock = { now: 0 };
-  const pending = pendingFor(requires);
-  const flow = createSecondStepFlow(client as unknown as Client, pending, 'th', () => clock.now);
+const setup = (
+  requires: string,
+  client: Partial<Record<keyof Client, unknown>>,
+  missing?: ('email' | 'phone')[],
+) => {
+  const clock = { now: 0, date: 1_000_000 };
+  const pending = {
+    ...pendingFor(requires),
+    ...(missing ? { missing_identifier_kinds: missing } : {}),
+  };
+  const flow = createSecondStepFlow(
+    client as unknown as Client,
+    pending,
+    'th',
+    () => clock.now,
+    () => clock.date,
+  );
   return { flow, clock, pending };
 };
 
@@ -40,8 +53,18 @@ test('each requires has its step, and one that is not known is unsupported', () 
     busy: false,
   });
   expect(setup('enrolment', {}).flow.getState()).toEqual({ step: 'enrolment', busy: false });
-  for (const requires of ['identifier', 'something_new']) {
-    const { flow, pending } = setup(requires, {});
+  expect(setup('identifier', {}, ['phone', 'email']).flow.getState()).toEqual({
+    step: 'identifier',
+    kind: 'phone',
+    busy: false,
+  });
+  // Also an identifier that says of no kind that this library has.
+  for (const [requires, missing] of [
+    ['something_new'],
+    ['identifier'],
+    ['identifier', ['passport' as 'email']],
+  ] as const) {
+    const { flow, pending } = setup(requires, {}, missing ? [...missing] : undefined);
     expect(flow.getState()).toEqual({ step: 'unsupported' });
     expect(pending.pending_sign_in_token).toBe('');
   }
@@ -160,14 +183,13 @@ test('an Enrolment followed by a missing Identifier shows the Recovery Codes fir
   expect(flow.getState()).toMatchObject({ step: 'recovery_codes' });
 
   flow.proceed();
-  expect(flow.getState()).toEqual({ step: 'unsupported' });
-  expect(next.pending.pending_sign_in_token).toBe('');
+  expect(flow.getState()).toEqual({ step: 'identifier', kind: 'phone', busy: false });
 });
 
 test('a second step that leaves an Identifier missing goes on to it', async () => {
   const { flow } = setup('second_factor', { signIn: async () => identifier() });
   await flow.submitCode('123456');
-  expect(flow.getState()).toEqual({ step: 'unsupported' });
+  expect(flow.getState()).toEqual({ step: 'identifier', kind: 'phone', busy: false });
 });
 
 test('a wrong first code keeps the QR code, and an Enrolment that ran out offers a new one', async () => {
@@ -269,4 +291,124 @@ test('the client tells a Session from a Pending Sign-in in a confirmation by its
   await expect(http(201, { user_id: 'usr_1' }).client.confirmEnrolment(body)).rejects.toThrow(
     /unexpected_response/,
   );
+});
+
+test('each missing kind is asked for in turn, with the same token, up to the Session', async () => {
+  const ids = ['idn_1', 'idn_2', 'idn_3'];
+  const addIdentifier = vi.fn(async () => ids.shift());
+  const answers = [
+    async () => ({
+      status: 'pending',
+      pending: { ...pendingFor('identifier'), missing_identifier_kinds: ['phone'] },
+    }),
+    signedIn,
+  ];
+  const verifyIdentifier = vi.fn(() => answers.shift()!());
+  const { flow, clock, pending } = setup('identifier', { addIdentifier, verifyIdentifier }, [
+    'email',
+    'phone',
+  ]);
+
+  await flow.submitCode('123456');
+  expect(verifyIdentifier).not.toHaveBeenCalled();
+  await flow.askCode('ada@example.com');
+  expect(addIdentifier).toHaveBeenLastCalledWith({
+    pending_sign_in_token: 'psi_1',
+    email: 'ada@example.com',
+    language: 'th',
+  });
+  // Counted on the clock of the day, which `SendAgain` reads, and not on the other.
+  expect(flow.getState()).toMatchObject({
+    sent: { value: 'ada@example.com', again: clock.date + 60_000 },
+  });
+  // Again: the first call once more, and the code that follows is for its id.
+  await flow.askCode('ada@example.com');
+  await flow.submitCode('123456');
+  expect(verifyIdentifier).toHaveBeenLastCalledWith('idn_2', {
+    pending_sign_in_token: 'psi_1',
+    code: '123456',
+    language: 'th',
+  });
+  expect(flow.getState()).toEqual({ step: 'identifier', kind: 'phone', busy: false });
+
+  await flow.askCode('+66812345678');
+  expect(addIdentifier).toHaveBeenLastCalledWith({
+    pending_sign_in_token: 'psi_1',
+    phone: '+66812345678',
+    language: 'th',
+  });
+  await flow.submitCode('654321');
+  expect(flow.getState()).toEqual({ step: 'signed_in' });
+  expect(pending.pending_sign_in_token).toBe('');
+});
+
+test.each([
+  ['invalid_email', { kind: 'invalid_email' }],
+  ['invalid_phone', { kind: 'invalid_phone' }],
+  ['phone_not_allowed', { kind: 'phone_not_allowed' }],
+  ['identifier_held', { kind: 'identifier_held' }],
+  ['rate_limited', { kind: 'wait', seconds: 30 }],
+  ['sms_limit_reached', { kind: 'sms_limit' }],
+  ['too_many_identifiers', { kind: 'not_available' }],
+])('asking for a code and %s leaves the address to be typed again', async (code, error) => {
+  const { flow } = setup('identifier', { addIdentifier: refuse(code) }, ['email']);
+  await flow.askCode('ada@example.com');
+  expect(flow.getState()).toEqual({ step: 'identifier', kind: 'email', busy: false, error });
+});
+
+test('a wrong code leaves the code to be typed again, and another address can be asked for', async () => {
+  const { flow } = setup(
+    'identifier',
+    { addIdentifier: async () => 'idn_1', verifyIdentifier: refuse('invalid_code') },
+    ['email'],
+  );
+  await flow.askCode('ada@example.com');
+  await flow.submitCode('123456');
+  expect(flow.getState()).toMatchObject({
+    sent: { value: 'ada@example.com' },
+    error: { kind: 'wrong_code' },
+  });
+  flow.changeIdentifier();
+  expect(flow.getState()).toEqual({ step: 'identifier', kind: 'email', busy: false });
+});
+
+test.each(['addIdentifier', 'verifyIdentifier'] as const)(
+  'invalid_credentials from %s has ended it for certain',
+  async (refused) => {
+    const { flow, pending } = setup(
+      'identifier',
+      {
+        addIdentifier: async () => 'idn_1',
+        verifyIdentifier: signedIn,
+        [refused]: refuse('invalid_credentials'),
+      },
+      ['email'],
+    );
+    await flow.askCode('ada@example.com');
+    await flow.submitCode('123456');
+    expect(flow.getState()).toEqual({ step: 'ended' });
+    expect(pending.pending_sign_in_token).toBe('');
+  },
+);
+
+test('after ten minutes nothing more is asked for', async () => {
+  const addIdentifier = vi.fn(async () => 'idn_1');
+  const { flow, clock } = setup('identifier', { addIdentifier }, ['email']);
+  clock.now = 600_000;
+  await flow.askCode('ada@example.com');
+  expect(addIdentifier).not.toHaveBeenCalled();
+  expect(flow.getState()).toEqual({ step: 'ended' });
+});
+
+test('the client returns the code with the id it was given', async () => {
+  const added = http(202, { identifier_id: 'idn_1' });
+  const body = { pending_sign_in_token: 'psi_1', email: 'ada@example.com' };
+  expect(await added.client.addIdentifier(body)).toBe('idn_1');
+  expect(added.sent).toEqual([['/v1/user/identifiers', body]]);
+  await expect(http(202, {}).client.addIdentifier(body)).rejects.toThrow(/unexpected_response/);
+
+  const code = { pending_sign_in_token: 'psi_1', code: '123456' };
+  const verified = http(201, { user_id: 'usr_1' });
+  expect(await verified.client.verifyIdentifier('idn_1', code)).toEqual({ status: 'signed_in' });
+  expect(verified.sent).toEqual([['/v1/user/identifiers/idn_1/verification', code]]);
 });

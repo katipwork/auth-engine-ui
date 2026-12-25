@@ -6,6 +6,7 @@ export {
   type Enrolled,
   type Enrolment,
   type Fetch,
+  type IdentifierToAdd,
   type PendingSignIn,
   type SessionDetails,
   type SignInCodeRequest,
@@ -34,6 +35,7 @@ export { signInLinkOf, withoutSignInLink, type SignInLink } from './sign-in-link
 export { signInWays, type SignInWays } from './sign-in-ways.js';
 export {
   createSecondStepFlow,
+  type IdentifierKind,
   type SecondStepError,
   type SecondStepFlow,
   type SecondStepState,

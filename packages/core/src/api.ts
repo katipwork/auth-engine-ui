@@ -96,6 +96,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/user/identifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addOwnIdentifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/identifiers/{identifier_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyOwnIdentifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -221,6 +253,30 @@ export interface components {
             requires: "identifier";
             missing_identifier_kinds: components["schemas"]["IdentifierKind"][];
             recovery_codes: string[];
+        };
+        AddIdentifierRequest: {
+            pending_sign_in_token?: string;
+            email?: string;
+            phone?: string;
+            /** @enum {string} */
+            language?: "en" | "th";
+        };
+        IdentifierAdded: {
+            identifier_id: string;
+        };
+        VerifyIdentifierRequest: {
+            pending_sign_in_token?: string;
+            code: string;
+            /** @enum {string} */
+            language?: "en" | "th";
+        };
+        VerifiedIdentifierOrPending: components["schemas"]["UserIdentifier"] | components["schemas"]["PendingSignIn"];
+        UserIdentifier: {
+            id: string;
+            kind: components["schemas"]["IdentifierKind"];
+            value: string;
+            verified: boolean;
+            primary: boolean;
         };
     };
     responses: {
@@ -425,6 +481,66 @@ export interface operations {
                     "application/json": components["schemas"]["EnrolledAndSignedInOrPending"];
                 };
             };
+            default: components["responses"]["Failure"];
+        };
+    };
+    addOwnIdentifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddIdentifierRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentifierAdded"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    verifyOwnIdentifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyIdentifierRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedIdentifierOrPending"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Failure"];
         };
     };

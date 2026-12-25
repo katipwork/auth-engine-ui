@@ -14,7 +14,8 @@ export type Tenant =
   | 'SECOND_COOKIE_OFF'
   | 'SECOND_THAI'
   | 'IDENTIFIER'
-  | 'ENROL_IDENTIFIER';
+  | 'ENROL_IDENTIFIER'
+  | 'NEEDS_EMAIL';
 
 const fromBase32 = (secret: string) => {
   const bits = [...secret]
@@ -69,9 +70,13 @@ export async function newUser(tenant: Tenant) {
 export const pendingToken = async (tenant: Tenant, email: string) =>
   (await api(tenant, '/sessions', { email, password })).body['pending_sign_in_token']!;
 
+/** A number that nobody has used: one gets one code a minute. */
+export const newPhone = () =>
+  `+668${String(randomBytes(4).readUInt32BE() % 100_000_000).padStart(8, '0')}`;
+
 /** A User who has a number and nothing else. The number is new: one gets one code a minute. */
 export async function newPhoneUser(tenant: Tenant) {
-  const phone = `+668${String(randomBytes(4).readUInt32BE() % 100_000_000).padStart(8, '0')}`;
+  const phone = newPhone();
   const { status } = await api(tenant, '/admin/users', { phone }, true);
   if (status !== 201) throw new Error(`Creating a User answered ${status}.`);
   return { phone };

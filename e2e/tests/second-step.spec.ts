@@ -600,33 +600,6 @@ test('the Session of somebody else in the browser is in nobody’s way', async (
   await expect(page.getByText(`Signed in as ${id}`)).toBeVisible();
 });
 
-test('an Enrolment followed by a missing Identifier shows the Recovery Codes first', async ({
-  page,
-  context,
-}) => {
-  const { secret, email } = await toEnrolment(page, 'ENROL_IDENTIFIER', 'E2E_ENROL_IDENTIFIER_URL');
-  await codeField(page).fill(totp(secret));
-  await confirm(page).click();
-
-  await expect(codes(page)).toHaveCount(10);
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-
-  const unsupported = page.getByRole('status');
-  await expect(unsupported).toHaveText('This account needs a step that is not supported here yet');
-  await expect(unsupported).toBeFocused();
-  await expect(codes(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Back to sign in' })).toBeVisible();
-  expect(await context.cookies()).toEqual([]);
-
-  // And after a code of the app, the next time.
-  await toSecondStep(page, email, 'E2E_ENROL_IDENTIFIER_URL');
-  await codeField(page).fill(totp(secret, 1));
-  await confirm(page).click();
-  await expect(unsupported).toHaveText('This account needs a step that is not supported here yet');
-  expect(await context.cookies()).toEqual([]);
-});
-
 for (const [setup, origin, tenant] of [
   ['with cookie mode off', 'E2E_SECOND_COOKIE_OFF_URL', 'SECOND_COOKIE_OFF'],
   ['with the proxy not trusted', 'E2E_SECOND_UNTRUSTED_URL', 'SECOND'],

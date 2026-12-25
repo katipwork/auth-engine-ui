@@ -38,6 +38,15 @@ export interface SecondStepMessages {
   saved: string;
   tickSaved: string;
   goOn: string;
+  addEmailHeading: string;
+  addEmailLead: string;
+  addPhoneHeading: string;
+  addPhoneLead: string;
+  /** auth-engine does not say whether it sent one, so neither do these. */
+  codeSentEmail: (email: string) => string;
+  codeSentPhone: (phone: string) => string;
+  emailHeld: string;
+  phoneHeld: string;
 }
 
 export const secondStepMessages: Record<Language, SecondStepMessages> = {
@@ -76,6 +85,14 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     saved: 'I have saved these codes',
     tickSaved: 'Save the codes, then tick the box',
     goOn: 'Continue',
+    addEmailHeading: 'Add an email address',
+    addEmailLead: 'This account needs an email address before you can go on',
+    addPhoneHeading: 'Add a phone number',
+    addPhoneLead: 'This account needs a phone number before you can go on',
+    codeSentEmail: (email) => `If this address can be used, we sent a code to ${email}`,
+    codeSentPhone: (phone) => `If this number can be used, we sent a code to ${phone}`,
+    emailHeld: 'This account already has this address',
+    phoneHeld: 'This account already has this number',
   },
   th: {
     ended: 'การเข้าสู่ระบบครั้งนี้สิ้นสุดแล้ว กรุณาเข้าสู่ระบบใหม่',
@@ -111,5 +128,13 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     saved: 'ฉันเก็บรหัสเหล่านี้ไว้แล้ว',
     tickSaved: 'เก็บรหัสไว้ก่อน แล้วติ๊กช่องนี้',
     goOn: 'ไปต่อ',
+    addEmailHeading: 'เพิ่มอีเมล',
+    addEmailLead: 'บัญชีนี้ต้องมีอีเมลก่อนจึงจะเข้าใช้งานได้',
+    addPhoneHeading: 'เพิ่มเบอร์โทรศัพท์',
+    addPhoneLead: 'บัญชีนี้ต้องมีเบอร์โทรศัพท์ก่อนจึงจะเข้าใช้งานได้',
+    codeSentEmail: (email) => `ถ้าใช้อีเมลนี้ได้ เราส่งรหัสไปที่ ${email} แล้ว`,
+    codeSentPhone: (phone) => `ถ้าใช้เบอร์นี้ได้ เราส่งรหัสไปที่ ${phone} แล้ว`,
+    emailHeld: 'บัญชีนี้มีอีเมลนี้อยู่แล้ว',
+    phoneHeld: 'บัญชีนี้มีเบอร์นี้อยู่แล้ว',
   },
 };

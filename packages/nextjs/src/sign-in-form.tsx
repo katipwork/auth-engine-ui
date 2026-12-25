@@ -146,6 +146,7 @@ export function SignInForm({
         language={language}
         afterSignIn={afterSignIn}
         brand={brand}
+        defaultCountry={defaultCountry}
         onLeave={(error) => {
           returned.current = true;
           setShown(false);

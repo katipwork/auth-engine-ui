@@ -235,7 +235,6 @@ describe('the route', () => {
     ['GET', ['v1', 'user', 'second-factor']],
     ['POST', ['v1', 'user']],
     ['POST', ['v1', 'user', 'recovery-codes']],
-    ['POST', ['v1', 'user', 'identifiers']],
     ['POST', ['v1', 'user%2Fsecond-factor']],
   ])('refuses %s %j without asking auth-engine', async (method, path) => {
     const request = new Request('http://app.test/auth-engine/x', {
@@ -708,5 +707,123 @@ describe('the warning about trustForwardedFor', () => {
     await send(post({ origin: 'http://evil.test' }));
 
     expect(warned()).toEqual([]);
+  });
+});
+
+describe('the route of a missing Identifier', () => {
+  const add = ['v1', 'user', 'identifiers'];
+  const id = 'idn_01jf3k8m2q9x7v5b4n6c8d0e1f';
+  const verify = [...add, id, 'verification'];
+  const call = (path: string[], headers: Record<string, string> = {}) =>
+    send(post(headers, JSON.stringify({ pending_sign_in_token: 'psi_1' })), path);
+  const pending = {
+    pending_sign_in_token: 'psi_1',
+    expires_at: 'later',
+    requires: 'identifier',
+    missing_identifier_kinds: ['phone'],
+  };
+
+  test.each([add, verify])(
+    'the Session cookie of somebody else is not sent with %s %s %s',
+    async (...path) => {
+      json(401, { error: { code: 'invalid_credentials' } });
+
+      const response = await call(path, { cookie: `${cookie}=st_old` });
+
+      expect(response.status).toBe(401);
+      expect(calls[0]!.url).toBe(`http://auth.internal:8080/${path.join('/')}`);
+      expect(calls[0]!.headers).not.toHaveProperty('Cookie');
+      expect(calls[0]!.headers).not.toHaveProperty('Authorization');
+    },
+  );
+
+  test('of a code that was asked for, the id alone is passed on', async () => {
+    json(202, { identifier_id: id, extra: 'no' });
+
+    const response = await call(add);
+
+    expect([response.status, await response.json()]).toEqual([202, { identifier_id: id }]);
+  });
+
+  test('a Pending Sign-in that goes on is passed on', async () => {
+    json(200, { ...pending, extra: 'no' });
+
+    const response = await call(verify);
+
+    expect([response.status, await response.json()]).toEqual([200, pending]);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  test('the Session is given as a cookie', async () => {
+    json(201, { user_id: 'usr_1', extra: 'no' }, { 'set-cookie': session });
+
+    const response = await call(verify);
+
+    expect(await response.json()).toEqual({ user_id: 'usr_1' });
+    expect(response.headers.getSetCookie()).toEqual([session]);
+  });
+
+  test('a token in the body never reaches the page, and its Session is ended', async () => {
+    json(201, { user_id: 'usr_1', session_token: 'st_leak' });
+    empty(204);
+
+    const response = await call(verify);
+
+    const text = await response.text();
+    expect(response.status).toBe(502);
+    expect(text + JSON.stringify([...response.headers])).not.toContain('st_');
+    expect(calls[1]).toMatchObject({
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer st_leak' },
+    });
+  });
+
+  test('a Session without a cookie is none', async () => {
+    json(201, { user_id: 'usr_1' });
+
+    expect((await call(verify)).status).toBe(502);
+  });
+
+  test('the id is sent upstream as it was matched', async () => {
+    json(401, { error: { code: 'invalid_credentials' } });
+
+    await call([...add, id.replace('i', '%69'), 'verification']);
+
+    expect(calls[0]!.url).toBe(`http://auth.internal:8080/${verify.join('/')}`);
+  });
+
+  test.each([
+    '',
+    '.',
+    '..',
+    '%2e%2e',
+    'idn_',
+    `${id}/..`,
+    `${id}%2F..`,
+    `${id}%252F`,
+    `${id}.`,
+    `${id}%00`,
+    `${id}%0A`,
+    `${id}0`,
+    id.slice(0, -1),
+    id.toUpperCase(),
+    id.replace('idn_', 'usr_'),
+    `${id.slice(0, -1)}u`,
+    `%${id}`,
+  ])('refuses the id %j without asking auth-engine', async (segment) => {
+    const response = await call([...add, segment, 'verification']);
+
+    expect(response.status).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    [['v1', 'user', 'identifiers', id]],
+    [['v1', 'user', 'identifiers', id, 'code']],
+    [['v1', 'user', 'identifiers', id, 'primary']],
+    [[...verify, 'x']],
+  ])('refuses %j', async (path) => {
+    expect((await call(path)).status).toBe(404);
+    expect(calls).toEqual([]);
   });
 });

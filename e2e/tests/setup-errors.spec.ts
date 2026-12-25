@@ -50,11 +50,18 @@ test('an auth-engine that cannot be reached is not "signed out"', async ({ reque
   expect(response.status()).toBe(500);
 });
 
-test('an account that needs a second step is told so, and is not signed in', async ({
+test('a step that this library does not know is told so, and is not signed in', async ({
   page,
   context,
 }) => {
-  await signIn(page, 'ada@example.com', undefined, env('E2E_IDENTIFIER_URL'));
+  // No release of auth-engine asks for one, so it is answered for.
+  await page.route('**/auth-engine/v1/sessions', (route) =>
+    route.fulfill({
+      status: 200,
+      json: { pending_sign_in_token: 'psi_1', expires_at: 'later', requires: 'something_new' },
+    }),
+  );
+  await signIn(page, 'ada@example.com');
 
   await expect(page.getByRole('status')).toHaveText(
     'This account needs a step that is not supported here yet',

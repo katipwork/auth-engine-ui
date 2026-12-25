@@ -124,6 +124,21 @@ export default async function setup() {
       second_factor_policy: 'required',
       ...needsPhone,
     });
+    const needsEmail = await tenant(
+      {
+        session_cookie: 'enabled',
+        identifier_kinds: ['email', 'phone'],
+        required_identifier_kinds: ['email'],
+        ...phones,
+      },
+      [],
+    );
+    // Every test adds from one address, more often than a person would.
+    for (const created of [identifier, enrolThenIdentifier, needsEmail]) {
+      await created.limit({
+        rate_limits: { registration_by_client_address: 1000, sms_by_client_address: 1000 },
+      });
+    }
 
     const app = async (
       url: string,
@@ -171,7 +186,10 @@ export default async function setup() {
       E2E_SECOND_THAI_URL: await app(engine.url, secondThai.publishableKey, {
         env: { EXAMPLE_APP_NAME: brandName },
       }),
-      E2E_IDENTIFIER_URL: await app(engine.url, identifier.publishableKey),
+      E2E_IDENTIFIER_URL: await app(engine.url, identifier.publishableKey, {
+        env: { EXAMPLE_DEFAULT_COUNTRY: 'TH' },
+      }),
+      E2E_NEEDS_EMAIL_URL: await app(engine.url, needsEmail.publishableKey),
       E2E_ENROL_IDENTIFIER_URL: await app(engine.url, enrolThenIdentifier.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
@@ -208,6 +226,7 @@ export default async function setup() {
       SECOND_THAI: secondThai,
       IDENTIFIER: identifier,
       ENROL_IDENTIFIER: enrolThenIdentifier,
+      NEEDS_EMAIL: needsEmail,
     })) {
       process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
     }

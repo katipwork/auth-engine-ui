@@ -8,8 +8,11 @@ export type RouteHandler = (
 
 interface Operation {
   method: string;
-  /** Matched one by one with the decoded segments of the request, and sent upstream as it is. */
-  path: readonly string[];
+  /**
+   * Matched one by one with the decoded segments of the request, which are sent upstream only
+   * when every one of them matches. A pattern stands for an id and matches nothing else.
+   */
+  path: readonly (string | RegExp)[];
   /** The fields of a success that the page is given, by status. */
   success: Readonly<Record<number, readonly string[]>>;
   /**
@@ -24,6 +27,9 @@ interface Operation {
    */
   cookie?: false;
 }
+
+/** An id of an Identifier: its prefix and 26 characters of Crockford's base32 in lower case. */
+const identifierId = /^idn_[0-9a-hjkmnp-tv-z]{26}$/;
 
 /**
  * The whole of what the route forwards: what the pages of this library call from a browser.
@@ -58,6 +64,22 @@ const operations: readonly Operation[] = [
         'requires',
         'missing_identifier_kinds',
       ],
+    },
+    session: 201,
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'user', 'identifiers'],
+    success: { 202: ['identifier_id'] },
+    cookie: false,
+  },
+  {
+    method: 'POST',
+    path: ['v1', 'user', 'identifiers', identifierId, 'verification'],
+    success: {
+      200: ['pending_sign_in_token', 'expires_at', 'requires', 'missing_identifier_kinds'],
+      201: ['user_id'],
     },
     session: 201,
     cookie: false,
@@ -105,14 +127,21 @@ const decode = (segment: string) => {
   }
 };
 
+/** The operation asked for, and the path to ask auth-engine at. */
 const find = (method: string, segments: string[]) => {
   const decoded = segments.map(decode);
-  return operations.find(
-    (operation) =>
+  for (const operation of operations) {
+    const matches =
       operation.method === method &&
       operation.path.length === decoded.length &&
-      operation.path.every((segment, at) => segment === decoded[at]),
-  );
+      operation.path.every((expected, at) => {
+        const segment = decoded[at];
+        if (typeof expected === 'string') return segment === expected;
+        return segment !== undefined && expected.test(segment);
+      });
+    if (matches) return { operation, path: decoded.join('/') };
+  }
+  return undefined;
 };
 
 const hostname = (url: string) => (URL.canParse(url) ? new URL(url).hostname : undefined);
@@ -152,7 +181,7 @@ const revoke = async (connection: Connection, token: string) => {
 };
 
 export function createHandlers(options: AuthEngineOptions) {
-  const forward = async (request: Request, operation: Operation) => {
+  const forward = async (request: Request, operation: Operation, path: string) => {
     const connection = connectionOf(options);
     const origin = request.headers.get('origin');
     // The host that the person's browser asked for: what a proxy in front named last, or the
@@ -196,7 +225,7 @@ export function createHandlers(options: AuthEngineOptions) {
     let response: Response;
     let text: string;
     try {
-      response = await upstreamFetch(`${connection.url}/${operation.path.join('/')}`, {
+      response = await upstreamFetch(`${connection.url}/${path}`, {
         method: operation.method,
         headers,
         body,
@@ -261,8 +290,8 @@ export function createHandlers(options: AuthEngineOptions) {
   };
 
   const handle: RouteHandler = async (request, { params }) => {
-    const operation = find(request.method, (await params).path ?? []);
-    return operation ? forward(request, operation) : refusal(404, 'not_found');
+    const found = find(request.method, (await params).path ?? []);
+    return found ? forward(request, found.operation, found.path) : refusal(404, 'not_found');
   };
 
   return { GET: handle, POST: handle, PATCH: handle, DELETE: handle };

@@ -22,6 +22,11 @@ export interface Enrolled {
   next: SignInResult;
 }
 
+/** An address or a number to add, with the token of the Pending Sign-in that asks for one. */
+export type IdentifierToAdd = { pending_sign_in_token: string; language?: Language } & (
+  { email: string } | { phone: string }
+);
+
 /** As much of `fetch` as the client uses. The caller adds what its own platform needs. */
 export type Fetch = (
   url: string,
@@ -144,6 +149,23 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
         throw new AuthEngineError('unexpected_response');
       }
       return { recoveryCodes: codes, next: resultOf(rest) };
+    },
+    /**
+     * Has a code sent to an address or a number, and gives the id that the code is returned
+     * with. auth-engine answers the same where somebody else holds it and nothing was sent.
+     */
+    async addIdentifier(body: IdentifierToAdd): Promise<string> {
+      const { identifier_id: id } = await request('POST', '/user/identifiers', { body });
+      if (typeof id !== 'string') throw new AuthEngineError('unexpected_response');
+      return id;
+    },
+    /** A Pending Sign-in again where another is still missing. */
+    async verifyIdentifier(
+      id: string,
+      body: { pending_sign_in_token: string; code: string; language?: Language },
+    ): Promise<SignInResult> {
+      const path = `/user/identifiers/${encodeURIComponent(id)}/verification`;
+      return resultOf(await request('POST', path, { body }));
     },
     async signIn(body: SignInRequest): Promise<SignInResult> {
       return resultOf(await request('POST', '/sessions', { body }));

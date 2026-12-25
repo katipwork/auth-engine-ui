@@ -249,6 +249,110 @@
           }
         }
       }
+    },
+    "/user/identifiers": {
+      "post": {
+        "operationId": "addOwnIdentifier",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          },
+          {
+            "tenantKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIdentifierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentifierAdded"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/user/identifiers/{identifier_id}/verification": {
+      "post": {
+        "operationId": "verifyOwnIdentifier",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          },
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyIdentifierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedIdentifierOrPending"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -706,6 +810,96 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AddIdentifierRequest": {
+        "type": "object",
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "th"
+            ]
+          }
+        }
+      },
+      "IdentifierAdded": {
+        "type": "object",
+        "required": [
+          "identifier_id"
+        ],
+        "properties": {
+          "identifier_id": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifyIdentifierRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "pending_sign_in_token": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "th"
+            ]
+          }
+        }
+      },
+      "VerifiedIdentifierOrPending": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UserIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/PendingSignIn"
+          }
+        ]
+      },
+      "UserIdentifier": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "verified",
+          "primary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IdentifierKind"
+          },
+          "value": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "primary": {
+            "type": "boolean"
           }
         }
       }

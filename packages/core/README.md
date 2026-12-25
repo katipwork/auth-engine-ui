@@ -9,7 +9,7 @@ to sign a person in. It depends on no framework and not on the DOM.
 | ---------------------- | -------------------------------------------------------------------------- |
 | `createClient`         | the User API calls the pages make; errors carry the code and `Retry-After` |
 | `createSignInFlow`     | the sign-in as a state machine: password, code by email or SMS, and link   |
-| `createSecondStepFlow` | what a Pending Sign-in goes on to: a Second Factor or an Enrolment         |
+| `createSecondStepFlow` | what follows a Pending Sign-in: Second Factor, Enrolment, Identifier       |
 | `messages`             | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`   | the words of the second step                                               |
 | `signInWays`           | which ways in a Tenant's sign-in options offer                             |

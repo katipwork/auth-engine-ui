@@ -29,6 +29,8 @@ test('the vendored document holds the operations of the library, and no prose', 
     'post /sign-in-codes',
     'post /user/second-factor',
     'post /user/second-factor/confirmation',
+    'post /user/identifiers',
+    'post /user/identifiers/{identifier_id}/verification',
   ]);
   expect(text).not.toMatch(/"description": "[^"]|"summary"|"x-(?!auth-engine-release)/);
 });

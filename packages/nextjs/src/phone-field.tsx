@@ -1,10 +1,25 @@
 'use client';
 
-import { loadNumbering, type Messages, type PhoneCountry } from '@katipwork/auth-engine-core';
+import {
+  loadNumbering,
+  toPhoneNumber,
+  type Messages,
+  type PhoneCountry,
+} from '@katipwork/auth-engine-core';
 import { useEffect, useId, type Ref } from 'react';
 import { FieldError } from './field-error.js';
 
-/** A field for a phone number. `toPhoneNumber` of core makes of it what auth-engine takes. */
+/**
+ * The number in the field as auth-engine takes it, `undefined` where it is none, and `null` where
+ * the numbering rules could not be fetched, which says nothing about the number.
+ */
+export const phoneNumberIn = (
+  input: HTMLInputElement,
+  defaultCountry: PhoneCountry | undefined,
+): Promise<string | undefined | null> =>
+  toPhoneNumber(input.value, defaultCountry).catch(() => null);
+
+/** A field for a phone number. `phoneNumberIn` reads it. */
 export function PhoneField({
   words,
   defaultCountry,

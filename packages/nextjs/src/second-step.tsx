@@ -9,11 +9,13 @@ import {
   type Client,
   type Language,
   type PendingSignIn,
+  type PhoneCountry,
   type SecondStepError,
   type SecondStepState,
   type SignInError,
 } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { AddressForm } from './address-form.js';
 import { Card, type Brand } from './card.js';
 import { CodeForm } from './code-form.js';
 import { QrCode } from './qr-code.js';
@@ -36,7 +38,7 @@ const describe = (language: Language, state: SecondStepState, error: SecondStepE
         ? own.recoveryCodeRefused
         : own.codeRefused;
     case 'wrong_code':
-      return own.wrongCode;
+      return state.step === 'identifier' ? words.wrongCode : own.wrongCode;
     case 'enrolment_expired':
       return own.enrolmentExpired;
     case 'wait':
@@ -45,6 +47,14 @@ const describe = (language: Language, state: SecondStepState, error: SecondStepE
       return words.unreachable;
     case 'not_available':
       return words.notAvailable;
+    case 'sms_limit':
+      return words.smsLimit(error.seconds);
+    // Said under the field, by the form that has it.
+    case 'invalid_email':
+    case 'invalid_phone':
+    case 'phone_not_allowed':
+    case 'identifier_held':
+      return null;
   }
 };
 
@@ -58,6 +68,7 @@ export function SecondStep({
   language,
   afterSignIn,
   brand,
+  defaultCountry,
   onLeave,
 }: {
   client: Client;
@@ -65,12 +76,15 @@ export function SecondStep({
   language: Language;
   afterSignIn: string;
   brand: Brand;
+  defaultCountry?: PhoneCountry | undefined;
   onLeave: (error?: SignInError) => void;
 }) {
   const [flow] = useState(() => createSecondStepFlow(client, pending, language));
   const [view, setView] = useState(flow.getState);
   // The address in the QR code that could not be drawn.
   const [undrawn, setUndrawn] = useState<string>();
+  // The address or number as it was typed, for somebody who comes back to change it.
+  const [typed, setTyped] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const leave = useRef(onLeave);
@@ -111,6 +125,14 @@ export function SecondStep({
     void flow.start();
   }, [flow]);
 
+  // The next kind that is missing starts with an empty field.
+  const missing = view.step === 'identifier' ? view.kind : undefined;
+  const [last, setLast] = useState(missing);
+  if (last !== missing) {
+    setLast(missing);
+    setTyped('');
+  }
+
   // An Enrolment with nothing to scan is a screen of its own: its field, which may have had the
   // focus, is gone.
   const screen =
@@ -118,7 +140,9 @@ export function SecondStep({
       ? view.method
       : view.step === 'enrolment' && !view.enrolment && view.error
         ? 'no_qr_code'
-        : view.step;
+        : view.step === 'identifier'
+          ? `${view.kind} ${view.sent ? 'code' : 'address'}`
+          : view.step;
   useEffect(() => {
     if (screen === 'unsupported') notice.current?.focus();
     else heading.current?.focus();
@@ -133,12 +157,18 @@ export function SecondStep({
   // A refused code is said under its field, and what concerns the whole form in the box above.
   const refusal =
     error?.kind === 'code_refused' || error?.kind === 'wrong_code' ? error : undefined;
+  // What is said of an address stands under its field too.
+  const ofAddress =
+    view.step === 'identifier' && !view.sent && error && describe(language, view, error) === null
+      ? error
+      : undefined;
+  const concern = error && !refusal ? describe(language, view, error) : null;
   const alert = (
     <div className="ae-alert" role="alert">
-      {error && !refusal ? describe(language, view, error) : null}
+      {concern}
     </div>
   );
-  const said = refusal ? describe(language, view, refusal) : undefined;
+  const said = (refusal && describe(language, view, refusal)) ?? undefined;
   const busy = 'busy' in view && view.busy;
   const back = (
     <div className="ae-links">
@@ -233,6 +263,61 @@ export function SecondStep({
               {error.kind === 'enrolment_expired' ? own.newQrCode : own.tryAgain}
             </button>
           ) : null}
+          {back}
+        </>,
+      );
+    }
+    case 'identifier': {
+      const { kind, sent } = view;
+      const email = kind === 'email';
+      if (!sent) {
+        return card(
+          email ? own.addEmailHeading : own.addPhoneHeading,
+          email ? own.addEmailLead : own.addPhoneLead,
+          <>
+            <AddressForm
+              key={kind}
+              kind={kind}
+              language={language}
+              defaultCountry={defaultCountry}
+              defaultValue={typed}
+              busy={busy}
+              refused={ofAddress}
+              said={concern}
+              onAddress={(address, as) => {
+                setTyped(as);
+                void flow.askCode(address);
+              }}
+            />
+            {back}
+          </>,
+        );
+      }
+      return card(
+        words.codeHeading,
+        email ? own.codeSentEmail(sent.value) : own.codeSentPhone(sent.value),
+        <>
+          {alert}
+          <div className="ae-form">
+            <CodeForm
+              key={kind}
+              words={words}
+              busy={busy}
+              refused={refusal}
+              again={{ at: sent.again, onAgain: () => void flow.askCode(sent.value) }}
+              onSubmit={send}
+            />
+          </div>
+          <div className="ae-links">
+            <button
+              type="button"
+              className="ae-link"
+              aria-disabled={busy || undefined}
+              onClick={flow.changeIdentifier}
+            >
+              {email ? words.otherEmail : words.otherPhone}
+            </button>
+          </div>
           {back}
         </>,
       );

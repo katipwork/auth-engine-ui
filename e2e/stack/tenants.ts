@@ -56,7 +56,7 @@ export async function createTenant(
       return (await call('POST', `${url}/v1/admin/users`, admin, { phone }))['id']!;
     },
     configure,
-    async limit(limits: { sms_daily_cap: number }) {
+    async limit(limits: { sms_daily_cap?: number; rate_limits?: Record<string, number> }) {
       await call('PATCH', `${tenants}/${tenant['id']}/limits`, operator, limits);
     },
   };
