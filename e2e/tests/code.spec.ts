@@ -174,13 +174,13 @@ test('a Tenant that takes phone numbers only shows the phone screen at once', as
   await expect(page.locator('.ae-link')).toHaveCount(0);
 
   // Without a default country nothing is guessed.
-  await page.getByLabel('Phone number').fill('081 234 0001');
+  await page.getByLabel('Phone number').fill('081 234 0004');
   await send(page).click();
   await expect(page.getByLabel('Phone number')).toHaveAttribute('aria-invalid', 'true');
 
-  await page.getByLabel('Phone number').fill('+66 81 234 0001');
+  await page.getByLabel('Phone number').fill('+66 81 234 0004');
   await send(page).click();
-  await codeField(page).fill((await message('+66812340001', 'en', 2)).code!);
+  await codeField(page).fill((await message('+66812340004')).code!);
   await confirm(page).click();
   await expect(page).toHaveURL(`${env('E2E_PHONE_URL')}/account`);
 });
@@ -204,6 +204,10 @@ test('a wrong code is told under the field, and the right one still works', asyn
   await confirm(page).click();
   await expect(codeField(page)).toHaveAccessibleDescription(wrongCode);
   await expect(codeField(page)).toHaveAttribute('aria-invalid', 'true');
+  // The line under the heading is read with it.
+  await expect(heading(page, 'Enter the 6-digit code')).toHaveAccessibleDescription(
+    'If an account uses this address, we sent a code to wrong@example.com',
+  );
   await expect(codeField(page)).toBeFocused();
 
   // It is selected, so that the next one takes its place.

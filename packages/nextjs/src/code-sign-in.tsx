@@ -66,7 +66,11 @@ export function useCodeSignIn({
   const sent = state.status === 'pending' ? undefined : state.sent;
   const error = state.status === 'ready' ? state.error : undefined;
   const busy = state.status === 'submitting' || state.status === 'signed_in';
-  const shown = sent ? 'code' : screen;
+  const broken = screen === 'link' && error?.kind === 'broken_link';
+  // What the card shows. A link that failed is a screen of its own: its button is gone.
+  const shown = sent ? 'code' : broken ? 'broken' : screen;
+  // What the box above the form says, beside what auth-engine refused.
+  const [unloaded, setUnloaded] = useState(false);
 
   useEffect(() => {
     if (!link) return;
@@ -108,6 +112,7 @@ export function useCodeSignIn({
     setEmail(typed('email')?.value ?? email);
     setPhone(typed('tel')?.value ?? phone);
     setInvalid(undefined);
+    setUnloaded(false);
     onLeave();
     flow.reset();
     setScreen(next);
@@ -135,17 +140,18 @@ export function useCodeSignIn({
   const askBySms = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = field.current!;
+    setUnloaded(false);
     let number: string | undefined;
-    let failed = words.invalidPhone;
     try {
       number = await toPhoneNumber(input.value, defaultCountry);
     } catch {
-      // The numbering rules could not be fetched.
-      failed = words.unreachable;
+      // The numbering rules could not be fetched, which says nothing about the number.
+      if (input.isConnected) setUnloaded(true);
+      return;
     }
     // The person may have gone to another screen meanwhile.
     if (!input.isConnected) return;
-    setInvalid(number ? undefined : failed);
+    setInvalid(number ? undefined : words.invalidPhone);
     if (!number) return input.focus();
     setPhone(input.value);
     void flow.requestCode({ phone: number }, language);
@@ -237,8 +243,7 @@ export function useCodeSignIn({
             </form>
           ),
         };
-      case 'link': {
-        const broken = error?.kind === 'broken_link';
+      case 'link':
         return {
           heading: words.linkHeading,
           lead: broken ? '' : words.linkLead,
@@ -266,13 +271,13 @@ export function useCodeSignIn({
             </form>
           ),
         };
-      }
     }
   };
 
   return {
     screen: view(),
     headingRef,
+    alert: unloaded ? words.unreachable : broken && !ways.emailCode ? words.deadLink : undefined,
     /** The email address typed on any screen, for the password form. */
     email,
     /** What stands under the button of the password form. */

@@ -6,7 +6,18 @@ import { createTenant } from './tenants.js';
 
 export const password = 'correct horse battery staple';
 // Of their own for every test: auth-engine sends an address or a number one code a minute.
-const coded = ['code', 'link', 'twice', 'other', 'wrong', 'wait', 'keyboard', 'light', 'dark'];
+const coded = [
+  'code',
+  'link',
+  'twice',
+  'other',
+  'followed',
+  'wrong',
+  'wait',
+  'keyboard',
+  'light',
+  'dark',
+];
 const numbers = ['+66812340001', '+66812340002', '+66812340003', '+12133734253'];
 export const brandName = 'Tea <b>House</b> & Co';
 export const longBrandName = 'Extraordinarily'.repeat(6);
@@ -64,7 +75,7 @@ export default async function setup() {
       { session_cookie: 'enabled', identifier_kinds: ['phone'], ...phones },
       [],
     );
-    await phoneOnly.createPhoneUser(numbers[0]!);
+    await phoneOnly.createPhoneUser('+66812340004');
     const forged = await tenant({ session_cookie: 'enabled' });
     const secondFactor = await tenant({
       session_cookie: 'enabled',

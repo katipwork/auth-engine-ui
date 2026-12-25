@@ -2,7 +2,7 @@ import '@katipwork/auth-engine-tokens/tokens.css';
 import './sign-in.css';
 import type { Language } from '@katipwork/auth-engine-core';
 import { rootClass } from '@katipwork/auth-engine-tokens';
-import type { ReactNode, Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 
 /** What the application calls itself on every page. */
 export interface Brand {
@@ -27,6 +27,7 @@ export function Card({
   lead: string;
   children: ReactNode;
 }) {
+  const leadId = useId();
   return (
     <div className={`${rootClass} ae-sign-in`} lang={language}>
       <div className="ae-card">
@@ -39,10 +40,13 @@ export function Card({
               {appName ? <span>{appName}</span> : null}
             </div>
           ) : null}
-          <h1 className="ae-heading" ref={headingRef} tabIndex={-1}>
+          {/* Described by the line under it, so that both are read when it is given the focus. */}
+          <h1 className="ae-heading" ref={headingRef} tabIndex={-1} aria-describedby={leadId}>
             {heading}
           </h1>
-          <p className="ae-lead">{lead}</p>
+          <p className="ae-lead" id={leadId}>
+            {lead}
+          </p>
         </div>
         {children}
       </div>

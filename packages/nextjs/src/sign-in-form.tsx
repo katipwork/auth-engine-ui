@@ -139,7 +139,9 @@ export function SignInForm({
       <div className="ae-alert" role="alert">
         {/* Put in by the browser, also when the server knew it: what is in the page from
               the start is not announced. */}
-        {ready && state.status === 'ready' && state.error ? describe(words, state.error) : null}
+        {ready && state.status === 'ready'
+          ? (code.alert ?? (state.error ? describe(words, state.error) : null))
+          : null}
       </div>
       <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
         {state.status === 'pending' ? words.unsupportedStep : null}

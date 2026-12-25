@@ -35,7 +35,9 @@ export function CodeForm({
 
   useEffect(() => {
     // Selected, so that what is typed next takes its place.
-    if (refused) input.current?.select();
+    if (!refused) return;
+    input.current?.focus();
+    input.current?.select();
   }, [refused]);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -77,10 +79,13 @@ export function CodeForm({
         </button>
       </form>
       <SendAgain
+        // Counts anew from each time it is given.
+        key={againAt}
         at={againAt}
         words={words}
         busy={busy}
         onAgain={() => {
+          if (busy) return;
           // To the field that the new code goes into; the button gives way to the countdown.
           input.current!.value = '';
           input.current!.focus();

@@ -102,13 +102,14 @@ test('a link opened a second time says so, and offers a new code', async ({ page
 
   await expect(alert(page)).toHaveText('This link no longer works. Ask for a new code to sign in');
   await expect(go(page)).toHaveCount(0);
+  await expect(heading(page, 'Continue signing in')).toBeFocused();
   await page.getByRole('button', { name: 'Ask for a new code' }).click();
   await expect(heading(page, 'Get a code by email')).toBeFocused();
   await expect(alert(page)).toBeEmpty();
 });
 
 test('the keyboard alone follows a link', async ({ page }) => {
-  const link = await linkFor(page, 'other@example.com');
+  const link = await linkFor(page, 'followed@example.com');
   await page.goto(link.address);
   await expect(go(page)).toBeEnabled();
 
