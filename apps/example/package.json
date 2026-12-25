@@ -1,0 +1,32 @@
+{
+  "name": "@katipwork/example",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "start": "NEXT_TELEMETRY_DISABLED=1 next start",
+    "lint": "eslint .",
+    "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc"
+  },
+  "dependencies": {
+    "@katipwork/auth-engine-core": "workspace:*",
+    "@katipwork/auth-engine-nextjs": "workspace:*",
+    "@katipwork/auth-engine-tokens": "workspace:*",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "nx": {
+    "tags": [
+      "type:app"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}

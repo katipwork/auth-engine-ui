@@ -1,0 +1,22 @@
+{
+  "name": "@katipwork/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "lint": "eslint .",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@katipwork/example": "workspace:*",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5"
+  },
+  "nx": {
+    "tags": [
+      "type:e2e"
+    ]
+  }
+}

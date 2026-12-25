@@ -1,0 +1,46 @@
+{
+  "name": "@katipwork/auth-engine-nextjs",
+  "version": "0.0.0",
+  "description": "auth-engine sign-in pages for the Next.js App Router. Not ready for use.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/katipwork/auth-engine-ui.git",
+    "directory": "packages/nextjs"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "nx": {
+    "tags": [
+      "type:framework"
+    ]
+  },
+  "dependencies": {
+    "@katipwork/auth-engine-core": "workspace:*",
+    "@katipwork/auth-engine-tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}
