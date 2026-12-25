@@ -128,6 +128,7 @@ test('a missing number is added, a wrong code first, and the Session starts', as
 
 test('a missing address is added after a code by SMS', async ({ page }) => {
   const { phone } = await newPhoneUser('NEEDS_EMAIL');
+  const holder = await newUser('NEEDS_EMAIL');
   await page.goto(`${env('E2E_NEEDS_EMAIL_URL')}/login`);
   await page.getByRole('button', { name: 'Use a phone number instead' }).click();
   await phoneField(page).fill(phone);
@@ -146,6 +147,18 @@ test('a missing address is added after a code by SMS', async ({ page }) => {
   await expect(emailField(page)).toHaveAccessibleDescription(
     'Enter a full email, such as ada@example.com',
   );
+
+  // Somebody else's: the same answer, and no code is sent to it.
+  await emailField(page).fill(holder.email);
+  await send(page).click();
+  await expect(
+    page.getByText(`If this address can be used, we sent a code to ${holder.email}`),
+  ).toBeVisible();
+  await codeField(page).fill('123456');
+  await confirm(page).click();
+  await expect(codeField(page)).toHaveAccessibleDescription(wrongCode);
+  expect((await sentTo(holder.email)).filter((sent) => sent.code)).toEqual([]);
+  await page.getByRole('button', { name: 'Use another email' }).click();
 
   const email = `added-${phone.slice(1)}@example.com`;
   await emailField(page).fill(email);

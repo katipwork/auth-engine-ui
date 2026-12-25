@@ -47,12 +47,14 @@ export function AddressForm({
   const own = secondStepMessages[language];
   const said =
     refused && refused !== answered
-      ? {
-          invalid_email: words.enterEmail,
-          invalid_phone: words.invalidPhone,
-          phone_not_allowed: words.phoneNotAllowed,
-          identifier_held: kind === 'email' ? own.emailHeld : own.phoneHeld,
-        }[refused.kind as string]
+      ? (
+          {
+            invalid_email: words.enterEmail,
+            invalid_phone: words.invalidPhone,
+            phone_not_allowed: words.phoneNotAllowed,
+            identifier_held: kind === 'email' ? own.emailHeld : own.phoneHeld,
+          } as Partial<Record<SecondStepError['kind'], string>>
+        )[refused.kind]
       : undefined;
   const error = invalid ?? said;
 
@@ -69,9 +71,11 @@ export function AddressForm({
     const input = field.current!;
     setUnloaded(false);
     setAnswered(undefined);
+    // As it was when it was sent: it may be edited while the numbering rules are on their way.
+    const typed = input.value;
     let address: string | undefined;
     if (kind === 'email') {
-      address = input.validity.valid ? input.value : undefined;
+      address = input.validity.valid ? typed : undefined;
     } else {
       const number = await phoneNumberIn(input, defaultCountry);
       // The person may have gone to another screen meanwhile.
@@ -81,7 +85,7 @@ export function AddressForm({
     }
     setInvalid(address ? undefined : kind === 'email' ? words.enterEmail : words.invalidPhone);
     if (!address) return input.focus();
-    onAddress(address, input.value);
+    onAddress(address, typed);
   };
 
   return (

@@ -412,3 +412,16 @@ test('the client returns the code with the id it was given', async () => {
   expect(await verified.client.verifyIdentifier('idn_1', code)).toEqual({ status: 'signed_in' });
   expect(verified.sent).toEqual([['/v1/user/identifiers/idn_1/verification', code]]);
 });
+
+test('what "Send again" is told of the address leads back to its field', async () => {
+  const answers = [async () => 'idn_1', refuse('phone_not_allowed')];
+  const { flow } = setup('identifier', { addIdentifier: () => answers.shift()!() }, ['phone']);
+  await flow.askCode('+66812345678');
+  await flow.askCode('+66812345678');
+  expect(flow.getState()).toEqual({
+    step: 'identifier',
+    kind: 'phone',
+    busy: false,
+    error: { kind: 'phone_not_allowed' },
+  });
+});

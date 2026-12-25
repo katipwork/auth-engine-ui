@@ -145,7 +145,10 @@ export function SecondStep({
           : view.step;
   useEffect(() => {
     if (screen === 'unsupported') notice.current?.focus();
-    else heading.current?.focus();
+    // A field that was just refused keeps the focus, so that what is said of it is read.
+    else if (document.activeElement?.getAttribute('aria-invalid') !== 'true') {
+      heading.current?.focus();
+    }
   }, [screen]);
 
   const card = (title: string, lead: string, children: ReactNode) => (

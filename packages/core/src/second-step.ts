@@ -165,10 +165,19 @@ export function createSecondStepFlow(
       // Here it says nothing but that the token is of no more use.
       if (codeOf(cause) === 'invalid_credentials') return finish('ended');
       const error = identifierError(cause);
+      // What is said of the address is said under its field, so the person goes back to it.
+      const ofAddress = [
+        'invalid_email',
+        'invalid_phone',
+        'phone_not_allowed',
+        'identifier_held',
+      ].includes(error.kind);
       const sent =
         before && error.kind === 'wait'
           ? { value: before.value, again: date() + error.seconds * 1000 }
-          : before;
+          : ofAddress
+            ? undefined
+            : before;
       become({ ...same, busy: false, error, ...(sent ? { sent } : {}) });
     }
   };

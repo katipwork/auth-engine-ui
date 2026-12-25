@@ -217,8 +217,8 @@ The QR code is drawn in the browser, with
 an Enrolment is shown. The secret is sent to nobody to draw it. The secret, the Recovery Codes and
 the token of the Pending Sign-in are kept in memory only.
 
-A Pending Sign-in ends after ten minutes or five wrong codes. The person is then back at the first
-step, told why. auth-engine does not say whether a code at the second step was wrong or the Pending
+A Pending Sign-in ends after ten minutes, and at the second step also after five wrong codes. The
+person is then back at the first step, told why. auth-engine does not say whether a code at the second step was wrong or the Pending
 Sign-in had already ended, so until the page can know, it says only that the code was not accepted.
 
 **Set up cookie mode before you require a Second Factor.** The confirmation of an Enrolment starts
