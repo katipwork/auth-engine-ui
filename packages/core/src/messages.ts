@@ -31,6 +31,8 @@ const thai = (seconds: number) => {
   return `${count} ${unit === 'second' ? 'วินาที' : 'นาที'}`;
 };
 
+// What a button is called begins with the word it shows, as a word of its own, so that somebody
+// who speaks to their computer can name it. Thai needs the space for that.
 export const messages: Record<Language, Messages> = {
   en: {
     signIn: 'Sign in',
@@ -54,8 +56,8 @@ export const messages: Record<Language, Messages> = {
     password: 'รหัสผ่าน',
     show: 'แสดง',
     hide: 'ซ่อน',
-    showPassword: 'แสดงรหัสผ่าน',
-    hidePassword: 'ซ่อนรหัสผ่าน',
+    showPassword: 'แสดง รหัสผ่าน',
+    hidePassword: 'ซ่อน รหัสผ่าน',
     wrongCredentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
     unreachable: 'ติดต่อระบบเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่',
     notAvailable: 'ขณะนี้ยังเข้าสู่ระบบไม่ได้',

@@ -5,9 +5,13 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
-**Not ready for use.** There are [design tokens](packages/tokens) and no sign-in page yet, and
-nothing is published to npm. Progress is in the
+**Not ready for use.** A person can sign in with a password on Next.js; the other ways in are not
+built, and nothing is published to npm. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
+
+The whole setup, of auth-engine, of the proxy and of the application, is in the
+[README of the Next.js package](packages/nextjs#readme). **The lowest version of auth-engine that
+is supported is 0.4.0.**
 
 ## Packages
 
@@ -49,17 +53,23 @@ pnpm build
 pnpm format:check
 ```
 
-The browser tests need Chromium once, then run against a production build of the example:
+The browser tests run against a production build of the example and a real auth-engine. They need
+Docker, the right to pull `ghcr.io/katipwork/auth-engine` (which is private, so `docker login
+ghcr.io` first), and Chromium once:
 
 ```sh
 pnpm --filter @katipwork/e2e exec playwright install chromium
 pnpm e2e
 ```
 
-On a Linux machine that lacks the libraries Chromium needs, add `--with-deps` to the first command.
+They start PostgreSQL and auth-engine in containers, on free ports, and remove them again. The
+main application listens on port 3100. On a Linux machine that lacks the libraries Chromium
+needs, add `--with-deps` to the first command. CI runs them on Node.js 24, and skips them for a
+pull request from a fork, which cannot pull the image.
 
-To see the example application, run `pnpm build`, then
-`pnpm --filter @katipwork/example dev`.
+To see the example application, run `pnpm build`, then `pnpm --filter @katipwork/example dev`
+with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` set to an auth-engine set up as the
+[Next.js package](packages/nextjs#readme) describes.
 
 Nx Cloud and the analytics of Nx are off in `nx.json`, and the scripts turn off the telemetry of
 Next.js.

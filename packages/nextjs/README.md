@@ -1,7 +1,178 @@
 # @katipwork/auth-engine-nextjs
 
-**Not ready for use.** This package has no feature yet and is not published.
+**Not ready for use.** This package is not published, and every name below may still change.
 
-auth-engine sign-in pages for the Next.js App Router.
+auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
+address and a password, a server component knows who they are, and they can be signed out. An
+account that needs a further step, such as a Second Factor, is told that the step is not
+supported yet.
 
-See [the repository](https://github.com/katipwork/auth-engine-ui) for its state. Licence: Apache-2.0.
+It needs **auth-engine 0.4.0 or newer**, Next.js 16 and React 19.2 or newer.
+
+## How it works
+
+The browser talks to your application only. A route of your application forwards the sign-in to
+auth-engine and adds the Publishable Key. auth-engine gives the Session as an HttpOnly cookie
+("cookie mode"), so that no script on the page ever sees the Session token. If auth-engine
+answers with the token in the body, because something below is not set up, the route drops it,
+ends that Session, answers the page with an error, and says on your server what to check.
+
+## Set up auth-engine
+
+1. **Allowed URLs.** List the origin of your application, such as `https://app.example.com`, in
+   the Tenant's `allowed_urls`. For development on your own machine, `http://localhost` stands
+   for every port.
+2. **Cookie mode.** Set the Tenant's `session_cookie` to `enabled`.
+
+   ```sh
+   curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+     -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+     -d '{"session_cookie": "enabled", "allowed_urls": ["https://app.example.com"]}'
+   ```
+
+   The Secret Key is for this call only. Never give it to the application's configuration here:
+   the library refuses it.
+
+3. **Trust your application's server.** Start auth-engine with the address that your Next.js
+   server connects from, as auth-engine sees it:
+
+   ```sh
+   AUTH_ENGINE_TRUSTED_PROXIES=10.0.3.0/24
+   ```
+
+   Without this, auth-engine does not believe which host the person's browser called, or the
+   person's address. A host whose outgoing addresses are not fixed, as on many serverless
+   platforms, cannot be named this way and is not supported.
+
+## Put a proxy in front of your application
+
+**A production setup needs a proxy in front of Next.js that writes `X-Forwarded-For`, and no way
+to Next.js around it.** auth-engine slows the guessing of passwords by the person's address
+(twenty wrong passwords from one address are free, then it waits). A route handler of Next.js
+cannot see the address of the connection: Next.js writes it into `X-Forwarded-For` only when a
+request has no such header, and keeps whatever a client wrote otherwise. So only a proxy of yours
+can say what the address is.
+
+For nginx, when it is the first thing a person's connection reaches:
+
+```nginx
+server {
+    server_name app.example.com;
+    # ... TLS ...
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;            # Next.js, reachable from here only
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;   # replaces what a client wrote
+    }
+}
+```
+
+With more proxies in front of that one, append instead (`$proxy_add_x_forwarded_for`) and name
+those proxies in `AUTH_ENGINE_TRUSTED_PROXIES` as well: auth-engine takes the right-most address
+that is not one of them.
+
+Then tell the library that the proxy is there, with `trustForwardedFor: true`. **Without it the
+address is not passed on at all.** auth-engine then takes every person for your server, so that
+they all share one count: twenty-one wrong passwords from anyone make everybody wait, up to 15
+minutes at a time. That is what development without a proxy does. Setting it with no proxy in
+front is worse: any client then chooses its own address and is not slowed by it.
+
+## The application
+
+Set `AUTH_ENGINE_URL` (the address of auth-engine as your server reaches it, without `/v1`) and
+`AUTH_ENGINE_PUBLISHABLE_KEY` (`pk_…`).
+
+```ts
+// auth.ts: the one place for the configuration, on the server only
+import { createAuthEngine } from '@katipwork/auth-engine-nextjs/server';
+
+export const auth = createAuthEngine({
+  url: process.env.AUTH_ENGINE_URL,
+  publishableKey: process.env.AUTH_ENGINE_PUBLISHABLE_KEY,
+  afterSignIn: '/account',
+  trustForwardedFor: true, // only behind a proxy, as above
+});
+```
+
+```ts
+// app/auth-engine/[...path]/route.ts — the path has to be this one
+import { auth } from '@/auth';
+export const { GET, POST, PATCH, DELETE } = auth.handlers;
+```
+
+```tsx
+// app/login/page.tsx
+import { SignIn } from '@katipwork/auth-engine-nextjs';
+import { auth } from '@/auth';
+
+export default function Page() {
+  return <SignIn auth={auth} />;
+}
+```
+
+A page that needs a person signed in asks, and redirects by itself:
+
+```tsx
+// app/account/page.tsx
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+
+async function signOut() {
+  'use server';
+  await auth.signOut();
+  redirect('/login');
+}
+
+export default async function Page() {
+  const session = await auth.getSession(); // null when nobody is signed in
+  if (!session) redirect('/login');
+
+  return (
+    <form action={signOut}>
+      <p>Signed in as {session.user_id}</p>
+      <button type="submit">Sign out</button>
+    </form>
+  );
+}
+```
+
+The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
+`http://localhost`, though not all of them do.
+
+## Configuration
+
+| Option              | Holds                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `url`               | the address of auth-engine                                                              |
+| `publishableKey`    | the Publishable Key; a Secret Key (`sk_…`) is refused                                   |
+| `afterSignIn`       | the path of your application to go to after signing in; an address elsewhere is refused |
+| `language`          | `'en'` or `'th'`; without it, the default language of the Tenant                        |
+| `trustForwardedFor` | `true` behind a proxy that writes `X-Forwarded-For`; see above                          |
+
+## On the server
+
+`auth.getSession()` gives `{ user_id, authenticated_at, methods }`, or `null` when nobody is
+signed in or the Session has ended. It asks auth-engine every time. When auth-engine cannot be
+reached or refuses the question, it throws `AuthEngineError`: that is not the same as signed out.
+
+`auth.signOut()` ends the Session and removes the cookie. Call it from a Server Action or a route
+handler, which may set cookies. When the Session cannot be ended it throws `AuthEngineError` and
+keeps the cookie, so that nobody is told they are signed out while the Session still works.
+
+## The route
+
+It forwards one request, `POST /v1/sessions`, and nothing else: never the Admin API or the
+Management API. Of the cookies of your application it passes on the Session's only. It refuses a
+request whose `Origin` is not of the host that was addressed.
+
+## The look
+
+One card, at most 420px wide, which fills a container of 480px or less without a border. It
+brings its stylesheet with it. Change it with the properties of
+[`@katipwork/auth-engine-tokens`](https://github.com/katipwork/auth-engine-ui/tree/main/packages/tokens).
+
+Not supported yet: a `basePath` in the Next.js configuration.
+
+Licence: Apache-2.0. See [the repository](https://github.com/katipwork/auth-engine-ui).

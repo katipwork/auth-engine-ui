@@ -1,15 +1,15 @@
 // Tenants, their keys and their Users, made through the Management API and the Admin API.
 
-const call = async (method: string, url: string, headers: Record<string, string>, body: object) => {
+const call = async (method: string, url: string, headers: Record<string, string>, body?: object) => {
   const response = await fetch(url, {
     method,
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {
     throw new Error(`${method} ${url}: ${response.status} ${await response.text()}`);
   }
-  return (await response.json()) as Record<string, string>;
+  return (response.status === 204 ? {} : await response.json()) as Record<string, string>;
 };
 
 export async function createTenant(
@@ -18,6 +18,7 @@ export async function createTenant(
   configuration: {
     session_cookie: 'enabled' | 'disabled';
     default_language?: 'en' | 'th';
+    second_factor_policy?: 'required';
   },
 ) {
   const operator = { Authorization: `Bearer ${instanceCredential}` };
@@ -36,8 +37,19 @@ export async function createTenant(
 
   return {
     publishableKey,
+    secretKey: admin['X-Auth-Engine-Key'],
     async createUser(email: string, password: string) {
       return (await call('POST', `${url}/v1/admin/users`, admin, { email, password }))['id']!;
     },
+  };
+}
+
+/** The Sessions of a User that still work, as the backend of the Tenant sees them. */
+export async function sessionsOf(url: string, secretKey: string, userId: string) {
+  const admin = { 'X-Auth-Engine-Key': secretKey };
+  const list = `${url}/v1/admin/users/${userId}/sessions`;
+  return {
+    count: ((await call('GET', list, admin)) as unknown as { sessions: unknown[] }).sessions.length,
+    endAll: () => call('DELETE', list, admin),
   };
 }
