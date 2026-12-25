@@ -21,6 +21,12 @@ test('the vendored document holds the operations of the library, and no prose', 
     Object.entries(document.paths).flatMap(([path, item]) =>
       Object.keys(item).map((method) => `${method} ${path}`),
     ),
-  ).toEqual(['post /sessions', 'get /session', 'delete /session', 'get /sign-in-options']);
+  ).toEqual([
+    'post /sessions',
+    'get /session',
+    'delete /session',
+    'get /sign-in-options',
+    'post /sign-in-codes',
+  ]);
   expect(text).not.toMatch(/"description": "[^"]|"summary"|"x-(?!auth-engine-release)/);
 });

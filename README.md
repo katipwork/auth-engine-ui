@@ -5,8 +5,9 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
-**Not ready for use.** A person can sign in with a password on Next.js; the other ways in are not
-built, and nothing is published to npm. Progress is in the
+**Not ready for use.** A person can sign in on Next.js with a password, with a code by email or
+SMS, or with the link in the email; the other ways in are not built, and nothing is published to
+npm. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 
 The whole setup, of auth-engine, of the proxy and of the application, is in the
@@ -67,7 +68,8 @@ needs, add `--with-deps` to the first command. CI runs them on Node.js 24, and s
 pull request from a fork, which cannot pull the image.
 
 To see the example application, run `pnpm build`, then `pnpm --filter @katipwork/example dev`
-with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` set to an auth-engine set up as the
+with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` (and, if you like, `EXAMPLE_DEFAULT_COUNTRY`,
+such as `TH`) set to an auth-engine set up as the
 [Next.js package](packages/nextjs#readme) describes.
 
 Nx Cloud and the analytics of Nx are off in `nx.json`, and the scripts turn off the telemetry of

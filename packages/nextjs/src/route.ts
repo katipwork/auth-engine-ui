@@ -14,6 +14,8 @@ interface Operation {
   success: Readonly<Record<number, readonly string[]>>;
   /** The status at which a Session has started. */
   session?: number;
+  /** The status that auth-engine answers with no body. */
+  empty?: number;
 }
 
 /**
@@ -30,6 +32,7 @@ const operations: readonly Operation[] = [
     },
     session: 201,
   },
+  { method: 'POST', path: ['v1', 'sign-in-codes'], success: { 202: [] }, empty: 202 },
 ];
 
 const largestBody = 64 * 1024;
@@ -104,6 +107,9 @@ const hints: Record<string, string> = {
   wrong_key_kind: 'auth-engine refuses this kind of key here.',
   tenant_disabled: 'The Tenant is disabled.',
   not_found: 'Is `url` the address of auth-engine, without /v1?',
+  smtp_sender_not_configured: 'Email goes through SMTP, and the Tenant has no SMTP Sender.',
+  http_sender_not_configured: 'The Tenant has no HTTP Sender, which sends SMS.',
+  captcha_required: 'The Tenant asks for Turnstile here, which this library does not show yet.',
 };
 
 const revoke = async (connection: Connection, token: string) => {
@@ -154,7 +160,8 @@ export function createHandlers(options: AuthEngineOptions) {
     const token = cookieOf(request);
     if (token) headers['Cookie'] = `${sessionCookie}=${token}`;
 
-    if (operation.session !== undefined) warnUndecided(options);
+    // auth-engine counts sign-ins and requests for a code by the person's address.
+    warnUndecided(options);
 
     let response: Response;
     let text: string;
@@ -170,6 +177,15 @@ export function createHandlers(options: AuthEngineOptions) {
       return refusal(503, 'unreachable');
     }
 
+    const passed = new Headers();
+    for (const cookie of response.headers.getSetCookie()) {
+      if (cookie.startsWith(`${sessionCookie}=`)) passed.append('Set-Cookie', cookie);
+    }
+    if (text === '' && response.status === operation.empty) {
+      passed.set('Cache-Control', 'no-store');
+      return new Response(null, { status: response.status, headers: passed });
+    }
+
     let json: Record<string, unknown>;
     try {
       json = Object(JSON.parse(text)) as Record<string, unknown>;
@@ -177,11 +193,6 @@ export function createHandlers(options: AuthEngineOptions) {
       report(`auth-engine answered ${response.status} without JSON. Is \`url\` its address?`);
       // As for a page that reads the sign-in options: what fails there is between the two.
       return response.status >= 500 ? refusal(503, 'unreachable') : unavailable();
-    }
-
-    const passed = new Headers();
-    for (const cookie of response.headers.getSetCookie()) {
-      if (cookie.startsWith(`${sessionCookie}=`)) passed.append('Set-Cookie', cookie);
     }
 
     if (!response.ok) {

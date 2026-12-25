@@ -8,10 +8,18 @@ to sign a person in. It depends on no framework and not on the DOM.
 | Export             | Holds                                                                      |
 | ------------------ | -------------------------------------------------------------------------- |
 | `createClient`     | the User API calls the pages make; errors carry the code and `Retry-After` |
-| `createSignInFlow` | the sign-in as a state machine: ready, submitting, pending, signed in      |
+| `createSignInFlow` | the sign-in as a state machine: password, code by email or SMS, and link   |
 | `messages`         | the words of the pages, in English (`en`) and Thai (`th`)                  |
+| `signInWays`       | which ways in a Tenant's sign-in options offer                             |
+| `signInLinkOf`     | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
+| `readCode`         | a 6-digit code from what was typed or pasted                               |
+| `toPhoneNumber`    | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
 
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
+
+It has one dependency, [`libphonenumber-js`](https://www.npmjs.com/package/libphonenumber-js),
+for a phone number typed without `+`. `toPhoneNumber` imports it only when a country is given and
+the number needs it, so a bundler puts it in a script of its own.
 
 ## The part of the API it uses
 

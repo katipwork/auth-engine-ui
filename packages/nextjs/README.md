@@ -3,7 +3,8 @@
 **Not ready for use.** This package is not published, and every name below may still change.
 
 auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
-address and a password, a server component knows who they are, and they can be signed out. An
+address and a password, with a code sent by email or SMS, or with the link in the email; a server
+component knows who they are, and they can be signed out. An
 account that needs a further step, such as a Second Factor, is told that the step is not
 supported yet.
 
@@ -44,6 +45,33 @@ ends that Session, answers the page with an error, and says on your server what 
    person's address. A host whose outgoing addresses are not fixed, as on many serverless
    platforms, cannot be named this way and is not supported.
 
+## Codes and links
+
+What the page offers follows the Tenant's settings. Nothing is set for it in the application.
+
+| Way in        | Offered when                                                   |
+| ------------- | -------------------------------------------------------------- |
+| code by email | `email_code_sign_in` is `enabled` and `email` is an identifier |
+| code by SMS   | `identifier_kinds` has `phone`; it has no switch of its own    |
+
+A Tenant whose `identifier_kinds` is `["phone"]` shows the phone screen at once.
+
+- **A Sender.** Email goes through the Tenant's SMTP or HTTP Sender, SMS through its HTTP Sender
+  only. SMS also needs `sms_allowed_prefixes`, such as `["+66"]`.
+- **The link.** Set the Tenant's `sign_in_link_url` to the address of the page that `<SignIn />`
+  is on, such as `https://app.example.com/login`. A message then carries a link there beside the
+  code, with `challenge_id` and `code` in its query. Opening it signs nobody in, since mail
+  scanners open links: the page asks for a click. It takes the two values out of the address and
+  draws itself once more, which also takes them out of the history state of Next.js. Your server
+  is asked for the address with the values in it, so keep its access logs, and those of the
+  proxy, from writing down the query.
+- **Turnstile** is not shown yet. A Tenant that guards `sign_in_code` with it cannot send codes
+  from this page.
+
+A phone number can be typed with `+` and the country code. With `defaultCountry: 'TH'` it can
+also be typed as it is written there, such as `081 234 5678`; the numbering rules (about 45 kB
+compressed) are then fetched when the phone screen is opened, and never otherwise.
+
 ## Put a proxy in front of your application
 
 **A production setup needs a proxy in front of Next.js that writes `X-Forwarded-For`, and no way
@@ -78,8 +106,8 @@ they all share one count: enough wrong passwords from anyone make everybody wait
 front is worse: any client then chooses its own address and is not slowed by it.
 
 In production, leaving the option out writes one warning to the server's log, at the first sign-in
-of each process. `trustForwardedFor: false` does the same as leaving it out and says that you chose
-it, so nothing is written.
+or request for a code of each process. `trustForwardedFor: false` does the same as leaving it out
+and says that you chose it, so nothing is written.
 
 ## The application
 
@@ -97,6 +125,7 @@ export const auth = createAuthEngine({
   trustForwardedFor: true, // only behind a proxy, as above
   appName: 'Acme', // optional
   logo: '/logo.svg', // optional
+  defaultCountry: 'TH', // optional
 });
 ```
 
@@ -164,6 +193,7 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `trustForwardedFor` | `true` behind a proxy that writes `X-Forwarded-For`; see above                          |
 | `appName`           | the name of your application, shown above the heading as given, not translated          |
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
+| `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
 
 ## On the server
 
@@ -177,8 +207,8 @@ keeps the cookie, so that nobody is told they are signed out while the Session s
 
 ## The route
 
-It forwards one request, `POST /v1/sessions`, and nothing else: never the Admin API or the
-Management API. Of the cookies of your application it passes on the Session's only. It refuses a
+It forwards two requests, `POST /v1/sessions` and `POST /v1/sign-in-codes`, and nothing else:
+never the Admin API or the Management API. Of the cookies of your application it passes on the Session's only. It refuses a
 request whose `Origin` is not of the host that was addressed.
 
 ## The look

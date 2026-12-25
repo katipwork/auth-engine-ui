@@ -1,9 +1,13 @@
 // Starts everything the browser tests need, and returns what stops it again.
+import { randomBytes } from 'node:crypto';
 import { settle, startAuthEngine } from './docker.js';
 import { freePort, startExample, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 
 export const password = 'correct horse battery staple';
+// Of their own for every test: auth-engine sends an address or a number one code a minute.
+const coded = ['code', 'link', 'twice', 'other', 'wrong', 'wait', 'keyboard', 'light', 'dark'];
+const numbers = ['+66812340001', '+66812340002', '+66812340003', '+12133734253'];
 export const brandName = 'Tea <b>House</b> & Co';
 export const longBrandName = 'Extraordinarily'.repeat(6);
 
@@ -17,10 +21,20 @@ export default async function setup() {
     const engine = await startAuthEngine();
     stops.push(engine.stop);
 
-    const tenant = async (configuration: Parameters<typeof createTenant>[2]) => {
+    const sender = {
+      email_sender: 'http',
+      http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
+    } as const;
+    const phones = { sms_allowed_prefixes: ['+66', '+1'], ...sender };
+    const codes = { email_code_sign_in: 'enabled', ...sender } as const;
+
+    const tenant = async (
+      configuration: Parameters<typeof createTenant>[2],
+      names = ['ada', 'grace'],
+    ) => {
       const created = await createTenant(engine.url, engine.instanceCredential, configuration);
       const users: Record<string, string> = {};
-      for (const name of ['ada', 'grace']) {
+      for (const name of names) {
         users[name] = await created.createUser(`${name}@example.com`, password);
       }
       return { ...created, users };
@@ -29,11 +43,33 @@ export default async function setup() {
     const noCookie = await tenant({ session_cookie: 'disabled' });
     // Of its own, so that its wrong passwords make nobody else wait.
     const limited = await tenant({ session_cookie: 'enabled' });
-    const thai = await tenant({ session_cookie: 'enabled', default_language: 'th' });
+    // Also the one where no SMS may be sent.
+    const thai = await tenant(
+      {
+        session_cookie: 'enabled',
+        default_language: 'th',
+        identifier_kinds: ['email', 'phone'],
+        ...phones,
+        ...codes,
+      },
+      ['ada', 'message'],
+    );
+    await thai.limit({ sms_daily_cap: 0 });
+    const byCode = await tenant(
+      { session_cookie: 'enabled', identifier_kinds: ['email', 'phone'], ...phones, ...codes },
+      coded,
+    );
+    for (const number of numbers) await byCode.createPhoneUser(number);
+    const phoneOnly = await tenant(
+      { session_cookie: 'enabled', identifier_kinds: ['phone'], ...phones },
+      [],
+    );
+    await phoneOnly.createPhoneUser(numbers[0]!);
     const forged = await tenant({ session_cookie: 'enabled' });
     const secondFactor = await tenant({
       session_cookie: 'enabled',
       second_factor_policy: 'required',
+      ...codes,
     });
 
     const app = async (
@@ -70,12 +106,24 @@ export default async function setup() {
         env: { EXAMPLE_APP_NAME: longBrandName, EXAMPLE_LOGO: '/logo-wide.svg' },
       }),
       E2E_SECOND_FACTOR_URL: await app(engine.url, secondFactor.publishableKey),
+      E2E_CODE_URL: await app(engine.url, byCode.publishableKey, {
+        env: { EXAMPLE_DEFAULT_COUNTRY: 'TH' },
+      }),
+      // Phone numbers only, and no default country.
+      E2E_PHONE_URL: await app(engine.url, phoneOnly.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
         cookieMode.publishableKey,
       ),
     };
     for (const [name, { origin }] of Object.entries(apps)) process.env[name] = origin;
+    // The port of the application is known only now. The link keeps what the address has.
+    await byCode.configure({
+      sign_in_link_url: `${apps.E2E_CODE_URL.origin}/login?from=mail%20box`,
+    });
+    process.env['E2E_MESSAGES_URL'] = engine.messagesUrl;
+    process.env['E2E_CODE_SECRET_KEY'] = byCode.secretKey;
+    process.env['E2E_CODE_USERS'] = JSON.stringify(byCode.users);
     process.env['E2E_DIRECT_PORT'] = `${main.direct}`;
     process.env['E2E_LIMITED_DIRECT_PORT'] = `${apps.E2E_LIMITED_URL.direct}`;
     process.env['E2E_NO_PROXY_PORT'] = `${apps.E2E_NO_PROXY_URL.direct}`;

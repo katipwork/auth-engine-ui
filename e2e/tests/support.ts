@@ -1,5 +1,6 @@
 import { request, type IncomingMessage } from 'node:http';
 import { expect, type Page } from '@playwright/test';
+import type { Message } from '../stack/receiver.js';
 import { password } from '../stack/setup.js';
 
 export { password };
@@ -82,4 +83,25 @@ export async function expectNoToken(page: Page, received: string) {
   for (const text of [received, readable, await page.content()]) {
     expect(text).not.toMatch(/st_[0-9a-f]{16}|session_token/);
   }
+}
+
+/**
+ * The newest message to an address or a number, once there are `count` of them. auth-engine
+ * delivers after it has answered.
+ */
+export async function message(to: string, language = 'en', count = 1): Promise<Message> {
+  let found: Message[] = [];
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${env('E2E_MESSAGES_URL')}?to=${encodeURIComponent(to)}`);
+        found = ((await response.json()) as Message[]).filter(
+          (entry) => entry.language === language,
+        );
+        return found.length;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(count);
+  return found.at(-1)!;
 }

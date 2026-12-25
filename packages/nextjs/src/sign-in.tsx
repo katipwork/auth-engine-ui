@@ -1,4 +1,10 @@
-import { signInError, type SignInError, type SignInOptions } from '@katipwork/auth-engine-core';
+import {
+  isPhoneCountry,
+  signInError,
+  signInWays,
+  type SignInError,
+  type SignInOptions,
+} from '@katipwork/auth-engine-core';
 import { connection } from 'next/server.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
@@ -26,6 +32,10 @@ export async function SignIn({ auth }: { auth: AuthEngine }) {
     <SignInForm
       language={options.language ?? tenant?.default_language ?? 'en'}
       afterSignIn={options.afterSignIn}
+      ways={signInWays(tenant)}
+      {...(options.defaultCountry && isPhoneCountry(options.defaultCountry)
+        ? { defaultCountry: options.defaultCountry }
+        : {})}
       {...(options.appName ? { appName: options.appName } : {})}
       {...(options.logo ? { logo: options.logo } : {})}
       {...(error ? { initialError: error } : {})}

@@ -45,7 +45,9 @@ jobs:
 
       - run: pnpm format:check
 
-      - run: pnpm exec nx affected -t lint typecheck test build
+      # Static, so that the output of the tasks that succeed is in the log too, with the number
+      # of tests.
+      - run: pnpm exec nx affected -t lint typecheck test build --output-style=static
 
   e2e:
     name: Browser tests

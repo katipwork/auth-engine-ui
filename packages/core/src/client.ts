@@ -4,6 +4,7 @@ export type SignInRequest = components['schemas']['SignInRequest'];
 export type PendingSignIn = components['schemas']['PendingSignIn'];
 export type SessionDetails = components['schemas']['SessionDetails'];
 export type SignInOptions = components['schemas']['SignInOptions'];
+export type SignInCodeRequest = components['schemas']['SignInCodeRequest'];
 
 /** What a sign-in ends in. The Session itself is in a cookie, which the client never reads. */
 export type SignInResult = { status: 'signed_in' } | { status: 'pending'; pending: PendingSignIn };
@@ -60,7 +61,7 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
   const request = async (
     method: string,
     path: string,
-    { token, body }: { token?: string; body?: object } = {},
+    { token, body, empty }: { token?: string; body?: object; empty?: number } = {},
   ) => {
     let status: number;
     let retryAfter: string | null;
@@ -84,7 +85,8 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
 
     const json = parse(text);
     if (status >= 200 && status < 300) {
-      if (status === 204 || json) return json ?? {};
+      // `empty` is the status that this call is answered with and nothing in the body.
+      if (status === 204 || json || (status === empty && text === '')) return json ?? {};
       throw new AuthEngineError('unexpected_response', status);
     }
     const code = (json?.['error'] as { code?: unknown } | undefined)?.code;
@@ -106,6 +108,10 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
       }
       if (typeof answer['user_id'] === 'string') return { status: 'signed_in' };
       throw new AuthEngineError('unexpected_response');
+    },
+    /** Accepted whether or not an account exists, and whether or not anything was sent. */
+    async requestSignInCode(body: SignInCodeRequest): Promise<void> {
+      await request('POST', '/sign-in-codes', { body, empty: 202 });
     },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;

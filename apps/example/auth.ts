@@ -7,6 +7,8 @@ export const auth = createAuthEngine({
   afterSignIn: '/account',
   appName: process.env['EXAMPLE_APP_NAME'],
   logo: process.env['EXAMPLE_LOGO'],
+  // Such as TH, so that a phone number can be typed as people write it there.
+  defaultCountry: process.env['EXAMPLE_DEFAULT_COUNTRY'],
   // Only where a proxy in front writes X-Forwarded-For itself.
   trustForwardedFor: process.env['AUTH_ENGINE_TRUST_FORWARDED_FOR'] === 'true',
 });

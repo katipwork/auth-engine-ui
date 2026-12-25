@@ -16,6 +16,7 @@ const operations = [
   ['get', '/session'],
   ['delete', '/session'],
   ['get', '/sign-in-options'],
+  ['post', '/sign-in-codes'],
 ];
 
 const [source, release] = process.argv.slice(2);

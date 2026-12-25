@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
+import { startReceiver } from './receiver.js';
 
 const run = promisify(execFile);
 const docker = async (...args: string[]) => (await run('docker', args)).stdout.trim();
@@ -42,6 +43,7 @@ export async function startAuthEngine() {
   const name = `ae-ui-e2e-${randomBytes(4).toString('hex')}`;
   const containers: string[] = [];
   let network: string | undefined;
+  let receiver: Awaited<ReturnType<typeof startReceiver>> | undefined;
 
   // Made first and started after, so that its id is known also when it does not start.
   const start = async (...args: string[]) => {
@@ -55,6 +57,8 @@ export async function startAuthEngine() {
     try {
       await settle(containers.splice(0).map((id) => () => docker('rm', '-f', '-v', id)));
     } finally {
+      await receiver?.stop();
+      receiver = undefined;
       if (network) await docker('network', 'rm', network);
       network = undefined;
     }
@@ -70,6 +74,8 @@ export async function startAuthEngine() {
       '-f',
       '{{range .IPAM.Config}}{{.Gateway}} {{end}}',
     );
+    const gatewayAddress = gateway.trim().split(/\s+/)[0]!;
+    receiver = await startReceiver(gatewayAddress);
     const database = `${name}-db`;
     await start(
       ...['--name', database, '--network', name],
@@ -91,6 +97,7 @@ export async function startAuthEngine() {
     const serve = async (trustedProxies: string) => {
       const id = await start(
         ...['--network', name, '-p', '127.0.0.1::8080', ...environment],
+        ...['--add-host', `receiver.test:${gatewayAddress}`],
         ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
       );
       const port = (await docker('port', id, '8080/tcp')).split(':').at(-1);
@@ -110,6 +117,9 @@ export async function startAuthEngine() {
       /** Trusts no proxy. It has the same database. */
       untrustingUrl: await serve(''),
       instanceCredential,
+      /** The HTTP Sender, as auth-engine calls it and as the tests read it. */
+      senderUrl: `http://receiver.test:${receiver.port}/`,
+      messagesUrl: `http://${gatewayAddress}:${receiver.port}/`,
       stop,
     };
   } catch (error) {

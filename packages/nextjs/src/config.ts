@@ -1,4 +1,4 @@
-import type { Language } from '@katipwork/auth-engine-core';
+import { isPhoneCountry, type Language } from '@katipwork/auth-engine-core';
 
 export interface AuthEngineOptions {
   /** The address of auth-engine, as this server reaches it. */
@@ -13,6 +13,11 @@ export interface AuthEngineOptions {
   appName?: string | undefined;
   /** An image shown above the name: a path of the application, or an http or https address. */
   logo?: string | undefined;
+  /**
+   * A two-letter country code, such as `TH`: a phone number typed without `+` is read as one of
+   * that country. Without it a number has to start with `+`, and nothing is guessed.
+   */
+  defaultCountry?: string | undefined;
   /**
    * `true` says that a proxy stands in front of this application and writes `X-Forwarded-For`
    * itself. Only then is that header passed to auth-engine: without such a proxy a client writes
@@ -34,8 +39,11 @@ const isPath = (value: string) => {
   return new URL(value, base).origin === base;
 };
 
-const isWebAddress = (value: string) =>
-  /^https?:\/\/[^\s\\\p{Cc}]+$/iu.test(value) && URL.canParse(value);
+const isWebAddress = (value: string) => {
+  if (!/^https?:\/\/[^\s\\\p{Cc}]+$/iu.test(value) || !URL.canParse(value)) return false;
+  const { username, password } = new URL(value);
+  return !username && !password;
+};
 
 const refuseSecretKey = (publishableKey: string | undefined) => {
   if (publishableKey?.trim().startsWith('sk_')) {
@@ -61,7 +69,14 @@ export function checkOptions(options: AuthEngineOptions): void {
   if (logo !== undefined && !isPath(logo) && !isWebAddress(logo)) {
     throw new Error(
       'createAuthEngine: `logo` has to be a path of the application, such as "/logo.svg", ' +
-        'or an http or https address.',
+        'or an http or https address, with no user or password.',
+    );
+  }
+  const { defaultCountry } = options;
+  if (defaultCountry !== undefined && !isPhoneCountry(defaultCountry)) {
+    throw new Error(
+      'createAuthEngine: `defaultCountry` has to be the two-letter code of a country, in ' +
+        'capitals, such as "TH".',
     );
   }
 }

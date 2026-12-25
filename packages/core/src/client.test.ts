@@ -117,3 +117,21 @@ test('a Session is checked and ended with its token in Authorization', async () 
     ['DELETE', 'https://auth.test/v1/session', { 'X-Key': 'k', Authorization: 'Bearer st_1' }],
   ]);
 });
+
+test('a request for a code is accepted with 202 and nothing in the body', async () => {
+  const { client, sent } = answering(202);
+
+  await client.requestSignInCode({ phone: '+66812345678', language: 'th' });
+
+  expect(sent[0]).toMatchObject({
+    url: 'https://auth.test/v1/sign-in-codes',
+    method: 'POST',
+    body: '{"phone":"+66812345678","language":"th"}',
+  });
+});
+
+test('an empty 202 is not a success of any other call', async () => {
+  const { client } = answering(202);
+
+  expect((await failure(client.signIn(credentials))).code).toBe('unexpected_response');
+});

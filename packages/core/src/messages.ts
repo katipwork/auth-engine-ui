@@ -1,7 +1,9 @@
+import { codeMessages, type CodeMessages } from './code-messages.js';
+
 /** The words of the pages. `default_language` of a Tenant is one of these. */
 export type Language = 'en' | 'th';
 
-export interface Messages {
+export interface Messages extends CodeMessages {
   signIn: string;
   signInLead: string;
   email: string;
@@ -37,6 +39,7 @@ const thai = (seconds: number) => {
 // who speaks to their computer can name it. Thai needs the space for that.
 export const messages: Record<Language, Messages> = {
   en: {
+    ...codeMessages.en,
     signIn: 'Sign in',
     signInLead: 'Good to see you again',
     email: 'Email',
@@ -54,6 +57,7 @@ export const messages: Record<Language, Messages> = {
     wait: (seconds) => `Too many tries. You can try again in ${english(seconds)}`,
   },
   th: {
+    ...codeMessages.th,
     signIn: 'เข้าสู่ระบบ',
     signInLead: 'ยินดีต้อนรับกลับมา',
     email: 'อีเมล',

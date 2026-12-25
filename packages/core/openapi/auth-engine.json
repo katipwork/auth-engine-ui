@@ -130,6 +130,37 @@
           }
         }
       }
+    },
+    "/sign-in-codes": {
+      "post": {
+        "operationId": "requestSignInCode",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedOrSmsLimitReached"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -438,6 +469,24 @@
           "sign_in_code",
           "reset_request"
         ]
+      },
+      "SignInCodeRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "th"
+            ]
+          }
+        }
       }
     },
     "responses": {
@@ -462,6 +511,25 @@
       },
       "Failure": {
         "description": "",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      },
+      "RateLimitedOrSmsLimitReached": {
+        "description": "",
+        "headers": {
+          "Retry-After": {
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
         "content": {
           "application/json": {
             "schema": {

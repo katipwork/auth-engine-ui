@@ -6,6 +6,7 @@ export {
   type Fetch,
   type PendingSignIn,
   type SessionDetails,
+  type SignInCodeRequest,
   type SignInOptions,
   type SignInRequest,
   type SignInResult,
@@ -18,3 +19,14 @@ export {
   type SignInState,
 } from './flow.js';
 export { messages, type Language, type Messages } from './messages.js';
+export {
+  secondsBetweenCodes,
+  type CodeError,
+  type Destination,
+  type SentCode,
+} from './code-flow.js';
+export type { CodeMessages } from './code-messages.js';
+export { readCode } from './one-time-code.js';
+export { isPhoneCountry, loadNumbering, toPhoneNumber, type PhoneCountry } from './phone.js';
+export { signInLinkOf, withoutSignInLink, type SignInLink } from './sign-in-link.js';
+export { signInWays, type SignInWays } from './sign-in-ways.js';

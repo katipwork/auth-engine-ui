@@ -75,6 +75,22 @@ describe('configuration', () => {
     expect(() => createAuthEngine({ ...options, afterSignIn })).toThrow(/afterSignIn/);
   });
 
+  test.each(['TH', 'US', 'GB'])('defaultCountry %s is one', (defaultCountry) => {
+    expect(() => createAuthEngine({ ...options, defaultCountry })).not.toThrow();
+  });
+
+  test.each(['th', 'THA', 'ZZ', '', ' TH'])('defaultCountry %j is refused', (defaultCountry) => {
+    expect(() => createAuthEngine({ ...options, defaultCountry })).toThrow(/`defaultCountry`/);
+  });
+
+  test.each([
+    'https://user:pass@cdn.test/logo.svg',
+    'https://user@cdn.test/logo.svg',
+    'http://:pass@cdn.test/logo.svg',
+  ])('the logo %s, with a user or password, is refused', (logo) => {
+    expect(() => createAuthEngine({ ...options, logo })).toThrow(/`logo`/);
+  });
+
   test('missing values are not an error until they are needed, so that a build passes', async () => {
     const auth = createAuthEngine({ ...options, url: undefined, publishableKey: undefined });
     jar.value = 'st_1';
@@ -343,6 +359,81 @@ describe('the route', () => {
     const response = await send(post({}, 'x'.repeat(70_000)));
 
     expect(response.status).toBe(413);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('the route, asked for a code', () => {
+  const body = '{"email":"ada@example.com","language":"th"}';
+  const ask = (extra: Record<string, string> = {}) =>
+    send(post(extra, body), ['v1', 'sign-in-codes']);
+
+  test('forwards the request, and answers 202 with no body', async () => {
+    empty(202);
+
+    const response = await ask();
+
+    expect(calls).toMatchObject([
+      { url: 'http://auth.internal:8080/v1/sign-in-codes', method: 'POST', body },
+    ]);
+    expect([response.status, await response.text()]).toEqual([202, '']);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test('counts by the same address as a password does', async () => {
+    empty(202);
+
+    await send(post({ 'x-forwarded-for': '203.0.113.9' }, body), ['v1', 'sign-in-codes'], {
+      trustForwardedFor: true,
+    });
+
+    expect(calls[0]!.headers['X-Forwarded-For']).toBe('203.0.113.9');
+  });
+
+  test('passes on the SMS limit, with a wait only where there is one', async () => {
+    json(429, { error: { code: 'sms_limit_reached' } });
+
+    const response = await ask();
+
+    expect(response.status).toBe(429);
+    expect(response.headers.has('retry-after')).toBe(false);
+    expect(await response.json()).toEqual({ error: { code: 'sms_limit_reached' } });
+  });
+
+  test.each(['smtp_sender_not_configured', 'http_sender_not_configured'])(
+    '%s is told to the developer',
+    async (code) => {
+      json(409, { error: { code } });
+
+      await ask();
+
+      expect(logged()).toMatch(/Sender/);
+    },
+  );
+
+  test.each([200, 201, 204])('an empty %s is not passed on', async (status) => {
+    empty(status);
+
+    expect((await ask()).status).toBe(502);
+  });
+
+  test('an empty 202 is not an answer to a sign-in', async () => {
+    empty(202);
+
+    expect((await send(post())).status).toBe(502);
+  });
+
+  test.each([
+    ['GET', ['v1', 'sign-in-codes']],
+    ['POST', ['v1', 'sign-in-codes', 'x']],
+    ['GET', ['v1', 'sign-in-options']],
+  ])('refuses %s %j', async (method, path) => {
+    const request = new Request('http://app.test/auth-engine/x', {
+      method,
+      headers: { origin: 'http://app.test', host: 'app.test' },
+    });
+
+    expect((await send(request, path)).status).toBe(404);
     expect(calls).toEqual([]);
   });
 });

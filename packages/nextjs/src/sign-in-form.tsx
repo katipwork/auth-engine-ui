@@ -6,10 +6,13 @@ import {
   messages,
   type Language,
   type Messages,
+  type PhoneCountry,
   type SignInError,
+  type SignInWays,
 } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { Card, type Brand } from './card.js';
+import { useCodeSignIn } from './code-sign-in.js';
 
 /** Where the route of the library is mounted in an application. */
 const route = '/auth-engine/v1';
@@ -24,6 +27,15 @@ const describe = (words: Messages, error: SignInError) => {
       return words.unreachable;
     case 'not_available':
       return words.notAvailable;
+    case 'sms_limit':
+      return words.smsLimit(error.seconds);
+    case 'broken_link':
+      return words.brokenLink;
+    // These stand under their field.
+    case 'wrong_code':
+    case 'invalid_phone':
+    case 'phone_not_allowed':
+      return null;
   }
 };
 
@@ -33,11 +45,15 @@ export function SignInForm({
   language,
   afterSignIn,
   initialError,
+  ways,
+  defaultCountry,
   ...brand
 }: Brand & {
   language: Language;
   afterSignIn: string;
   initialError?: SignInError;
+  ways: SignInWays;
+  defaultCountry?: PhoneCountry;
 }) {
   const [flow] = useState(() =>
     createSignInFlow(
@@ -61,6 +77,19 @@ export function SignInForm({
   const notice = useRef<HTMLDivElement>(null);
   const id = useId();
   const words = messages[language];
+  const code = useCodeSignIn({
+    flow,
+    state,
+    ready,
+    language,
+    ways,
+    defaultCountry,
+    // What was said of the fields of the password form is of no use once it was left.
+    onLeave: () => {
+      setInvalid({});
+      setShown(false);
+    },
+  });
 
   useEffect(() => {
     // A whole navigation, so that nothing drawn for a signed-out person is shown again.
@@ -99,7 +128,13 @@ export function SignInForm({
   const busy = state.status === 'submitting' || state.status === 'signed_in';
 
   return (
-    <Card language={language} heading={words.signIn} lead={words.signInLead} {...brand}>
+    <Card
+      language={language}
+      heading={code.screen?.heading ?? words.signIn}
+      headingRef={code.headingRef}
+      lead={code.screen?.lead ?? words.signInLead}
+      {...brand}
+    >
       {/* Both regions are there from the start, so that what appears in them is announced. */}
       <div className="ae-alert" role="alert">
         {/* Put in by the browser, also when the server knew it: what is in the page from
@@ -109,7 +144,9 @@ export function SignInForm({
       <div className="ae-notice" role="status" ref={notice} tabIndex={-1}>
         {state.status === 'pending' ? words.unsupportedStep : null}
       </div>
-      {state.status === 'pending' ? null : (
+      {state.status === 'pending' ? null : code.screen ? (
+        code.screen.body
+      ) : (
         <form className="ae-form" method="post" noValidate onSubmit={submit}>
           <div className="ae-field">
             <label htmlFor={`${id}email`}>{words.email}</label>
@@ -121,6 +158,7 @@ export function SignInForm({
               autoCapitalize="none"
               spellCheck={false}
               required
+              defaultValue={code.email}
               {...fieldState('email')}
             />
             {fieldError('email', words.enterEmail)}
@@ -159,6 +197,7 @@ export function SignInForm({
           >
             {words.signIn}
           </button>
+          {code.links}
         </form>
       )}
     </Card>
