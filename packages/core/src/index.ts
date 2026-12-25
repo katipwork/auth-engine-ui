@@ -59,3 +59,17 @@ export {
   type SignUpWays,
 } from './sign-up.js';
 export { signUpMessages, type SignUpMessages } from './sign-up-messages.js';
+export type { PasswordResetRequest, ResetPasswordRequest } from './client.js';
+export {
+  createNewPasswordFlow,
+  createResetRequestFlow,
+  secondsBetweenResetLinks,
+  type AskedLink,
+  type NewPasswordError,
+  type NewPasswordState,
+  type ResetError,
+  type ResetRequestError,
+  type ResetRequestState,
+} from './password-reset.js';
+export { passwordResetMessages, type PasswordResetMessages } from './password-reset-messages.js';
+export { resetTokenOf, withoutResetToken } from './reset-link.js';

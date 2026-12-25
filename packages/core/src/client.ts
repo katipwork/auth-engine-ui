@@ -10,6 +10,8 @@ export type RegisterRequest = components['schemas']['RegisterRequest'];
 export type VerificationRequest = components['schemas']['VerifyEmailRequest'];
 
 type IdentifierKind = components['schemas']['IdentifierKind'];
+export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
+export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 
 /** What a sign-in ends in. The Session itself is in a cookie, which the client never reads. */
 export type SignInResult = { status: 'signed_in' } | { status: 'pending'; pending: PendingSignIn };
@@ -198,6 +200,14 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
     async requestVerificationCode(kind: IdentifierKind, challengeId: string): Promise<void> {
       const body = { challenge_id: challengeId };
       await request('POST', `/${kind}-verification-codes`, { body, empty: 202 });
+    },
+    /** Accepted whether or not an account exists, unless the Tenant turned that protection off. */
+    async requestPasswordReset(body: PasswordResetRequest): Promise<void> {
+      await request('POST', '/password-reset-requests', { body, empty: 202 });
+    },
+    /** Sets the password and ends every Session of the person. Nobody is signed in by it. */
+    async resetPassword(body: ResetPasswordRequest): Promise<void> {
+      await request('POST', '/password-resets', { body });
     },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;

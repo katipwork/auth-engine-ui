@@ -26,6 +26,8 @@ const operations = [
   ['post', '/email-verification-codes'],
   ['post', '/phone-verifications'],
   ['post', '/phone-verification-codes'],
+  ['post', '/password-reset-requests'],
+  ['post', '/password-resets'],
 ];
 
 const [source, release] = process.argv.slice(2);
