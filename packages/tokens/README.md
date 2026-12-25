@@ -56,9 +56,25 @@ A pure black or white primary colour has a hover colour equal to itself; set
 
 ## Light and dark
 
-The components follow the system. To choose for your users, put `data-ae-theme="light"` or
-`data-ae-theme="dark"` on the element with `ae-root` or on an element around it, such as `html`.
-The element itself wins. Do not nest one choice inside another around the component.
+The components are light, whatever the system of the visitor says. That is the default because
+they sit in your page: on a page that has no dark mode, a dark card would look broken.
+
+If your application has a dark mode, turn it on with `data-ae-theme`, on the element with `ae-root`
+or on an element around it, such as `html`. To follow the system:
+
+```html
+<html data-ae-theme="system"></html>
+```
+
+| Value    | The components are              |
+| -------- | ------------------------------- |
+| none     | light                           |
+| `light`  | light                           |
+| `dark`   | dark                            |
+| `system` | light or dark, as the system is |
+
+The element itself wins over what is around it. Do not nest one choice inside another around the
+component. An application with its own dark mode switch sets `light` or `dark` when it switches.
 
 ## Properties
 

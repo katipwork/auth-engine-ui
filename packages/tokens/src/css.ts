@@ -64,29 +64,31 @@ const root = `:where(.${rootClass})`;
 
 // color-scheme is written out in each rule, never through a variable: a build that rewrites
 // light-dark() for older browsers, as the one of Next.js does, reads only what is written.
-const theme = (selector: string, value: 'light' | 'dark') => [
+const schemes = { light: 'light', dark: 'dark', system: 'light dark' };
+type Theme = keyof typeof schemes;
+const themes = Object.keys(schemes) as Theme[];
+const theme = (selector: string, value: Theme) => [
   `  ${selector} {`,
-  `    color-scheme: ${value};`,
+  `    color-scheme: ${schemes[value]};`,
   '  }',
 ];
-const around = (value: string) => `:where([${themeAttribute}='${value}']) ${root}`;
-const on = (value: string) => `${root}:where([${themeAttribute}='${value}'])`;
+const around = (value: Theme) => `:where([${themeAttribute}='${value}']) ${root}`;
+const on = (value: Theme) => `${root}:where([${themeAttribute}='${value}'])`;
 
 export function renderCss(): string {
   return [
     '/* Written from src/source.ts: do not edit. `pnpm nx test @katipwork/auth-engine-tokens -u` writes it. */',
     '@layer ae-tokens {',
     `  ${root} {`,
-    '    color-scheme: light dark;',
+    // Light unless asked: a dark component on a page that is only light looks broken.
+    '    color-scheme: light;',
     ...derived.map((line) => `    ${line}`),
     ...Object.values(roles).map((entry) => `    ${declaration(entry)}`),
     '  }',
     '',
     // Around the root first and on it last, so that the element itself wins.
-    ...theme(around('light'), 'light'),
-    ...theme(around('dark'), 'dark'),
-    ...theme(on('light'), 'light'),
-    ...theme(on('dark'), 'dark'),
+    ...themes.flatMap((value) => theme(around(value), value)),
+    ...themes.flatMap((value) => theme(on(value), value)),
     '',
     '  @media (prefers-reduced-motion: reduce) {',
     `    ${root} {`,

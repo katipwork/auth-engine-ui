@@ -49,16 +49,29 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-for (const [scheme, expected] of [
-  ['light', light],
-  ['dark', dark],
-] as const) {
-  test(`the default look follows a ${scheme} system`, async ({ page }) => {
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the default look is light on a ${scheme} system`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
 
-    expect(await look(page, 'Default look')).toEqual({ ...expected, ...radii });
+    expect(await look(page, 'Default look')).toEqual({ ...light, ...radii });
+  });
+
+  test(`a component set to system follows a ${scheme} system`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const expected = scheme === 'light' ? light : dark;
+
+    expect(await look(page, 'Follows the system')).toEqual({ ...expected, ...radii });
   });
 }
+
+// Sets or removes the attribute on <html>, which is around the component, or on its root.
+const choose = (page: Page, where: 'around' | 'on', value: string | null) => {
+  const target = where === 'around' ? page.locator('html') : parts(page, 'Default look').card;
+  return target.evaluate((element, next) => {
+    if (next === null) element.removeAttribute('data-ae-theme');
+    else element.setAttribute('data-ae-theme', next);
+  }, value);
+};
 
 test('a few lines of CSS change the primary colour and the radius', async ({ page }) => {
   const changed = { radius: '2px', cardRadius: '3.5px' };
@@ -70,7 +83,7 @@ test('a few lines of CSS change the primary colour and the radius', async ({ pag
     onPrimary: '#ffffff',
   });
 
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await choose(page, 'around', 'dark');
   expect(await look(page, 'Changed by the application')).toEqual({
     ...dark,
     ...changed,
@@ -79,39 +92,51 @@ test('a few lines of CSS change the primary colour and the radius', async ({ pag
   });
 });
 
-test('the application switches the theme, around the root or on it', async ({ page }) => {
-  const theme = (selector: string, value: string | null) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((element, next) => {
-        if (next === null) element.removeAttribute('data-ae-theme');
-        else element.setAttribute('data-ae-theme', next);
-      }, value);
-  const surface = () => paint(parts(page, 'Default look').card, 'backgroundColor');
+// What each value gives on a light and on a dark system.
+const themes = [
+  [null, light, light],
+  ['light', light, light],
+  ['dark', dark, dark],
+  ['system', light, dark],
+] as const;
 
-  await theme('html', 'dark');
-  expect(await surface()).toBe(dark.surface);
+for (const system of ['light', 'dark'] as const) {
+  for (const where of ['around', 'on'] as const) {
+    test(`each theme ${where} the component, on a ${system} system`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system });
 
-  // The element itself wins over what is around it.
-  await theme('.ae-root', 'light');
-  expect(await surface()).toBe(light.surface);
+      for (const [value, onLight, onDark] of themes) {
+        await choose(page, where, value);
+        expect(await look(page, 'Default look'), `${value}`).toEqual({
+          ...(system === 'light' ? onLight : onDark),
+          ...radii,
+        });
+      }
+    });
+  }
 
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await theme('html', 'light');
-  await theme('.ae-root', null);
-  expect(await surface()).toBe(light.surface);
+  test(`the component wins over what is around it, on a ${system} system`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: system });
+    const surface = () => paint(parts(page, 'Default look').card, 'backgroundColor');
 
-  await theme('.ae-root', 'dark');
-  expect(await surface()).toBe(dark.surface);
-});
+    for (const [outer] of themes) {
+      for (const [inner, onLight, onDark] of themes) {
+        if (inner === null) continue;
+        await choose(page, 'around', outer);
+        await choose(page, 'on', inner);
+        const expected = system === 'light' ? onLight : onDark;
+        expect(await surface(), `${inner} inside ${outer}`).toBe(expected.surface);
+      }
+    }
+  });
+}
 
 // Pale, dark and saturated colours, and greys on both sides of where the label turns.
 const primaries = ['#f5d90a', '#1c1c1c', '#e5484d', '#0090ff', '#757575', '#767676', '#30a46c'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`one primary colour gives a readable button in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await choose(page, 'around', scheme);
     const { button } = parts(page, 'Default look');
 
     for (const primary of primaries) {
@@ -201,10 +226,14 @@ test('the stylesheet works as written, without a build', async ({ page }) => {
   expect(await painted('Default')).toEqual([light.primary, light.onPrimary]);
   expect(await painted('Changed')).toEqual(['#f5d90a', '#000000']);
 
+  const html = page.locator('html');
   await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await painted('Default')).toEqual([light.primary, light.onPrimary]);
+
+  await html.evaluate((element) => element.setAttribute('data-ae-theme', 'system'));
   expect(await painted('Default')).toEqual([dark.primary, dark.onPrimary]);
   expect(await painted('Changed')).toEqual(['#f5d90a', '#000000']);
 
-  await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'light'));
+  await html.evaluate((element) => element.setAttribute('data-ae-theme', 'light'));
   expect(await painted('Default')).toEqual([light.primary, light.onPrimary]);
 });

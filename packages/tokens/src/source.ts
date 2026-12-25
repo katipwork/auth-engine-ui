@@ -124,5 +124,5 @@ export const roles = {
 /** The class that the outermost element of a component has. The roles exist inside it. */
 export const rootClass = 'ae-root';
 
-/** `light` or `dark` on that element or around it. Without it, the system decides. */
+/** `light`, `dark` or `system` on that element or around it. Without it, the theme is light. */
 export const themeAttribute = 'data-ae-theme';

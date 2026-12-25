@@ -1,7 +1,7 @@
 /* Written from src/source.ts: do not edit. `pnpm nx test @katipwork/auth-engine-tokens -u` writes it. */
 @layer ae-tokens {
   :where(.ae-root) {
-    color-scheme: light dark;
+    color-scheme: light;
     --ae-derived-on-primary: color(from var(--ae-color-primary) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
     --ae-derived-on-primary-dark: color(from var(--ae-color-primary-dark, var(--ae-color-primary)) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
     --ae-role-color-page: light-dark(var(--ae-color-page, #eef1f0), var(--ae-color-page-dark, var(--ae-color-page, #0f1413)));
@@ -52,11 +52,17 @@
   :where([data-ae-theme='dark']) :where(.ae-root) {
     color-scheme: dark;
   }
+  :where([data-ae-theme='system']) :where(.ae-root) {
+    color-scheme: light dark;
+  }
   :where(.ae-root):where([data-ae-theme='light']) {
     color-scheme: light;
   }
   :where(.ae-root):where([data-ae-theme='dark']) {
     color-scheme: dark;
+  }
+  :where(.ae-root):where([data-ae-theme='system']) {
+    color-scheme: light dark;
   }
 
   @media (prefers-reduced-motion: reduce) {
