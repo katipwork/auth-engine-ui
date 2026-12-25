@@ -1,0 +1,200 @@
+import { connectionOf, type AuthEngineOptions, type Connection } from './config.js';
+import { isToken, report, serverClient, sessionCookie, upstreamFetch } from './upstream.js';
+
+export type RouteHandler = (
+  request: Request,
+  context: { params: Promise<{ path?: string[] }> },
+) => Promise<Response>;
+
+interface Operation {
+  method: string;
+  /** Matched one by one with the decoded segments of the request, and sent upstream as it is. */
+  path: readonly string[];
+  /** The fields of a success that the page is given, by status. */
+  success: Readonly<Record<number, readonly string[]>>;
+  /** The status at which a Session has started. */
+  session?: number;
+}
+
+/**
+ * The whole of what the route forwards: what the pages of this library call from a browser.
+ * The Admin API and the Management API are never among them.
+ */
+const operations: readonly Operation[] = [
+  {
+    method: 'POST',
+    path: ['v1', 'sessions'],
+    success: {
+      201: ['user_id'],
+      200: ['pending_sign_in_token', 'expires_at', 'requires', 'missing_identifier_kinds'],
+    },
+    session: 201,
+  },
+];
+
+const largestBody = 64 * 1024;
+
+const answer = (status: number, body: object, headers = new Headers()) => {
+  headers.set('Cache-Control', 'no-store');
+  return Response.json(body, { status, headers });
+};
+const refusal = (status: number, code: string, headers?: Headers) =>
+  answer(status, { error: { code } }, headers);
+// What a visitor is told of anything that is the developer's to mend.
+const unavailable = () => refusal(502, 'sign_in_unavailable');
+
+const decode = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
+};
+
+const find = (method: string, segments: string[]) => {
+  const decoded = segments.map(decode);
+  return operations.find(
+    (operation) =>
+      operation.method === method &&
+      operation.path.length === decoded.length &&
+      operation.path.every((segment, at) => segment === decoded[at]),
+  );
+};
+
+const hostname = (url: string) => (URL.canParse(url) ? new URL(url).hostname : undefined);
+
+const cookieOf = (request: Request) => {
+  for (const pair of request.headers.get('cookie')?.split(';') ?? []) {
+    const [name, ...value] = pair.split('=');
+    const token = value.join('=').trim();
+    if (name?.trim() === sessionCookie && isToken(token)) return token;
+  }
+  return undefined;
+};
+
+/** Settings of auth-engine or of this application, told on the server. */
+const hints: Record<string, string> = {
+  origin_not_allowed:
+    'List the origin of the pages in the Allowed URLs (`allowed_urls`) of the Tenant.',
+  unauthenticated: 'auth-engine does not know the Publishable Key.',
+  wrong_key_kind: 'auth-engine refuses this kind of key here.',
+  tenant_disabled: 'The Tenant is disabled.',
+  not_found: 'Is `url` the address of auth-engine, without /v1?',
+};
+
+const revoke = async (connection: Connection, token: string) => {
+  try {
+    await serverClient(connection).signOut(token);
+    return 'The Session was ended.';
+  } catch {
+    return 'The Session could not be ended and stays until it expires.';
+  }
+};
+
+export function createHandlers(options: AuthEngineOptions) {
+  const forward = async (request: Request, operation: Operation) => {
+    const connection = connectionOf(options);
+    const origin = request.headers.get('origin');
+    // The host that the person's browser asked for: what a proxy in front named last, or the
+    // Host, which Next.js writes into the same header when nothing is in front.
+    const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host'))
+      ?.split(',')
+      .at(-1)
+      ?.trim();
+    // A browser sends Origin with every request that changes something. Cookie mode needs it to
+    // be of the host addressed, and it is what keeps another site from using this route.
+    if (!origin || !host || hostname(origin) !== hostname(`http://${host}`)) {
+      report(
+        'Refused a request whose Origin is not of the host it addressed. A proxy in front has ' +
+          'to keep Host or set X-Forwarded-Host.',
+      );
+      return refusal(403, 'origin_not_allowed');
+    }
+
+    if (Number(request.headers.get('content-length')) > largestBody) {
+      return refusal(413, 'request_too_large');
+    }
+    const body = await request.text();
+    if (body.length > largestBody) return refusal(413, 'request_too_large');
+
+    const headers: Record<string, string> = {
+      'X-Auth-Engine-Key': connection.publishableKey,
+      'Content-Type': 'application/json',
+      Origin: origin,
+      'X-Forwarded-Host': host,
+    };
+    const userAgent = request.headers.get('user-agent');
+    if (userAgent) headers['User-Agent'] = userAgent;
+    const forwardedFor = request.headers.get('x-forwarded-for');
+    if (options.trustForwardedFor && forwardedFor) headers['X-Forwarded-For'] = forwardedFor;
+    const token = cookieOf(request);
+    if (token) headers['Cookie'] = `${sessionCookie}=${token}`;
+
+    let response: Response;
+    let text: string;
+    try {
+      response = await upstreamFetch(`${connection.url}/${operation.path.join('/')}`, {
+        method: operation.method,
+        headers,
+        body,
+      });
+      text = await response.text();
+    } catch (error) {
+      report(`auth-engine could not be reached: ${String(error)}`);
+      return refusal(503, 'unreachable');
+    }
+
+    let json: Record<string, unknown>;
+    try {
+      json = Object(JSON.parse(text)) as Record<string, unknown>;
+    } catch {
+      report(`auth-engine answered ${response.status} without JSON. Is \`url\` its address?`);
+      return unavailable();
+    }
+
+    const passed = new Headers();
+    for (const cookie of response.headers.getSetCookie()) {
+      if (cookie.startsWith(`${sessionCookie}=`)) passed.append('Set-Cookie', cookie);
+    }
+
+    if (!response.ok) {
+      const code = (json['error'] as { code?: unknown } | undefined)?.code;
+      if (typeof code !== 'string') return unavailable();
+      if (hints[code]) report(`auth-engine refused with ${code}. ${hints[code]}`);
+      const retryAfter = response.headers.get('Retry-After');
+      if (retryAfter) passed.set('Retry-After', retryAfter);
+      return refusal(response.status, code, passed);
+    }
+
+    // Fail closed: a token in a body would be in the hands of every script on the page.
+    if ('session_token' in json) {
+      const leaked = json['session_token'];
+      const ended = typeof leaked === 'string' ? await revoke(connection, leaked) : '';
+      report(
+        'auth-engine answered with the Session token in the body instead of a cookie, so ' +
+          'nobody was signed in. Check that `session_cookie` is "enabled" for the Tenant, that ' +
+          'AUTH_ENGINE_TRUSTED_PROXIES of auth-engine names the address of this server, and ' +
+          `that the host of the pages reaches it in X-Forwarded-Host. ${ended}`,
+      );
+      return unavailable();
+    }
+
+    const fields = operation.success[response.status];
+    if (!fields) return unavailable();
+    if (response.status === operation.session && !passed.has('Set-Cookie')) {
+      report('auth-engine started a Session and gave no cookie.');
+      return unavailable();
+    }
+    const known = Object.fromEntries(
+      fields.filter((field) => field in json).map((field) => [field, json[field]]),
+    );
+    return answer(response.status, known, passed);
+  };
+
+  const handle: RouteHandler = async (request, { params }) => {
+    const operation = find(request.method, (await params).path ?? []);
+    return operation ? forward(request, operation) : refusal(404, 'not_found');
+  };
+
+  return { GET: handle, POST: handle, PATCH: handle, DELETE: handle };
+}

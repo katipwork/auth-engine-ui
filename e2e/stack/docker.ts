@@ -1,0 +1,105 @@
+// The containers of the browser tests. Only what was started here is ever removed.
+import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const docker = async (...args: string[]) => (await run('docker', args)).stdout.trim();
+
+// The release that the types of core come from is the one the tests run against.
+const vendored = new URL('../../packages/core/openapi/auth-engine.json', import.meta.url);
+const release = (JSON.parse(readFileSync(vendored, 'utf8')) as { 'x-auth-engine-release': string })[
+  'x-auth-engine-release'
+];
+const image = `ghcr.io/katipwork/auth-engine:${release}`;
+const postgres = 'postgres:17-alpine';
+
+const secret = () => randomBytes(32).toString('base64');
+
+async function until(what: string, ready: () => Promise<unknown>) {
+  let last: unknown;
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    try {
+      await ready();
+      return;
+    } catch (error) {
+      last = error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  throw new Error(`${what} did not become ready.`, { cause: last });
+}
+
+export async function startAuthEngine() {
+  const name = `ae-ui-e2e-${randomBytes(4).toString('hex')}`;
+  const containers: string[] = [];
+  let network: string | undefined;
+
+  const stop = async () => {
+    // By the ids of what was made here, the newest first.
+    for (const id of containers.splice(0).reverse()) await docker('rm', '-f', '-v', id);
+    if (network) await docker('network', 'rm', network);
+    network = undefined;
+  };
+
+  try {
+    network = await docker('network', 'create', name);
+    // Where a connection from this machine comes from, as a container sees it.
+    const gateway = await docker(
+      'network',
+      'inspect',
+      name,
+      '-f',
+      '{{range .IPAM.Config}}{{.Gateway}} {{end}}',
+    );
+    const database = `${name}-db`;
+    containers.push(
+      await docker(
+        ...['run', '-d', '--name', database, '--network', name],
+        ...['-e', 'POSTGRES_PASSWORD=postgres', postgres],
+      ),
+    );
+    // Over TCP: the server that sets the database up listens on a socket only.
+    await until('PostgreSQL', () =>
+      docker('exec', database, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'),
+    );
+
+    const instanceCredential = randomBytes(32).toString('hex');
+    const environment = [
+      `AUTH_ENGINE_DATABASE_URL=postgres://postgres:postgres@${database}:5432/postgres?sslmode=disable`,
+      `AUTH_ENGINE_INSTANCE_CREDENTIAL=${instanceCredential}`,
+      `AUTH_ENGINE_MASTER_KEYS=${secret()}`,
+    ].flatMap((value) => ['-e', value]);
+    await docker('run', '--rm', '--network', name, ...environment, image, 'migrate');
+
+    const serve = async (trustedProxies: string) => {
+      const id = await docker(
+        ...['run', '-d', '--network', name, '-p', '127.0.0.1::8080', ...environment],
+        ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
+      );
+      containers.push(id);
+      const port = (await docker('port', id, '8080/tcp')).split(':').at(-1);
+      // 127.0.0.1, while the pages are on localhost: without X-Forwarded-Host from a trusted
+      // proxy, auth-engine cannot take them for one host.
+      const url = `http://127.0.0.1:${port}`;
+      await until('auth-engine', async () => {
+        const health = await fetch(`${url}/v1/health`);
+        if (!health.ok) throw new Error(`Health answered ${health.status}.`);
+      });
+      return url;
+    };
+
+    return {
+      /** Trusts this machine as a proxy. */
+      url: await serve(gateway.trim().split(/\s+/).join(',')),
+      /** Trusts no proxy. It has the same database. */
+      untrustingUrl: await serve(''),
+      instanceCredential,
+      stop,
+    };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}

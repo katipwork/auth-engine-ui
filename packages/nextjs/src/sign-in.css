@@ -1,0 +1,152 @@
+/* One card. It answers to the width of its container and not of the window, since it is placed
+   in somebody else's page. Everything comes from the roles of the tokens. */
+.ae-sign-in {
+  container-type: inline-size;
+  width: 100%;
+  font-family: var(--ae-role-font-family);
+  font-size: var(--ae-role-font-size-text);
+  font-weight: var(--ae-role-font-weight-text);
+  line-height: var(--ae-role-line-height-text);
+}
+
+.ae-sign-in * {
+  box-sizing: border-box;
+}
+
+.ae-sign-in .ae-card {
+  display: grid;
+  gap: var(--ae-role-space-card);
+  max-width: var(--ae-role-size-card);
+  margin-inline: auto;
+  padding: var(--ae-role-space-card);
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-line);
+  border-radius: var(--ae-role-radius-card);
+  box-shadow: var(--ae-role-shadow-card);
+}
+
+@container (max-width: 480px) {
+  .ae-sign-in .ae-card {
+    max-width: none;
+    padding-inline: var(--ae-role-space-card-narrow);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.ae-sign-in .ae-header {
+  text-align: center;
+}
+
+.ae-sign-in .ae-heading {
+  margin: 0;
+  font-size: var(--ae-role-font-size-heading);
+  font-weight: var(--ae-role-font-weight-strong);
+  line-height: var(--ae-role-line-height-heading);
+}
+
+.ae-sign-in .ae-lead {
+  margin: var(--ae-role-space-label) 0 0;
+  color: var(--ae-role-color-text-muted);
+}
+
+.ae-sign-in .ae-alert,
+.ae-sign-in .ae-notice {
+  padding: var(--ae-role-space-stack) var(--ae-role-space-field);
+  border-radius: var(--ae-role-radius);
+}
+
+.ae-sign-in .ae-alert {
+  color: var(--ae-role-color-danger);
+  background: var(--ae-role-color-danger-surface);
+}
+
+.ae-sign-in .ae-notice {
+  color: var(--ae-role-color-info);
+  background: var(--ae-role-color-info-surface);
+}
+
+/* An empty region takes no room, and stays where a screen reader can watch it. */
+.ae-sign-in .ae-alert:empty,
+.ae-sign-in .ae-notice:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ae-sign-in .ae-form {
+  display: grid;
+  gap: var(--ae-role-space-field);
+}
+
+.ae-sign-in .ae-field {
+  display: grid;
+  gap: var(--ae-role-space-label);
+}
+
+.ae-sign-in label {
+  font-size: var(--ae-role-font-size-small);
+  font-weight: var(--ae-role-font-weight-strong);
+}
+
+.ae-sign-in input,
+.ae-sign-in button {
+  min-height: var(--ae-role-size-control);
+  margin: 0;
+  padding: var(--ae-role-space-stack) var(--ae-role-space-field);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-control-border);
+  border-radius: var(--ae-role-radius);
+  font: inherit;
+}
+
+.ae-sign-in input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+}
+
+.ae-sign-in .ae-password {
+  display: flex;
+  gap: var(--ae-role-space-label);
+}
+
+.ae-sign-in button {
+  cursor: pointer;
+  font-weight: var(--ae-role-font-weight-strong);
+  transition: background-color var(--ae-role-motion-duration) var(--ae-role-motion-easing);
+}
+
+.ae-sign-in .ae-show {
+  color: var(--ae-role-color-primary);
+  background: var(--ae-role-color-surface);
+}
+
+.ae-sign-in .ae-show:hover {
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-submit {
+  color: var(--ae-role-color-on-primary);
+  background: var(--ae-role-color-primary);
+  border-color: var(--ae-role-color-primary);
+}
+
+.ae-sign-in .ae-submit:hover {
+  background: var(--ae-role-color-primary-hover);
+}
+
+.ae-sign-in .ae-submit:disabled,
+.ae-sign-in .ae-submit[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.ae-sign-in :focus-visible {
+  outline: var(--ae-role-focus-width) solid var(--ae-role-color-focus);
+  outline-offset: var(--ae-role-focus-offset);
+}

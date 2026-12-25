@@ -1,6 +1,3 @@
-// The packages have no component yet; these imports prove that the application can resolve them.
-import '@katipwork/auth-engine-core';
-import '@katipwork/auth-engine-nextjs';
 import { rootClass, themeAttribute } from '@katipwork/auth-engine-tokens';
 
 function Sample({ title, theme }: { title: string; theme?: 'system' }) {
@@ -22,6 +19,9 @@ export default function Home() {
     <main id="top">
       <h1>auth-engine-ui example</h1>
       <p>Nothing here is ready for use.</p>
+      <p>
+        <a href="/login">Sign in</a>
+      </p>
       <Sample title="Default look" />
       <Sample title="Follows the system" theme="system" />
       <div className="brand">

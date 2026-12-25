@@ -9,11 +9,17 @@
     "directory": "packages/nextjs"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     },
     "./package.json": "./package.json"
   },
@@ -24,7 +30,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css dist/",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run"
@@ -36,11 +42,20 @@
   },
   "dependencies": {
     "@katipwork/auth-engine-core": "workspace:*",
-    "@katipwork/auth-engine-tokens": "workspace:*"
+    "@katipwork/auth-engine-tokens": "workspace:*",
+    "server-only": "^0.0.1"
   },
   "peerDependencies": {
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

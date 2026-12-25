@@ -1,0 +1,425 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createAuthEngine, type AuthEngineOptions } from './server.js';
+
+const jar = vi.hoisted(() => ({ value: undefined as string | undefined, set: vi.fn() }));
+vi.mock('next/headers.js', () => ({
+  cookies: async () => ({
+    get: () => (jar.value === undefined ? undefined : { value: jar.value }),
+    set: jar.set,
+  }),
+}));
+
+const cookie = '__Host-auth_engine_session';
+const options: AuthEngineOptions = {
+  url: 'http://auth.internal:8080',
+  publishableKey: 'pk_test',
+  afterSignIn: '/account',
+};
+
+interface Call {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: string | undefined;
+}
+let calls: Call[];
+let answers: (() => Response)[];
+const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
+  answers.push(() => Response.json(body, { status, headers }));
+};
+const empty = (status: number) => {
+  answers.push(() => new Response(null, { status }));
+};
+const logged = () => vi.mocked(console.error).mock.calls.join('\n');
+
+beforeEach(() => {
+  calls = [];
+  answers = [];
+  jar.value = undefined;
+  jar.set.mockReset();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    calls.push({
+      url,
+      method: init.method!,
+      headers: init.headers as Record<string, string>,
+      body: init.body as string | undefined,
+    });
+    const answer = answers.shift();
+    if (!answer) throw new TypeError('fetch failed');
+    return answer();
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('configuration', () => {
+  test('a Secret Key is refused, and is not repeated', () => {
+    const create = () => createAuthEngine({ ...options, publishableKey: 'sk_very_secret' });
+
+    expect(create).toThrow(/Secret Key.*Publishable Key/);
+    expect(create).not.toThrow(/very_secret/);
+  });
+
+  test.each(['https://evil.test', '//evil.test', '/\\evil.test', '/\t/evil.test', 'account', ''])(
+    'afterSignIn %j is not a path of the application',
+    (afterSignIn) => {
+      expect(() => createAuthEngine({ ...options, afterSignIn })).toThrow(/afterSignIn/);
+    },
+  );
+
+  test('missing values are not an error until they are needed, so that a build passes', async () => {
+    const auth = createAuthEngine({ ...options, url: undefined, publishableKey: undefined });
+    jar.value = 'st_1';
+
+    await expect(auth.getSession()).rejects.toThrow(/`url`/);
+  });
+
+  test.each(['auth.internal', 'ftp://auth.internal', 'http://user:pass@auth.internal'])(
+    'the url %s is refused',
+    async (url) => {
+      jar.value = 'st_1';
+      await expect(createAuthEngine({ ...options, url }).getSession()).rejects.toThrow(/`url`/);
+    },
+  );
+});
+
+const post = (
+  headers: Record<string, string> = {},
+  body = '{"email":"ada@example.com","password":"p"}',
+) =>
+  new Request('http://app.test/auth-engine/v1/sessions', {
+    method: 'POST',
+    headers: {
+      origin: 'http://app.test',
+      host: 'app.test',
+      'content-type': 'application/json',
+      ...headers,
+    },
+    body,
+  });
+
+const send = (
+  request: Request,
+  path = ['v1', 'sessions'],
+  extra: Partial<AuthEngineOptions> = {},
+) => {
+  const { handlers } = createAuthEngine({ ...options, ...extra });
+  const handler = handlers[request.method as keyof typeof handlers];
+  return handler(request, { params: Promise.resolve({ path }) });
+};
+
+const session = `${cookie}=st_new; Max-Age=60; Path=/; Secure; HttpOnly; SameSite=Lax`;
+
+describe('the route', () => {
+  test('forwards a sign-in with its own key, and the Session cookie comes back', async () => {
+    json(201, { user_id: 'usr_1' }, [
+      ['set-cookie', session],
+      ['set-cookie', 'other=1'],
+      ['access-control-allow-origin', 'http://app.test'],
+      ['x-request-id', 'abc'],
+    ]);
+
+    const response = await send(
+      post({
+        cookie: `theirs=1; ${cookie}=st_old; another=2`,
+        authorization: 'Bearer stolen',
+        'x-auth-engine-key': 'sk_from_the_page',
+        'user-agent': 'A browser',
+      }),
+    );
+
+    expect(calls).toEqual([
+      {
+        url: 'http://auth.internal:8080/v1/sessions',
+        method: 'POST',
+        headers: {
+          'X-Auth-Engine-Key': 'pk_test',
+          'Content-Type': 'application/json',
+          Origin: 'http://app.test',
+          'X-Forwarded-Host': 'app.test',
+          'User-Agent': 'A browser',
+          Cookie: `${cookie}=st_old`,
+        },
+        body: '{"email":"ada@example.com","password":"p"}',
+      },
+    ]);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ user_id: 'usr_1' });
+    expect(response.headers.getSetCookie()).toEqual([session]);
+    expect([...response.headers.keys()].sort()).toEqual([
+      'cache-control',
+      'content-type',
+      'set-cookie',
+    ]);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test('keeps the path of the url of auth-engine', async () => {
+    json(401, { error: { code: 'invalid_credentials' } });
+
+    await send(post(), undefined, { url: 'https://host.test/auth/' });
+
+    expect(calls[0]!.url).toBe('https://host.test/auth/v1/sessions');
+  });
+
+  test('passes on a Pending Sign-in', async () => {
+    const pending = {
+      pending_sign_in_token: 'psi_1',
+      expires_at: 'later',
+      requires: 'second_factor',
+    };
+    json(200, pending);
+
+    const response = await send(post());
+
+    expect([response.status, await response.json()]).toEqual([200, pending]);
+  });
+
+  test('passes on a refusal with its code and Retry-After only', async () => {
+    json(429, { error: { code: 'rate_limited', message: 'Wait.' } }, { 'retry-after': '30' });
+
+    const response = await send(post());
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('30');
+    expect(await response.json()).toEqual({ error: { code: 'rate_limited' } });
+  });
+
+  test.each([
+    ['POST', ['v1', 'admin', 'users']],
+    ['POST', ['v1', 'management', 'tenants']],
+    ['POST', ['v1', 'users']],
+    ['POST', ['v1', 'sessions', 'ses_1']],
+    ['POST', ['v1']],
+    ['POST', []],
+    ['POST', ['v1%2Fsessions']],
+    ['POST', ['v1', '..', 'sessions']],
+    ['POST', ['v1', '%2e%2e', 'sessions']],
+    ['POST', ['v1', 'admin%2F..%2Fsessions']],
+    ['POST', ['v1', 'sessions%252F']],
+    ['POST', ['v1', 'sessions%00']],
+    ['POST', ['v1', 'sessions%']],
+    ['POST', ['v1', 'SESSIONS']],
+    ['POST', ['v1', 'sessions', '']],
+    ['POST', ['http:', '', 'evil.test', 'v1', 'sessions']],
+    ['POST', ['%2F%2Fevil.test', 'v1', 'sessions']],
+    ['GET', ['v1', 'sessions']],
+    ['GET', ['v1', 'session']],
+    ['DELETE', ['v1', 'session']],
+    ['PATCH', ['v1', 'sessions']],
+  ])('refuses %s %j without asking auth-engine', async (method, path) => {
+    const request = new Request('http://app.test/auth-engine/x', {
+      method,
+      headers: { origin: 'http://app.test', host: 'app.test' },
+    });
+
+    const response = await send(request, path);
+
+    expect(response.status).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    ['no Origin', { origin: '' }],
+    ['the Origin of another host', { origin: 'http://evil.test' }],
+    ['an Origin that is none', { origin: 'null' }],
+  ])('refuses a request with %s', async (_, headers) => {
+    const response = await send(post(headers as Record<string, string>));
+
+    expect(response.status).toBe(403);
+    expect(calls).toEqual([]);
+  });
+
+  test('takes the host that the proxy in front names last', async () => {
+    json(401, { error: { code: 'invalid_credentials' } });
+
+    await send(
+      post({
+        host: 'internal:3000',
+        'x-forwarded-host': 'forged.test, app.test',
+        origin: 'https://app.test',
+      }),
+    );
+
+    expect(calls[0]!.headers['X-Forwarded-Host']).toBe('app.test');
+  });
+
+  test('passes no address on unless told that a proxy writes it', async () => {
+    json(401, { error: { code: 'invalid_credentials' } });
+
+    await send(post({ 'x-forwarded-for': '203.0.113.9' }));
+
+    expect(calls[0]!.headers).not.toHaveProperty('X-Forwarded-For');
+  });
+
+  test('passes X-Forwarded-For on as it is behind a proxy', async () => {
+    json(401, { error: { code: 'invalid_credentials' } });
+
+    await send(post({ 'x-forwarded-for': 'forged, 203.0.113.9' }), undefined, {
+      trustForwardedFor: true,
+    });
+
+    expect(calls[0]!.headers['X-Forwarded-For']).toBe('forged, 203.0.113.9');
+  });
+
+  test('a token in the body never reaches the page, and its Session is ended', async () => {
+    json(201, { user_id: 'usr_1', session_token: 'st_leak' }, { 'set-cookie': session });
+    empty(204);
+
+    const response = await send(post());
+
+    const text = await response.text();
+    expect(response.status).toBe(502);
+    expect(JSON.parse(text)).toEqual({ error: { code: 'sign_in_unavailable' } });
+    expect(text + JSON.stringify([...response.headers])).not.toContain('st_');
+    expect(calls[1]).toMatchObject({
+      url: 'http://auth.internal:8080/v1/session',
+      method: 'DELETE',
+      headers: { 'X-Auth-Engine-Key': 'pk_test', Authorization: 'Bearer st_leak' },
+    });
+    expect(logged()).toMatch(/session_cookie.*AUTH_ENGINE_TRUSTED_PROXIES/s);
+    expect(logged()).not.toContain('st_leak');
+  });
+
+  test('says so when the Session could not be ended either', async () => {
+    json(201, { user_id: 'usr_1', session_token: 'st_leak' });
+
+    const response = await send(post());
+
+    expect(response.status).toBe(502);
+    expect(logged()).toMatch(/could not be ended/);
+    expect(logged()).not.toContain('st_leak');
+  });
+
+  test.each([
+    ['a Session with no cookie', () => json(201, { user_id: 'usr_1' })],
+    ['a redirect', () => empty(302)],
+    ['a page instead of JSON', () => answers.push(() => new Response('<html>', { status: 200 }))],
+  ])('%s is not passed on', async (_, answer) => {
+    answer();
+
+    const response = await send(post());
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: { code: 'sign_in_unavailable' } });
+  });
+
+  test('an auth-engine that does not answer is unreachable', async () => {
+    const response = await send(post());
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: { code: 'unreachable' } });
+    expect(logged()).toMatch(/could not be reached/);
+  });
+
+  test('a refusal that is a matter of setup is told to the developer', async () => {
+    json(403, { error: { code: 'origin_not_allowed' } });
+
+    await send(post());
+
+    expect(logged()).toMatch(/origin_not_allowed.*Allowed URLs/s);
+  });
+
+  test('a body that is too large is not forwarded', async () => {
+    const response = await send(post({}, 'x'.repeat(70_000)));
+
+    expect(response.status).toBe(413);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('getSession', () => {
+  const details = {
+    user_id: 'usr_1',
+    authenticated_at: '2026-01-01T00:00:00Z',
+    methods: ['password'],
+  };
+  const auth = createAuthEngine(options);
+
+  test('asks with the token in Authorization', async () => {
+    jar.value = 'st_1';
+    json(200, details);
+
+    expect(await auth.getSession()).toEqual(details);
+    expect(calls[0]).toMatchObject({
+      url: 'http://auth.internal:8080/v1/session',
+      method: 'GET',
+      headers: { 'X-Auth-Engine-Key': 'pk_test', Authorization: 'Bearer st_1' },
+    });
+  });
+
+  test.each([undefined, '', 'not a token', 'a\r\nb'])(
+    'with the cookie %j nobody is signed in, and nothing is asked',
+    async (value) => {
+      jar.value = value;
+
+      expect(await auth.getSession()).toBeNull();
+      expect(calls).toEqual([]);
+    },
+  );
+
+  test('a Session that ended is null', async () => {
+    jar.value = 'st_1';
+    json(401, { error: { code: 'invalid_session' } });
+
+    expect(await auth.getSession()).toBeNull();
+  });
+
+  test.each([
+    ['unreachable', () => {}],
+    ['unauthenticated', () => json(401, { error: { code: 'unauthenticated' } })],
+    ['unavailable', () => json(503, { error: { code: 'unavailable' } })],
+  ])('%s is an error and not "signed out"', async (code, answer) => {
+    jar.value = 'st_1';
+    answer();
+
+    await expect(auth.getSession()).rejects.toMatchObject({ code });
+  });
+});
+
+describe('signOut', () => {
+  const auth = createAuthEngine(options);
+  const removed = [
+    cookie,
+    '',
+    { maxAge: 0, path: '/', secure: true, httpOnly: true, sameSite: 'lax' },
+  ];
+
+  test('ends the Session and removes the cookie', async () => {
+    jar.value = 'st_1';
+    empty(204);
+
+    await auth.signOut();
+
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer st_1' },
+    });
+    expect(jar.set.mock.calls).toEqual([removed]);
+  });
+
+  test('removes the cookie of a Session that had ended', async () => {
+    jar.value = 'st_1';
+    json(401, { error: { code: 'invalid_session' } });
+
+    await auth.signOut();
+
+    expect(jar.set.mock.calls).toEqual([removed]);
+  });
+
+  test('keeps the cookie when the Session could not be ended', async () => {
+    jar.value = 'st_1';
+
+    await expect(auth.signOut()).rejects.toMatchObject({ code: 'unreachable' });
+    expect(jar.set).not.toHaveBeenCalled();
+  });
+
+  test('does nothing for somebody who is not signed in', async () => {
+    await auth.signOut();
+
+    expect(calls).toEqual([]);
+  });
+});
