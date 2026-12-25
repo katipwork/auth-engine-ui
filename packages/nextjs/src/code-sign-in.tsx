@@ -268,6 +268,12 @@ export function useCodeSignIn({
               }}
             >
               {submitButton(words.signIn)}
+              {/* Whatever kept the link from working, there is another way from here. */}
+              {error
+                ? links(
+                    ways.emailCode ? way('email', words.askAgain) : way(home, words.backToSignIn),
+                  )
+                : null}
             </form>
           ),
         };

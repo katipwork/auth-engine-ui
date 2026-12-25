@@ -80,7 +80,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: pnpm e2e
+      - run: pnpm e2e --output-style=static
 
   e2e-on-a-fork:
     name: Browser tests are skipped for a fork

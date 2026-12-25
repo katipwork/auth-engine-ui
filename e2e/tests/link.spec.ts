@@ -120,6 +120,52 @@ test('the keyboard alone follows a link', async ({ page }) => {
   await expect(page).toHaveURL(`${origin()}/account`);
 });
 
+test('a link that could not be tried keeps its button, and offers a new code', async ({ page }) => {
+  // Answered here, so that nothing is counted against anybody.
+  await page.route('**/auth-engine/v1/sessions', (route) =>
+    route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': '30' },
+      json: { error: { code: 'rate_limited' } },
+    }),
+  );
+  await page.goto(`${origin()}/login?challenge_id=chl_x&code=123456`);
+  await expect(page.locator('.ae-link')).toHaveCount(0);
+  await go(page).click();
+
+  await expect(alert(page)).toHaveText('Too many tries. You can try again in 30 seconds');
+  await expect(go(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Ask for a new code' }).click();
+  await expect(heading(page, 'Get a code by email')).toBeFocused();
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`the screens of a link pass the accessibility check in ${theme}, and fit in 320px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 640 });
+    const check = async () => {
+      await page.locator('html').evaluate((html, value) => {
+        html.setAttribute('data-ae-theme', value);
+      }, theme);
+      const { violations } = await new AxeBuilder({ page }).include('.ae-root').analyze();
+      expect(violations).toEqual([]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    };
+    await page.goto(`${origin()}/login?challenge_id=chl_x&code=123456`);
+    await expect(go(page)).toBeEnabled();
+    await check();
+
+    await go(page).click();
+    await expect(page.getByRole('button', { name: 'Ask for a new code' })).toBeVisible();
+    await check();
+  });
+}
+
 for (const search of [
   'code=123456',
   'challenge_id=chl_1',

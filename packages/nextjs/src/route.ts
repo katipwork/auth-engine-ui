@@ -108,7 +108,8 @@ const hints: Record<string, string> = {
   tenant_disabled: 'The Tenant is disabled.',
   not_found: 'Is `url` the address of auth-engine, without /v1?',
   smtp_sender_not_configured: 'Email goes through SMTP, and the Tenant has no SMTP Sender.',
-  http_sender_not_configured: 'The Tenant has no HTTP Sender, which sends SMS.',
+  http_sender_not_configured:
+    'The Tenant has no HTTP Sender, which sends SMS, and email where `email_sender` is "http".',
   captcha_required: 'The Tenant asks for Turnstile here, which this library does not show yet.',
 };
 
