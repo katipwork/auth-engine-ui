@@ -253,7 +253,10 @@ test('another code is asked for with the challenge of the registration', async (
     'email-verification-codes',
     'email-verifications',
   ]);
-  expect(sent[1]!.body).toEqual({ challenge_id: sent[2]!.body['challenge_id'] });
+  expect(sent[1]!.body).toEqual({
+    challenge_id: sent[2]!.body['challenge_id'],
+    language: 'en',
+  });
 });
 
 test('"Use another email" goes back, without the password', async ({ page }) => {

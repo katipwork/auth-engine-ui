@@ -168,25 +168,28 @@ describe('the code', () => {
   test.each([
     [email, '/v1/email-verification-codes'],
     [phone, '/v1/phone-verification-codes'],
-  ])('is asked for again with the same challenge (%o)', async (to, url) => {
-    const { flow, calls, answer, later } = await toCode(to);
-    later(60_000);
-    answer(202);
-    answer(200, { user_id: 'usr_1' });
+  ])(
+    'is asked for again with the same challenge, in the language of the page (%o)',
+    async (to, url) => {
+      const { flow, calls, answer, later } = await toCode(to);
+      later(60_000);
+      answer(202);
+      answer(200, { user_id: 'usr_1' });
 
-    await flow.requestNewCode();
-    expect(flow.getState()).toEqual({ status: 'ready', sent: { to, again: 121_000 } });
-    await flow.submitCode('123456');
+      await flow.requestNewCode('th');
+      expect(flow.getState()).toEqual({ status: 'ready', sent: { to, again: 121_000 } });
+      await flow.submitCode('123456');
 
-    expect(calls[1]).toEqual({ url, body: { challenge_id: 'chl_1' } });
-    expect(calls[2]!.body['challenge_id']).toBe('chl_1');
-  });
+      expect(calls[1]).toEqual({ url, body: { challenge_id: 'chl_1', language: 'th' } });
+      expect(calls[2]!.body['challenge_id']).toBe('chl_1');
+    },
+  );
 
   test('asked for too often, waits as long as auth-engine says', async () => {
     const { flow, refuse } = await toCode();
     refuse(429, 'rate_limited', 900);
 
-    await flow.requestNewCode();
+    await flow.requestNewCode('en');
 
     expect(flow.getState()).toMatchObject({
       error: { kind: 'wait', seconds: 900 },
@@ -211,7 +214,7 @@ describe('the code', () => {
 
     flow.reset();
     await flow.submitCode('123456');
-    await flow.requestNewCode();
+    await flow.requestNewCode('en');
 
     expect(flow.getState()).toEqual({ status: 'ready' });
     expect(calls).toHaveLength(1);

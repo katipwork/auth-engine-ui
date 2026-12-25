@@ -197,8 +197,12 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
       return resultOf(await request('POST', `/${kind}-verifications`, { body }));
     },
     /** Accepted whether or not anything was sent. */
-    async requestVerificationCode(kind: IdentifierKind, challengeId: string): Promise<void> {
-      const body = { challenge_id: challengeId };
+    async requestVerificationCode(
+      kind: IdentifierKind,
+      challengeId: string,
+      language: Language,
+    ): Promise<void> {
+      const body = { challenge_id: challengeId, language };
       await request('POST', `/${kind}-verification-codes`, { body, empty: 202 });
     },
     /** Accepted whether or not an account exists, unless the Tenant turned that protection off. */

@@ -143,12 +143,13 @@ export function createSignUpFlow(
         return { status: 'ready', sent: { to, again: after(secondsBetweenCodes) } };
       });
     },
-    async requestNewCode() {
+    /** The language is that of the message, which is the page's as for the first one. */
+    async requestNewCode(language: Language) {
       if (state.status !== 'ready' || !state.sent) return;
       await attempt(
         async (sent) => {
           const { to } = sent!;
-          await client.requestVerificationCode(kindOf(to), challengeId);
+          await client.requestVerificationCode(kindOf(to), challengeId, language);
           return { status: 'ready', sent: { to, again: after(secondsBetweenCodes) } };
         },
         signUpError,

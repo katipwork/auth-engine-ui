@@ -308,7 +308,7 @@ export function SignUpForm({
             busy={busy}
             refused={error?.kind === 'wrong_code' ? error : undefined}
             confirm={own.confirmAndGoOn}
-            again={{ at: sent.again, onAgain: () => void flow.requestNewCode() }}
+            again={{ at: sent.again, onAgain: () => void flow.requestNewCode(language) }}
             other={
               <button
                 type="button"
