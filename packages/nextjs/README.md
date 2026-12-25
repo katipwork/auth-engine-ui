@@ -148,27 +148,11 @@ The Tenant needs:
 - **`invitation_link_url`**: the address of the page with `<AcceptInvitation />`. Without it, an
   invitation opens the page of a reset, with its words.
 
-**Keep the token of the link to yourself.** The link carries it in the query. The page takes it
-out of the address as soon as its script runs, and asks the browser to send no referrer. The
-requests for that script and for the styles go out before that, so send the header with both
-pages too:
-
-```ts
-// next.config.ts
-const nextConfig: NextConfig = {
-  headers: () =>
-    Promise.resolve(
-      ['/reset-password', '/welcome'].map((source) => ({
-        source,
-        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
-      })),
-    ),
-};
-```
-
-Your server is asked for the address with the token in it, so keep its access logs, and those of
-the proxy, from writing down the query. A page that is loaded again no longer has the token: the
-person opens the link from the email once more.
+**The token of the link.** The link carries it in the query. The page takes it out of the address
+as soon as its script runs and asks for no referrer, so do not set a policy such as `unsafe-url`
+for the whole application on these pages. Your server is asked for the address with the token in
+it: keep its access logs, and those of the proxy, from writing down the query. A page that is
+loaded again no longer has the token, and the person opens the link from the email once more.
 
 - **What is said.** auth-engine answers the same whether or not an account exists, unless the
   Tenant set `enumeration_protection` to `disabled`, and so does the page. A link is sent for an

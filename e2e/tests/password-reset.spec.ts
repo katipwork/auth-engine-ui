@@ -1,7 +1,7 @@
 // A forgotten password and an invitation, against a released auth-engine.
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { sessionsOf } from '../stack/tenants.js';
 import { alert, env, message, password, signIn, targetSize } from './support.js';
 
@@ -95,11 +95,6 @@ test('a forgotten password is replaced, and every Session of the person ends', a
 
   const logged: string[] = [];
   page.on('console', (entry) => logged.push(entry.text()));
-  const referrers: Promise<string>[] = [];
-  page.on('request', (request) => {
-    referrers.push(request.allHeaders().then((headers) => headers['referer'] ?? ''));
-  });
-
   await page.goto(`${address.href}&tag=a+b#part`);
   await expect(heading(page, 'Set a new password')).toBeVisible();
   await expect(button(page, 'Save password')).toBeEnabled();
@@ -114,7 +109,6 @@ test('a forgotten password is replaced, and every Session of the person ends', a
   await expect(page).toHaveURL(`${origin()}/login`);
   await expect(notice(page)).toHaveText(resetDone);
   expect(await readable(page)).not.toContain(token);
-  expect((await Promise.all(referrers)).join('\n')).not.toContain(token);
   expect(logged.join('\n')).not.toContain(token);
   expect(await sessions(person.id)).toBe(0);
   await elsewhere.goto(`${origin()}/account`);
@@ -129,6 +123,53 @@ test('a forgotten password is replaced, and every Session of the person ends', a
   await expect(alert(page)).toHaveText('The email or password is not right');
   await signIn(page, person.email, chosen, origin());
   await expect(page).toHaveURL(`${origin()}/account`);
+});
+
+test('the token goes to no other host, and once the script has run only to be spent', async ({
+  page,
+}) => {
+  const at = env('E2E_RESET_LOGO_URL');
+  const person = await user();
+  await ask(page, person.email);
+  const { search, searchParams } = await linkTo(person.email);
+  const token = searchParams.get('token')!;
+
+  // The request for the logo is the browser's own; only its answer is made up here.
+  await page.route('http://logo.example.test/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>',
+    }),
+  );
+  const requests: Request[] = [];
+  page.on('request', (request) => requests.push(request));
+  await page.goto(`${at}/reset-password${search}`);
+  await expect(button(page, 'Save password')).toBeEnabled();
+  await expect(page).not.toHaveURL(/token/);
+  await page.waitForLoadState('networkidle');
+  const settled = requests.length;
+  await save(page, chosen);
+  await expect(notice(page)).toHaveText(resetDone);
+
+  const seen = await Promise.all(
+    requests.map(async (request, index) => ({
+      url: request.url(),
+      elsewhere: new URL(request.url()).host !== new URL(at).host,
+      // Made by a script, or after the page had done all that it does on arriving.
+      later: ['fetch', 'xhr'].includes(request.resourceType()) || index >= settled,
+      inAddress: request.url().includes(token),
+      inHeaders: JSON.stringify(await request.allHeaders()).includes(token),
+      inBody: (request.postData() ?? '').includes(token),
+    })),
+  );
+  const elsewhere = seen.filter((request) => request.elsewhere);
+  expect(elsewhere.map(({ url }) => url)).toContain('http://logo.example.test/logo.svg');
+  expect(elsewhere.filter((r) => r.inAddress || r.inHeaders || r.inBody)).toEqual([]);
+  const later = seen.filter((request) => request.later);
+  expect(later.filter((r) => r.inAddress || r.inHeaders)).toEqual([]);
+  expect(later.filter((r) => r.inBody).map(({ url }) => url)).toEqual([
+    `${at}/auth-engine/v1/password-resets`,
+  ]);
 });
 
 test('the entry of the history with the token is replaced', async ({ page }) => {

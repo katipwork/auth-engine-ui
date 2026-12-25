@@ -256,6 +256,10 @@ export default async function setup() {
       E2E_RESET_BARE_URL: await app(engine.url, reset.publishableKey, {
         env: { EXAMPLE_NO_PAGES: 'true' },
       }),
+      // With a logo on another host, which is told nothing of the token.
+      E2E_RESET_LOGO_URL: await app(engine.url, reset.publishableKey, {
+        env: { EXAMPLE_LOGO: 'http://logo.example.test/logo.svg' },
+      }),
       E2E_RESET_OPEN_URL: await app(engine.url, open.publishableKey),
       E2E_UNREACHABLE_URL: await app(
         `http://127.0.0.1:${await freePort()}`,
