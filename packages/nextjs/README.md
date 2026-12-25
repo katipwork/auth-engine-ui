@@ -3,10 +3,9 @@
 **Not ready for use.** This package is not published, and every name below may still change.
 
 auth-engine sign-in pages for the Next.js App Router. So far a person can sign in with an email
-address and a password, with a code sent by email or SMS, or with the link in the email; a server
-component knows who they are, and they can be signed out. An
-account that needs a further step, such as a Second Factor, is told that the step is not
-supported yet.
+address and a password, with a code sent by email or SMS, or with the link in the email; a
+server component knows who they are, and they can be signed out. An account that needs a further
+step, such as a Second Factor, is told that the step is not supported yet.
 
 It needs **auth-engine 0.4.0 or newer**, Next.js 16 and React 19.2 or newer.
 
@@ -69,8 +68,10 @@ A Tenant whose `identifier_kinds` is `["phone"]` shows the phone screen at once.
   from this page.
 
 A phone number can be typed with `+` and the country code. With `defaultCountry: 'TH'` it can
-also be typed as it is written there, such as `081 234 5678`; the numbering rules (about 45 kB
-compressed) are then fetched when the phone screen is opened, and never otherwise.
+also be typed as it is written there, such as `081 234 5678`, and a `0` left after the country
+code, as in `+66 081 234 5678`, is dropped where the rules of that country say so. The numbering
+rules (about 45 kB compressed) are then fetched when the phone screen is opened, and never
+otherwise.
 
 ## Put a proxy in front of your application
 
@@ -208,8 +209,8 @@ keeps the cookie, so that nobody is told they are signed out while the Session s
 ## The route
 
 It forwards two requests, `POST /v1/sessions` and `POST /v1/sign-in-codes`, and nothing else:
-never the Admin API or the Management API. Of the cookies of your application it passes on the Session's only. It refuses a
-request whose `Origin` is not of the host that was addressed.
+never the Admin API or the Management API. Of the cookies of your application it passes on the
+Session's only. It refuses a request whose `Origin` is not of the host that was addressed.
 
 ## The look
 

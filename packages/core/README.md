@@ -18,8 +18,8 @@ to sign a person in. It depends on no framework and not on the DOM.
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
 
 It has one dependency, [`libphonenumber-js`](https://www.npmjs.com/package/libphonenumber-js),
-for a phone number typed without `+`. `toPhoneNumber` imports it only when a country is given and
-the number needs it, so a bundler puts it in a script of its own.
+for the numbering rules of phone numbers. `toPhoneNumber` imports it only when a country is given,
+so a bundler puts it in a script of its own.
 
 ## The part of the API it uses
 
