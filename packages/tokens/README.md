@@ -26,9 +26,13 @@ the library is needed.
 ```css
 :root {
   --ae-color-primary: #2b3a8f;
+  --ae-color-primary-dark: #aebcff;
   --ae-radius: 2px;
 }
 ```
+
+`--ae-color-primary` alone is enough for the button: its fill, its label and its hover colour. Links
+and the focus outline need `--ae-color-primary-dark` too, as explained below.
 
 **Colours.** `--ae-color-…` holds in light and in dark. `--ae-color-…-dark` replaces it in the
 dark. That goes for every colour: a colour set without `-dark` is used in the dark as well, so
@@ -39,14 +43,7 @@ its label turns black or white, whichever reads better (at least 4.5:1), and so 
 colour. Use an opaque colour.
 
 The primary colour is also the colour of links and of the focus outline, on the surface. One
-colour rarely reads well on both a white and a dark surface, so also give the dark one:
-
-```css
-:root {
-  --ae-color-primary: #2b3a8f;
-  --ae-color-primary-dark: #aebcff;
-}
-```
+colour rarely reads well on both a white and a dark surface, so give both, as in the example above.
 
 The library does not check the contrast of colours that you set, apart from the label on the
 primary colour as described above. If you set `--ae-color-on-primary`, set
