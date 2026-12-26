@@ -121,7 +121,14 @@ test('an auth-engine that cannot be reached is not "signed out"', async ({ reque
     maxRedirects: 0,
   });
 
-  expect(response.status()).toBe(500);
+  // The page streams what it reads in a `<Suspense>`, so that the status has gone by then. It is
+  // an error all the same, and neither who is signed in nor a way to sign in again.
+  expect(response.status()).toBe(200);
+  const answer = await response.text();
+  // What React writes for a part of a page that failed.
+  expect(answer).toContain('$RX("B:0"');
+  expect(answer).not.toContain('Signed in as');
+  expect(answer).not.toContain('url=/login');
 });
 
 test('the form posts to the action of the flow', async ({ page }, info) => {

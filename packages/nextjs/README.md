@@ -170,7 +170,9 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 ```tsx
 // app/account/page.tsx: a page that needs somebody signed in
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { auth } from '@/auth';
+import './account.css';
 
 async function signOut() {
   'use server';
@@ -178,28 +180,45 @@ async function signOut() {
   redirect('/login');
 }
 
-export default async function Page() {
+async function Account() {
   const session = await auth.getSession(); // null when nobody is signed in
   if (!session) redirect('/login');
 
   return (
-    <form action={signOut}>
+    <main className="account">
       <p>Signed in as {session.user_id}</p>
-      <button type="submit">Sign out</button>
-    </form>
+      <form action={signOut}>
+        <button type="submit">Sign out</button>
+      </form>
+    </main>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense>
+      <Account />
+    </Suspense>
   );
 }
 ```
 
-The pages and auth-engine's `/v1/` have to be on one origin. In development a rewrite of Next.js
-does that. Change the `next.config.ts` that you have:
+A new application has Cache Components on, and Next.js then asks for that `<Suspense>` around
+whatever a page of your own reads at each request. What it streams is hidden until a script shows
+it, so for visitors without JavaScript the page needs this line:
 
-1. **Take out `cacheComponents` and `partialPrefetching`**, which a new application has. The pages
-   of this library do not work with Cache Components: `next build` fails, and with
-   `export const instant = false` in the pages it builds, but a browser without JavaScript is then
-   not sent on to sign in.
-2. **Add the rewrite**: the two lines of `authEngine` above the configuration, and `rewrites` inside
-   it. Keep everything else that is there.
+<!-- prettier-ignore -->
+```css
+/* app/account/account.css */
+@media (scripting: none) { @layer base { [hidden][id^='S:']:has(.account) { display: block !important; } } }
+```
+
+With Cache Components off you may leave out the `<Suspense>` and the line: the page then answers
+with a redirect or an error status of its own. The pages of this library need neither, on or off.
+
+The pages and auth-engine's `/v1/` have to be on one origin. In development a rewrite of Next.js
+does that. Add the rewrite to the `next.config.ts` that you have: the two lines of `authEngine`
+above the configuration, and `rewrites` inside it. Keep everything else that is there.
 
 ```ts
 // next.config.ts
@@ -231,6 +250,27 @@ Open <http://localhost:3000/login> and sign in as `ada@example.com` with
 `correct horse battery staple`. You end on `/account`.
 
 When you are done: `docker rm -f -v auth-engine auth-engine-db && docker network rm auth-engine`.
+
+## Cache Components
+
+There is nothing to do, whether your application has `cacheComponents` on, as a new one does, or
+off. With it off, a page is sent whole, and where there is no flow yet the first answer is a
+redirect. With it on, each component holds its own `<Suspense>`: what is around it is prerendered,
+an empty page colour stands in its place (nothing, with `layout="card"`), and the page follows in
+the same answer. Then:
+
+- **Without JavaScript**, the stylesheet of the library shows what only a script would have moved
+  into place. It stays where Next.js sent it, after everything else in `<body>`: with
+  `layout="card"`, the card is below your footer, not where you put it.
+- Every answer is `200`, and a browser is sent on to auth-engine by the page rather than by the
+  status: without JavaScript, after a second.
+- A nonce-based Content Security Policy
+  [does not work](https://nextjs.org/docs/app/guides/content-security-policy) with Cache
+  Components. That is so for all of Next.js.
+
+To show the streamed page without a script, the stylesheet names the elements that React streams
+into (`id="S:0"`), in the `base` cascade layer. Import your global stylesheet in the root layout,
+as `create-next-app` does, so that the order of your layers is set before this one.
 
 ## The other pages
 
@@ -692,7 +732,6 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 - Account settings: Sessions, changing a password, adding a Second Factor later, linking a provider.
 - The device page of auth-engine's OAuth2 provider.
 - The Pages Router, Next.js 15 and older, and a `basePath` in the Next.js configuration.
-- Cache Components (`cacheComponents` in the Next.js configuration).
 - Sign in on another host than auth-engine's `/v1/`. An application elsewhere signs people in
   through auth-engine's OAuth2 provider.
 - Give the Session token to a script, or take a Secret Key.
