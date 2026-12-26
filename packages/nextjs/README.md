@@ -146,9 +146,8 @@ ended, after ten minutes or five wrong codes, the person is at the first step, w
 - **The Recovery Codes** are shown until the person ticks the box and goes on, on a reload too.
   "Copy" and "Download" need a script. Without one the codes can be selected and printed.
 - **The Back button.** The pages are answered `no-store`, and a script loads them again should the
-  browser still bring one back as it was. **Without a script** a browser may show the Recovery
-  Codes again to somebody who goes back after going on, from the cache it keeps for that button
-  (Chrome does). No header that a page component can set stops it.
+  browser still bring one back as it was. **Without a script** `no-store` was not enough where this
+  was tried: Chromium showed the Recovery Codes again to somebody who went back after going on.
 - **Without a script** "Send again" is always there, and a code of six digits has to be typed with
   no space in it.
 
