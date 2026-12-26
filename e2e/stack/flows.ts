@@ -43,7 +43,12 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   };
   type Tenant = Awaited<ReturnType<typeof tenant>>;
 
-  const example = async (created: Tenant, url: string, env: Record<string, string> = {}) => {
+  const example = async (
+    created: Tenant,
+    url: string,
+    env: Record<string, string> = {},
+    command?: 'dev',
+  ) => {
     const { E2E_LOG: log, ...rest } = env;
     const server = await startExample(
       {
@@ -53,6 +58,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
         ...rest,
       },
       log && join(logs, log),
+      command,
     );
     onStop(server.stop);
     return server.port;
@@ -78,7 +84,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     return origin;
   };
 
-  /** As in development: the pages and auth-engine on two ports of localhost. */
+  /** With `browserUrl`: the pages and auth-engine on two ports of localhost. */
   const twoPorts = async (created: Tenant, url: string, env: Record<string, string> = {}) => {
     const port = await example(created, url, {
       AUTH_ENGINE_BROWSER_URL: `http://localhost:${enginePort}`,
@@ -87,6 +93,14 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     const proxy = await startProxy(port);
     onStop(proxy.stop);
     return `http://localhost:${proxy.port}`;
+  };
+
+  /** In development: `next dev`, which rewrites `/v1/` to auth-engine, and no proxy. */
+  const devRewrite = async (created: Tenant) => {
+    const env = { AUTH_ENGINE_DEV_PROXY: engine.url };
+    const origin = `http://localhost:${await example(created, engine.url, env, 'dev')}`;
+    await flowsOn(created, origin);
+    return origin;
   };
 
   // With a second way, which is not drawn yet.
@@ -114,6 +128,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     engine,
     tenant,
     oneHost,
+    devRewrite,
     local: { tenant: local, origin: localOrigin },
   });
 

@@ -24,11 +24,20 @@ export async function freePort() {
 }
 
 /** `log` is a file that also gets what the server writes, for a test to read. */
-export async function startExample(environment: Record<string, string>, log?: string) {
+export async function startExample(
+  environment: Record<string, string>,
+  log?: string,
+  command: 'start' | 'dev' = 'start',
+) {
   const port = await freePort();
-  const child = spawn(process.execPath, [next, 'start', '-p', `${port}`, '-H', '127.0.0.1'], {
+  const child = spawn(process.execPath, [next, command, '-p', `${port}`, '-H', '127.0.0.1'], {
     cwd: example,
-    env: { ...process.env, ...environment, NEXT_TELEMETRY_DISABLED: '1' },
+    env: {
+      ...process.env,
+      ...environment,
+      NODE_ENV: command === 'dev' ? 'development' : 'production',
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

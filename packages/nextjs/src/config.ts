@@ -22,7 +22,7 @@ export interface AuthEngineOptions {
   tenantId?: string | undefined;
   /**
    * The origin at which a browser reaches auth-engine, such as `http://localhost:8080`. Only for
-   * where that is not the host of the page, as in development on `localhost`.
+   * where that is not the host of the page, as with two ports of `localhost`.
    */
   browserUrl?: string | undefined;
   /** The path of the application to go to after signing in. */

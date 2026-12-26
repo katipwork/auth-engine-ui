@@ -22,12 +22,12 @@ const notice = (page: Page) => page.locator('.ae-notice');
 const newPassword = (page: Page, label = 'New password') => page.getByLabel(label, { exact: true });
 
 /** A User of a test's own, made as the backend of the Tenant would. */
-async function user(body: object = { password }) {
+async function user(body: object = { password }, secretKey = 'E2E_PASSWORD_FLOWS_SECRET_KEY') {
   const email = `flow-${randomBytes(6).toString('hex')}@example.com`;
   const response = await fetch(`${env('E2E_AUTH_ENGINE_URL')}/v1/admin/users`, {
     method: 'POST',
     headers: {
-      'X-Auth-Engine-Key': env('E2E_PASSWORD_FLOWS_SECRET_KEY'),
+      'X-Auth-Engine-Key': env(secretKey),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ email, ...body }),
@@ -458,4 +458,28 @@ test.describe('with a script', () => {
       await check();
     });
   }
+});
+
+test('in development, the link of a reset opens with a rewrite and no proxy', async ({
+  page,
+}, info) => {
+  // `next dev` compiles a page when it is first asked for.
+  test.slow();
+  const developed = env('E2E_PASSWORD_FLOWS_DEV_URL');
+  const person = await user(undefined, 'E2E_PASSWORD_FLOWS_DEV_SECRET_KEY');
+
+  await page.goto(`${developed}/flows/forgot-password`);
+  await expect(page).toHaveURL(/\/flows\/forgot-password\?flow=flw_/);
+  await page.getByLabel('Email').fill(person.email);
+  await button(page, 'Send link').click();
+  await expect(heading(page, 'Check your email')).toBeVisible();
+
+  const emailed = await linkTo(person.email);
+  expect(new URL(emailed).origin).toBe(developed);
+  await open(page, info, emailed);
+  await save(page, chosen);
+  await signedInPage(page);
+  await expect(notice(page)).toHaveText(resetDone);
+  await submit(page, person.email, chosen);
+  await expect(page).toHaveURL(`${developed}/flows/account`);
 });

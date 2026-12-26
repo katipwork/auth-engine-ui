@@ -11,11 +11,13 @@ export async function setupPasswordFlows({
   engine,
   tenant,
   oneHost,
+  devRewrite,
   local,
 }: {
   engine: Engine;
   tenant: (configuration: Partial<Parameters<typeof createTenant>[2]>) => Promise<Tenant>;
   oneHost: (created: Tenant, log: string) => Promise<string>;
+  devRewrite: (created: Tenant) => Promise<string>;
   /** A Tenant that has no Sender, and its application on two ports of localhost. */
   local: { tenant: Tenant; origin: string };
 }) {
@@ -52,11 +54,20 @@ export async function setupPasswordFlows({
 
   await local.tenant.configure(pages(local.origin));
 
+  const developed = await tenant(sender);
+  const developedOrigin = await devRewrite(developed);
+  await developed.configure(pages(developedOrigin));
+  await developed.limit({
+    rate_limits: { reset_request_by_client_address: 1000, reset_token_by_client_address: 1000 },
+  });
+
   Object.assign(process.env, {
     E2E_PASSWORD_FLOWS_URL: origin,
     E2E_PASSWORD_FLOWS_TENANT: main.id,
     E2E_PASSWORD_FLOWS_SECRET_KEY: main.secretKey,
     E2E_PASSWORD_FLOWS_CLOSED_URL: closed,
     E2E_PASSWORD_FLOWS_CLOSED_TENANT: phones.id,
+    E2E_PASSWORD_FLOWS_DEV_URL: developedOrigin,
+    E2E_PASSWORD_FLOWS_DEV_SECRET_KEY: developed.secretKey,
   });
 }

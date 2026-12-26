@@ -34,7 +34,6 @@ export const auth = createAuthEngine({
   url: process.env.AUTH_ENGINE_URL, // as your server reaches auth-engine
   publishableKey: process.env.AUTH_ENGINE_PUBLISHABLE_KEY,
   tenantId: process.env.AUTH_ENGINE_TENANT_ID, // tnt_…
-  browserUrl: process.env.AUTH_ENGINE_BROWSER_URL, // on localhost only; see below
   afterSignIn: '/account', // of the pages below; a flow does not use it
 });
 ```
@@ -134,8 +133,8 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
 - The Tenant needs a Sender for email: SMTP or HTTP.
 - `password_reset_link_url` and `invitation_link_url` are not needed. The link of the email goes to
   auth-engine, on the origin of your pages, which sends the browser on to the page. **So `/v1/` has
-  to be answered on that origin**, as behind the proxy below. On localhost with two ports the pages
-  work, but the link of the email does not open.
+  to be answered on that origin**, as behind the proxy below, or in development with the rewrite
+  below.
 - **Turnstile** is not shown yet. A Tenant that guards `reset_request` with it cannot send links
   from this page.
 - A link is sent to an address at most once in five minutes. A flow does not tell when the next
@@ -187,19 +186,42 @@ server {
 `$host` has no port; on a port other than 443 use `$http_host`. Leave `browserUrl` unset. Your
 application must have no route of its own under `/v1/`.
 
-### On localhost, with two ports
+### On localhost, in development
 
-A browser shares the cookies of `localhost` between ports, over plain `http` too, so development
-needs no proxy. Say where the browser reaches auth-engine:
+A rewrite of Next.js answers `/v1/` on the origin of your pages, so that the links of the emails
+open with no proxy:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+
+const authEngine =
+  process.env.NODE_ENV === 'development' ? process.env.AUTH_ENGINE_DEV_PROXY : undefined;
+
+const nextConfig: NextConfig = {
+  rewrites: async () =>
+    authEngine ? [{ source: '/v1/:path*', destination: `${authEngine}/v1/:path*` }] : [],
+};
+
+export default nextConfig;
+```
 
 ```sh
 AUTH_ENGINE_URL=http://localhost:8080
-AUTH_ENGINE_BROWSER_URL=http://localhost:8080
+AUTH_ENGINE_DEV_PROXY=http://localhost:8080
 ```
 
-and name your application's address in the Tenant's pages, such as
-`http://localhost:3000/login`. Use `localhost` for both, not `127.0.0.1`. The links of the emails
-of a flow, unlike its pages, do need a proxy: they are on the origin of your pages, under `/v1/`.
+Name your application in the Tenant's pages, such as `http://localhost:3000/login`, and leave
+`browserUrl` unset. auth-engine has to trust your development server, to believe the
+`X-Forwarded-Host` that the rewrite sends: put the address it sees the server connect from in
+`AUTH_ENGINE_TRUSTED_PROXIES` (the loopback address, or the gateway of its network where it runs in
+Docker).
+
+**For development only.** The rewrite passes on an `X-Forwarded-For` that a client wrote, and
+auth-engine counts wrong passwords by it, so that a client that writes another gets past the limit.
+
+Without the rewrite, `browserUrl: 'http://localhost:8080'` in `createAuthEngine` runs the pages and
+auth-engine on two ports of `localhost`, where the links of the emails do not open.
 
 ### Headers: what is yours to do
 
@@ -222,12 +244,12 @@ server.
 
 ### When something is not set up
 
-| What you see                                   | Check                                                                                                          |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the host of the Tenant's pages, and that `/v1/` reaches auth-engine  |
-| every flow "has expired"                       | one host (or `localhost` for both), HTTPS, cookies, and that `tenantId` and `publishableKey` are of one Tenant |
-| "Signing in is not available"                  | the server's log: the Publishable Key, or `session_cookie`                                                     |
-| the page for errors                            | the server's log: such as `returnTo` not in `allowed_urls`                                                     |
+| What you see                                   | Check                                                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the host of the Tenant's pages, and that `/v1/` reaches auth-engine; with a rewrite, `AUTH_ENGINE_TRUSTED_PROXIES` |
+| every flow "has expired"                       | one host (or `localhost` for both), HTTPS, cookies, and that `tenantId` and `publishableKey` are of one Tenant                                               |
+| "Signing in is not available"                  | the server's log: the Publishable Key, or `session_cookie`                                                                                                   |
+| the page for errors                            | the server's log: such as `returnTo` not in `allowed_urls`                                                                                                   |
 
 ### Not drawn yet
 

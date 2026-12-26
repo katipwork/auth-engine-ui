@@ -19,8 +19,8 @@ export const passwordFlowMessages: Record<Language, PasswordFlowMessages> = {
     invitationOverLead: 'It may have run out or been used. Ask whoever sent it to send another',
   },
   th: {
-    linkLimit: `ส่งลิงก์ไปยังอีเมลหนึ่งได้ไม่เกินหนึ่งครั้งในทุก ${minutes} นาที`,
-    invitationOverLead: 'ลิงก์อาจหมดอายุหรือถูกใช้ไปแล้ว ขอให้ผู้ที่ส่งลิงก์นี้ส่งมาให้อีกหนึ่งลิงก์',
+    linkLimit: `ขอลิงก์สำหรับอีเมลเดียวกันได้ทุก ${minutes} นาที`,
+    invitationOverLead: 'ลิงก์อาจหมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่จากคนที่เชิญคุณ',
   },
 };
 

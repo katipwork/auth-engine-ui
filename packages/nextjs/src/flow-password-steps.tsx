@@ -21,10 +21,25 @@ interface Step {
   look: Look;
 }
 
+/** The methods that the screen of each step draws. */
+const drawn: Partial<Record<BrowserFlow['step'], string[]>> = {
+  password_reset: ['email'],
+  link_sent: ['start_over'],
+  new_password: ['password'],
+  link_over: ['start_over'],
+  closed: [],
+};
+
 /** The screen of a step of a password, or nothing where the flow is at another step. */
 export function drawPasswordStep(flow: BrowserFlow, look: Look): ReactNode {
   const { kind, step } = flow;
   if (kind !== 'password_reset' && kind !== 'invitation') return null;
+  // Such as `cancel`, which a later step of this library draws.
+  for (const { method } of flow.methods) {
+    if (drawn[step] && !drawn[step].includes(method)) {
+      reportOnce(`The way "${method}" of a flow is not drawn yet.`);
+    }
+  }
   switch (step) {
     case 'password_reset':
       return <Ask flow={flow} look={look} />;

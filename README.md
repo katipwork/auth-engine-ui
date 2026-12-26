@@ -67,6 +67,7 @@ pnpm --filter @katipwork/e2e exec playwright install chromium
 pnpm e2e
 ```
 
+One of them runs the example with `next dev`, so stop a `dev` of your own first.
 They start PostgreSQL and auth-engine in containers, on free ports, and remove them again. On a Linux machine that lacks the libraries Chromium
 needs, add `--with-deps` to the first command. CI runs them on Node.js 24, and skips them for a
 pull request from a fork, which cannot pull the image.
@@ -74,7 +75,9 @@ pull request from a fork, which cannot pull the image.
 To see the example application, run `pnpm build`, then `pnpm --filter @katipwork/example dev`
 with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` (and, if you like, `EXAMPLE_DEFAULT_COUNTRY`,
 such as `TH`) set to an auth-engine set up as the
-[Next.js package](packages/nextjs#readme) describes.
+[Next.js package](packages/nextjs#readme) describes. With `AUTH_ENGINE_DEV_PROXY` set to the same
+address, `dev` also answers `/v1/`, so that the links of the emails open
+([in development](packages/nextjs#on-localhost-in-development)).
 
 Nx Cloud and the analytics of Nx are off in `nx.json`, and the scripts turn off the telemetry of
 Next.js.
