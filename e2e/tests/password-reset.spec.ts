@@ -232,6 +232,8 @@ test('a link opened a second time says so, and offers a new one', async ({ page 
 
 test('the notice is left behind with the screen it arrived on', async ({ page }) => {
   await page.goto(`${env('E2E_CODE_URL')}/login`);
+  // Once the page's script has looked for the mark, so that it does not take the one set here.
+  await expect(button(page, 'Sign in')).toBeEnabled();
   await page.evaluate(() => sessionStorage.setItem('auth-engine:password-set', 'reset'));
   await page.reload();
   await expect(notice(page)).toHaveText(resetDone);
