@@ -290,9 +290,7 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
       token: string,
       body: { grant_scope: string[]; remember: boolean },
     ): Promise<string> {
-      return redirectOf(
-        await request('POST', `${consentPath(challenge)}/accept`, { token, body }),
-      );
+      return redirectOf(await request('POST', `${consentPath(challenge)}/accept`, { token, body }));
     },
     /** The Client is told `access_denied`. The address is where the browser is to be sent. */
     async rejectConsentRequest(challenge: string): Promise<string> {

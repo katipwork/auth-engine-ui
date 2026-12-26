@@ -37,7 +37,7 @@ export function AnswerForm({
   action,
   language,
   buttons,
-  remember,
+  rememberLabel,
   unavailable,
 }: {
   action: (previous: Answered, form: FormData) => Promise<Answered>;
@@ -45,7 +45,7 @@ export function AnswerForm({
   /** The first is the main thing to do. */
   buttons: { answer: 'accept' | 'reject'; text: string }[];
   /** The words of a box "remember", ticked to begin with. No box without them. */
-  remember?: string;
+  rememberLabel?: string;
   /** Said where the set-up does not allow the answer. */
   unavailable?: string;
 }) {
@@ -89,7 +89,7 @@ export function AnswerForm({
       <div className="ae-alert" role="alert">
         {said(answered, language, unavailable)}
       </div>
-      {remember ? (
+      {rememberLabel ? (
         <label className="ae-check">
           <input
             type="checkbox"
@@ -98,7 +98,7 @@ export function AnswerForm({
             defaultChecked={choice ?? answered.remember ?? true}
             onChange={(event) => setChoice(event.target.checked)}
           />
-          {remember}
+          {rememberLabel}
         </label>
       ) : null}
       <div className="ae-choices">

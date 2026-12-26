@@ -414,6 +414,18 @@ test('Cancel stands on every step of a sign-in that has it', async ({ page }, in
   await page.locator('.ae-submit').click();
   await expect(page.locator('.ae-countdown')).toBeVisible();
   await cancel();
+
+  // Where the link of the email leads: the password to choose. An address is sent one link in
+  // five minutes, so this is of another User.
+  const invited = await newUser(info);
+  await forgot();
+  await hydrated(page, info);
+  await page.getByLabel('Email').fill(invited.email);
+  await page.locator('.ae-submit').click();
+  await expect(page.locator('.ae-countdown')).toBeVisible();
+  await page.goto((await message(invited.email)).link!);
+  await expect(heading(page)).toHaveText('Set a new password');
+  await cancel();
 });
 
 test('Cancel stands at the link of an email too', async ({ page }, info) => {

@@ -204,9 +204,9 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
 
 ### Signing in for another application, and consent
 
-For a Tenant that is an OAuth2 provider (`oauth2_provider`): another application signs its people
-in at your pages with the OpenID Connect library it already has, such as Auth.js. auth-engine's own
-documentation says how to register it. **The sign-in page needs nothing for this.** Where a flow is
+For a Tenant that is an OAuth2 provider (`oauth2_provider`): people sign in to another application
+at your pages, and that application needs only an OpenID Connect library, such as Auth.js.
+auth-engine's own documentation says how to register it. **The sign-in page needs nothing for this.** Where a flow is
 for an application, it says "to continue to …" with the name of the application under the heading
 of the first step, and offers "Cancel" on the steps that auth-engine lists it on, which tells the
 application `access_denied`.
@@ -230,8 +230,9 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
        "allowed_urls": ["https://app.example.com"]}'
 ```
 
-- **`allowed_urls` has to list the origin of this page**, or auth-engine refuses the answer, the
-  page says that giving access is not available, and the log says why.
+- **`allowed_urls` has to list the origin of this page**, or auth-engine refuses the press of a
+  button, the page says that giving access is not available, and the log says why. A remembered
+  answer that is given again as the page is opened is not held to it: there is no origin to send.
 - **A Client registered with `skip_consent` needs no page.** It is for applications of your own.
 - The page says which application asks and what it will get: words for `openid`, `email`, `phone`
   and `offline_access`, and any other scope by its name. The email address and phone number shown

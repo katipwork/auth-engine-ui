@@ -52,6 +52,8 @@ export interface ConsentMessages {
   otherAccountAgain: (client: string) => string;
   /** Under the heading where it cannot be told who is signed in. */
   cannotCheck: string;
+  /** Under the heading where a remembered answer could not be given again. */
+  notGranted: string;
   notAvailable: string;
 }
 
@@ -80,6 +82,7 @@ export const consentMessages: Record<Language, ConsentMessages> = {
     otherAccountAgain: (client) =>
       `This request is for a different account. Start again from ${client}`,
     cannotCheck: 'We could not check who is signed in',
+    notGranted: 'We could not give access',
     notAvailable: 'Giving access is not available',
   },
   th: {
@@ -105,6 +108,7 @@ export const consentMessages: Record<Language, ConsentMessages> = {
     otherAccount: 'คุณเข้าสู่ระบบด้วยบัญชีอื่นอยู่',
     otherAccountAgain: (client) => `คำขอนี้เป็นของอีกบัญชีหนึ่ง ให้เริ่มใหม่จาก${client}`,
     cannotCheck: 'ตรวจไม่ได้ว่าใครเข้าสู่ระบบอยู่',
+    notGranted: 'ยังให้สิทธิ์ไม่ได้',
     notAvailable: 'ขณะนี้ยังให้สิทธิ์ไม่ได้',
   },
 };

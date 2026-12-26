@@ -107,7 +107,9 @@ describe('who is signed in', () => {
         identifier('phone', '+66812340001'),
       ]),
     ).toEqual({ email: 'ada@example.com', phone: '+66812340001' });
-    expect(addressesOf([identifier('email', 'claim@example.com', { verified: false })])).toEqual({});
+    expect(addressesOf([identifier('email', 'claim@example.com', { verified: false })])).toEqual(
+      {},
+    );
   });
 });
 

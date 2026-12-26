@@ -71,7 +71,9 @@ export async function Consent({ auth, searchParams, layout = 'page' }: FlowPageP
       return notSignedIn(auth, look, language, request);
     }
     report(`Could not read who is signed in: ${String(error)}`);
-    return unanswered(look, language, request, { failed: 'failed' });
+    const code = error instanceof AuthEngineError ? error.code : undefined;
+    const lead = consentMessages[language].cannotCheck;
+    return unanswered(look, language, request, lead, code === 'unreachable');
   }
   // Nothing of one person's account is shown for the request of another.
   if (user.id !== request.subject) return otherAccount(auth, look, language, request);
@@ -81,7 +83,10 @@ export async function Consent({ auth, searchParams, layout = 'page' }: FlowPageP
     const granted = await grant({ api: client(), challenge, token, remember: false });
     if (granted.redirectTo) redirect(granted.redirectTo);
     if (granted.failed === 'over') return over(auth, look, language);
-    return unanswered(look, language, request, granted);
+    // Ended or replaced between the two calls.
+    if (granted.failed === 'session') return notSignedIn(auth, look, language, request);
+    const lead = consentMessages[language].notGranted;
+    return unanswered(look, language, request, lead, granted.failed === 'unreachable');
   }
 
   const words = consentMessages[language];
@@ -122,7 +127,7 @@ export async function Consent({ auth, searchParams, layout = 'page' }: FlowPageP
             trustForwardedFor: options.trustForwardedFor,
           })}
           language={language}
-          remember={words.remember}
+          rememberLabel={words.remember}
           unavailable={words.notAvailable}
           buttons={[
             { answer: 'accept', text: words.allow },
@@ -216,7 +221,8 @@ function unanswered(
   look: Look,
   language: Language,
   { client }: ConsentRequest,
-  { failed }: Answered,
+  lead: string,
+  unreachable: boolean,
 ) {
   const words = consentMessages[language];
   return (
@@ -224,8 +230,8 @@ function unanswered(
       {...look}
       language={language}
       heading={words.heading(client.client_name)}
-      lead={words.cannotCheck}
-      message={failed === 'unreachable' ? messages[language].unreachable : words.notAvailable}
+      lead={lead}
+      message={unreachable ? messages[language].unreachable : words.notAvailable}
       link={tryAgain(language)}
     />
   );
