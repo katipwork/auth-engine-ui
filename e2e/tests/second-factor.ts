@@ -17,6 +17,12 @@ export type Tenant =
   | 'ENROL_IDENTIFIER'
   | 'NEEDS_EMAIL'
   | 'SIGNUP'
+  | 'FLOW_SECOND'
+  | 'FLOW_BOTH'
+  | 'FLOW_NEEDS_EMAIL'
+  | 'FLOW_CLOSING'
+  | 'FLOW_CLOSING_NO_JS'
+  | 'FLOW_THAI'
   | 'CLOSING';
 
 const fromBase32 = (secret: string) => {

@@ -112,3 +112,4 @@ export {
   type SignOutMode,
   type SignOutSetting,
 } from './sign-out.js';
+export { flowSecondStepMessages, secondStepFlowError } from './flow-second-step.js';

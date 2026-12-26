@@ -7,6 +7,7 @@ import {
 } from './browser-flow.js';
 import { duration } from './code-messages.js';
 import { messages, type Language } from './messages.js';
+import { secondStepMessages } from './second-step-messages.js';
 
 /** A way of the step `credentials` that a page draws a form for. */
 export type FlowWay = 'password' | 'email_code' | 'phone_code';
@@ -124,6 +125,8 @@ export function codeFlowError(
       return { field: 'phone', message: words.phoneNotAllowed };
     case 'sms_limit_reached':
       return { message: words.smsLimit(error.retry_after_seconds) };
+    case 'sign_in_over':
+      return { message: secondStepMessages[language].ended };
     // The Tenant's set-up, which the person can do nothing about.
     case 'code_sign_in_disabled':
     case 'identifier_kind_not_enabled':
@@ -148,4 +151,8 @@ export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
     'phone_not_allowed',
     'rate_limited',
     'sms_limit_reached',
+    'sign_in_over',
+    'identifier_held',
+    'too_many_identifiers',
+    'no_enrolment',
   ].includes(code);

@@ -16,7 +16,7 @@ import { PhoneField, phoneNumberIn } from './phone-field.js';
 
 const never = () => () => {};
 /** Whether React has taken over the page. */
-const useReady = () =>
+export const useReady = () =>
   useSyncExternalStore(
     never,
     () => true,
@@ -32,7 +32,7 @@ interface Posted {
 }
 
 /** Puts `value` in place of what the field holds in what is posted, and not on the screen. */
-const postAs = (form: HTMLFormElement, name: string, value: string) =>
+export const postAs = (form: HTMLFormElement, name: string, value: string) =>
   form.addEventListener('formdata', (event) => event.formData.set(name, value), { once: true });
 
 export function EmailCodeForm({
@@ -43,7 +43,11 @@ export function EmailCodeForm({
   error,
   focused,
   describedBy,
+  method = 'email_code',
+  autoComplete = 'username',
 }: Posted & {
+  method?: string;
+  autoComplete?: 'username' | 'email';
   email: string;
   /** What is wrong with the address. */
   error?: string | undefined;
@@ -70,7 +74,7 @@ export function EmailCodeForm({
     <FlowForm
       action={action}
       csrfToken={csrfToken}
-      method="email_code"
+      method={method}
       noValidate={ready}
       onSubmit={submit}
     >
@@ -80,7 +84,7 @@ export function EmailCodeForm({
           id={`${id}email`}
           name="email"
           type="email"
-          autoComplete="username"
+          autoComplete={autoComplete}
           autoCapitalize="none"
           spellCheck={false}
           required
@@ -147,7 +151,9 @@ export function PhoneCodeForm({
   message,
   focused,
   defaultCountry,
+  method = 'phone_code',
 }: Posted & {
+  method?: string;
   flowId: string;
   phone: string;
   /** What is wrong with the number. */
@@ -223,7 +229,7 @@ export function PhoneCodeForm({
       <FlowForm
         action={action}
         csrfToken={csrfToken}
-        method="phone_code"
+        method={method}
         noValidate={ready}
         onSubmit={submit}
       >
@@ -250,7 +256,12 @@ export function CodeFlowForm({
   csrfToken,
   error,
   describedBy,
+  method = 'code',
+  incomplete: enterCode,
 }: Posted & {
+  method?: string;
+  /** What is said of a code that is not all there. */
+  incomplete?: string;
   /** What is wrong with the code. */
   error?: string | undefined;
   /** The id of what was said above the form. */
@@ -261,7 +272,8 @@ export function CodeFlowForm({
   const [incomplete, setIncomplete] = useState<boolean>();
   const id = useId();
   const words = messages[language];
-  const said = incomplete ? words.enterCode : incomplete === undefined ? error : undefined;
+  const all = enterCode ?? words.enterCode;
+  const said = incomplete ? all : incomplete === undefined ? error : undefined;
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     const input = event.currentTarget.elements.namedItem('code') as HTMLInputElement;
@@ -281,7 +293,7 @@ export function CodeFlowForm({
     <FlowForm
       action={action}
       csrfToken={csrfToken}
-      method="code"
+      method={method}
       noValidate={ready}
       onSubmit={submit}
     >
@@ -300,7 +312,7 @@ export function CodeFlowForm({
           spellCheck={false}
           required
           pattern="[0-9]{6}"
-          title={words.enterCode}
+          title={all}
           autoFocus={error !== undefined || describedBy !== undefined}
           aria-invalid={said ? true : undefined}
           aria-describedby={said ? `${id}error` : describedBy}

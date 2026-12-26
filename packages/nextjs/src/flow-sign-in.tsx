@@ -35,6 +35,7 @@ import {
 } from './flow-page.js';
 import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
+import { drawSecondStep } from './flow-second-steps.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
@@ -195,11 +196,18 @@ interface Query {
   way: string | string[] | undefined;
 }
 
+function defaultCountryOf(auth: AuthEngine) {
+  const { defaultCountry } = auth[internals].options;
+  return defaultCountry && isPhoneCountry(defaultCountry) ? defaultCountry : undefined;
+}
+
 // Chosen by the `kind` and the `step` of the flow. A later step is added here.
 function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const { language } = flow;
   const reset = drawPasswordStep(flow, look);
   if (reset) return reset;
+  const second = drawSecondStep(flow, look, query, defaultCountryOf(auth));
+  if (second) return second;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
     return <Credentials auth={auth} flow={flow} look={look} query={query} />;
   }
@@ -275,7 +283,6 @@ function Credentials({
   const read = notice ? 'flow-notice flow-message' : 'flow-message';
   const links = <WayLinks flowId={query.id} links={otherWays(flow, way, query.id)} />;
   if (way !== 'password') {
-    const { defaultCountry } = auth[internals].options;
     return (
       <CodeWay
         way={way}
@@ -285,9 +292,7 @@ function Credentials({
         notice={set}
         // Read with the heading where no field takes the focus to be described by it.
         focusOn={chosen || (notice && !error) ? read : undefined}
-        defaultCountry={
-          defaultCountry && isPhoneCountry(defaultCountry) ? defaultCountry : undefined
-        }
+        defaultCountry={defaultCountryOf(auth)}
         links={links}
         look={look}
       />
@@ -302,7 +307,6 @@ function Credentials({
       {...(chosen ? { focusOn: read } : {})}
       {...look}
     >
-      {/* There from the start, so that the field with the focus can be described by it. */}
       {/* The field with the focus is described by it, so that it is read out, until there is
           something wrong to say instead. */}
       {set}

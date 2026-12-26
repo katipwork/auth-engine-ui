@@ -194,13 +194,13 @@ test('a Tenant without cookie mode is told so, and no browser is sent on', async
   await expect(page).toHaveURL(`${env('E2E_FLOWS_NO_COOKIE_URL')}/flows/login`);
 });
 
-test('a step that is not drawn yet is told, and signs nobody in', async ({ page }, info) => {
-  await begin(page, info, env('E2E_FLOWS_SECOND_URL'));
-  await submit(page, userOf('ada', info));
+test('a step that is not drawn yet is told, and signs nobody in', async ({ page }) => {
+  const origin = env('E2E_FLOWS_SECOND_URL');
+  await page.goto(`${origin}/v1/tenants/${env('E2E_FLOWS_SECOND_TENANT')}/browser/sign-up`);
 
   await expect(alert(page)).toHaveText('This account needs a step that is not supported here yet');
   await expect(page.locator('input')).toHaveCount(0);
-  await expectLogged('second', 'The step "enrolment" of a sign_in flow cannot be drawn yet.');
+  await expectLogged('second', 'The step "sign_up" of a sign_up flow cannot be drawn yet.');
   expect(await cookieNames(page)).not.toContain(sessionCookie);
   await page.getByRole('link', { name: 'Back to sign in' }).click();
   await expect(submitButton(page)).toBeVisible();

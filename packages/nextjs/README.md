@@ -16,8 +16,9 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
 `/flows` has: **signing in** (with an email address and a password, with a code sent by email or
-SMS, or with the link in that email), **a forgotten password**, **an invitation** and **signing out
-of another application**. All can be used in one application, each on pages of its own.
+SMS, or with the link in that email), with **the second step** that a sign-in can go on to, **a
+forgotten password**, **an invitation** and **signing out of another application**. All can be used
+in one application.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
@@ -121,6 +122,39 @@ A way to a code that the Tenant guards with CAPTCHA is left out, and the log say
 
 The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
 was sent is shown on the password form, also when it was a code that was asked for.
+
+### The second step
+
+Nothing is set for it in the application. After the first step, `<SignIn />` draws what the account
+is asked for:
+
+| The Tenant sets                        | What the person is asked for                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `second_factor_policy: "required"`     | to add an authenticator app: a QR code and its key, then ten Recovery Codes   |
+| (an account that has a Second Factor)  | a code of the app, or a Recovery Code                                         |
+| `required_identifier_kinds: ["phone"]` | to add a phone number that the account lacks, and the code that is sent to it |
+| `required_identifier_kinds: ["email"]` | the same for an email address                                                 |
+
+A kind has to be in `identifier_kinds` too, and needs a Sender, as codes do. When the sign-in has
+ended, after ten minutes or five wrong codes, the person is at the first step, which says so.
+
+- **The QR code is an SVG drawn by your server**, black on white in every theme, so that it shows
+  with no script and its secret goes to no other service.
+- **The secret and the Recovery Codes** are in the HTML of their page, and in the data that React
+  sends with it, as everything that a server component draws. They are in no address, and nothing
+  writes them to a log. Do not log the bodies of these pages.
+- **The Recovery Codes** are shown until the person ticks the box and goes on, on a reload too.
+  "Copy" and "Download" need a script. Without one the codes can be selected and printed.
+- **The Back button.** The pages are answered `no-store`, and a script loads them again should the
+  browser still bring one back as it was. **Without a script** a browser may show the Recovery
+  Codes again to somebody who goes back after going on, from the cache it keeps for that button
+  (Chrome does). No header that a page component can set stops it.
+- **Without a script** "Send again" is always there, and a code of six digits has to be typed with
+  no space in it.
+
+The flow does not say which of the two forms a refused code was typed in, and auth-engine sends
+the browser back without `?way=`. So a refused code, of either kind, is told on the form of the
+authenticator app, in words that speak of neither.
 
 ### A forgotten password and an invitation
 
@@ -350,8 +384,8 @@ server.
 
 ### Not drawn yet
 
-A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider, the second
-step, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
+A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider, signing
+up, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
 not drawn says so to the person, and your server's log names it. Do not turn Browser Flows on for a
 Tenant whose people need one of them.
 

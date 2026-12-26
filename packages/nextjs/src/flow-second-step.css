@@ -1,0 +1,25 @@
+/* The second step in a Browser Flow, beside the parts of second-step.css. */
+.ae-sign-in svg.ae-qr {
+  flex: none;
+  box-sizing: content-box;
+  /* The line around it is outside the picture, which is not to be scaled by it. */
+  max-width: calc(100% - 2 * var(--ae-role-border-width));
+  height: auto;
+  aspect-ratio: 1;
+  forced-color-adjust: none;
+  border: var(--ae-role-border-width) solid var(--ae-role-color-line);
+  border-radius: var(--ae-role-radius);
+}
+
+/* Paper is white, and a browser prints no background: the light text of a dark theme would be
+   all but gone. The roles of the tokens follow `color-scheme`. */
+@media print {
+  .ae-sign-in:has(.ae-codes) {
+    color-scheme: light !important;
+  }
+
+  .ae-sign-in:has(.ae-codes) button,
+  .ae-sign-in:has(.ae-codes) .ae-check {
+    display: none;
+  }
+}
