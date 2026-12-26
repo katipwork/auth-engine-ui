@@ -95,7 +95,7 @@ export interface SignOutMessages {
   over: string;
   overLead: string;
   /** Under the heading where the request could not be read. */
-  unchanged: string;
+  unread: string;
   /** Under the heading where it cannot be told whether somebody is signed in. */
   cannotCheck: string;
   notAvailable: string;
@@ -123,7 +123,7 @@ export const signOutMessages: Record<Language, SignOutMessages> = {
     continueTo: (appName) => `Go to ${appName ?? 'this site'}`,
     over: 'This request to sign out has expired or was already used',
     overLead: 'To sign out, start again from the application you came from',
-    unchanged: 'Nothing was changed',
+    unread: 'We could not read the request to sign out',
     cannotCheck: 'We could not check whether you are signed in',
     notAvailable: 'Signing out is not available',
   },
@@ -146,7 +146,7 @@ export const signOutMessages: Record<Language, SignOutMessages> = {
     continueTo: (appName) => `ไปที่${appName ?? 'เว็บนี้'}`,
     over: 'คำขอออกจากระบบนี้หมดอายุแล้ว หรือถูกใช้ไปแล้ว',
     overLead: 'ถ้าจะออกจากระบบ ให้เริ่มใหม่จากแอปที่คุณมา',
-    unchanged: 'ยังไม่มีอะไรเปลี่ยนแปลง',
+    unread: 'อ่านคำขอออกจากระบบไม่ได้',
     cannotCheck: 'ตรวจไม่ได้ว่าคุณยังอยู่ในระบบหรือไม่',
     notAvailable: 'ขณะนี้ยังออกจากระบบไม่ได้',
   },

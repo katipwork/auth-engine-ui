@@ -5,12 +5,13 @@ import type { startAuthEngine } from './docker.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 
-const password = 'correct horse battery staple';
-const projects = ['flows', 'flows-no-js'];
-
 type Engine = Awaited<ReturnType<typeof startAuthEngine>>;
 
-export async function setupSignOut(engine: Engine, onStop: (stop: () => Promise<unknown>) => void) {
+export async function setupSignOut(
+  engine: Engine,
+  onStop: (stop: () => Promise<unknown>) => void,
+  { projects, password }: { projects: string[]; password: string },
+) {
   // The provider is at another host than the pages: 127.0.0.1, and they are on localhost.
   const enginePort = await freePort();
   const engineUrl = await engine.servePublic(enginePort);

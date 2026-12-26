@@ -124,7 +124,7 @@ async function requestPage(
         {...look}
         language={fallback}
         heading={words.signOut}
-        lead={words.unchanged}
+        lead={words.unread}
         message={code === 'unreachable' ? messages[fallback].unreachable : words.notAvailable}
         link={tryAgain(fallback)}
       />

@@ -140,7 +140,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   });
   await setupFlowCodes(engine, oneHost);
 
-  await setupSignOut(engine, onStop);
+  await setupSignOut(engine, onStop, { projects: flowProjects, password });
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

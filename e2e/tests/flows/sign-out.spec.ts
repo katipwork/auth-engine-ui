@@ -209,7 +209,8 @@ test('a form posted from another site changes nothing', async ({ page }, info) =
   // The request still waits, and the same post from the page's own origin answers it.
   const answered = await post({ 'Sec-Fetch-Site': 'same-origin' });
   expect(answered.status()).toBe(303);
-  expect(answered.headers()['location']).toContain('/browser/sign-out?logout_verifier=');
+  // Sent on to auth-engine, on this host.
+  expect(answered.headers()['location']).toContain(`${site()}/v1/`);
 });
 
 test('the keyboard alone answers', async ({ page }, info) => {
@@ -301,7 +302,7 @@ test('an auth-engine that cannot be reached is told, and tried again', async ({ 
   await expect(alert(page)).toHaveText(unreachable);
   await page.reload();
   await expect(alert(page)).toHaveText(unreachable);
-  await expect(page.locator('.ae-lead')).toHaveText('Nothing was changed');
+  await expect(page.locator('.ae-lead')).toHaveText('We could not read the request to sign out');
 
   await gate('allow');
   await page.getByRole('link', { name: 'Try again' }).click();

@@ -209,6 +209,9 @@ application at a time, by its client id:
 signOut: { default: 'everything', clients: { oac_…: 'application' } },
 ```
 
+- **Give each Client of yours a `backchannel_logout_uri`.** "Sign out" ends the Session here and
+  at auth-engine; an application learns of it only by the logout token sent to that address, and
+  one without it keeps its own session.
 - **Nothing happens because the page was opened.** Only a press answers, and a post that does not
   come from the page's own host is refused.
 - **Register `post_logout_redirect_uris` for each Client**, and have the application send
