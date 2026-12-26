@@ -4,6 +4,7 @@ import { codeFlowError, isPersonsError } from './flow-codes.js';
 import {
   asProviderSaid,
   flowProviderMessages,
+  orderProviders,
   providerLabel,
   providersOf,
 } from './flow-providers.js';
@@ -34,7 +35,59 @@ describe('providersOf', () => {
   });
 });
 
+describe('the words of a button', () => {
+  it('says in Thai what the button does, and in English the same of both', () => {
+    expect(flowProviderMessages.th.signInWith('Google')).toBe('เข้าสู่ระบบด้วย Google');
+    expect(flowProviderMessages.th.signUpWith('Google')).toBe('ดำเนินการต่อด้วย Google');
+    expect(flowProviderMessages.en.signInWith('Google')).toBe('Continue with Google');
+    expect(flowProviderMessages.en.signUpWith('Google')).toBe('Continue with Google');
+  });
+});
+
+describe('orderProviders', () => {
+  // As auth-engine lists them: by name.
+  const offered = [
+    { name: 'acme', kind: 'oidc' },
+    { name: 'github', kind: 'github' },
+    { name: 'google', kind: 'google' },
+    { name: 'line', kind: 'oidc' },
+    { name: 'zulu', kind: 'oidc' },
+  ] as const;
+  const order = (looks: Parameters<typeof orderProviders>[1]) =>
+    orderProviders([...offered], looks).map(({ name }) => name);
+
+  it('has Google and GitHub first where none is named, then the others as given', () => {
+    expect(order({})).toEqual(['google', 'github', 'acme', 'line', 'zulu']);
+  });
+
+  it('has those that are named first, in the order of their names', () => {
+    expect(order({ zulu: {}, github: {} })).toEqual(['zulu', 'github', 'google', 'acme', 'line']);
+  });
+
+  it('follows the names where all are named', () => {
+    const all = { line: {}, zulu: {}, github: {}, acme: {}, google: {} };
+    expect(order(all)).toEqual(['line', 'zulu', 'github', 'acme', 'google']);
+  });
+
+  it('ignores a name that the flow does not offer', () => {
+    expect(order({ facebook: {}, line: {} })).toEqual(['line', 'google', 'github', 'acme', 'zulu']);
+  });
+
+  it('leaves the list that it was given as it was', () => {
+    const given = [...offered];
+    orderProviders(given, { zulu: {} });
+    expect(given).toEqual(offered);
+  });
+});
+
 describe('providerLabel', () => {
+  it('keeps the usual name where an entry has no label', () => {
+    expect(providerLabel({ name: 'google', kind: 'google' }, { google: {} })).toBe('Google');
+    expect(providerLabel({ name: 'line', kind: 'oidc' }, { line: { icon: '/a.svg' } })).toBe(
+      'line',
+    );
+  });
+
   it('knows Google and GitHub, and shows the name of another', () => {
     expect(providerLabel({ name: 'google', kind: 'google' }, {})).toBe('Google');
     expect(providerLabel({ name: 'github', kind: 'github' }, {})).toBe('GitHub');

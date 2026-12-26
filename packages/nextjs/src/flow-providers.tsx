@@ -2,6 +2,7 @@
 import {
   codeFlowError,
   flowProviderMessages,
+  orderProviders,
   providerLabel,
   providersOf,
   type BrowserFlow,
@@ -28,9 +29,11 @@ export function ProviderWays({
   alone?: boolean;
 }) {
   const { language, action, csrf_token: csrfToken } = flow;
-  const providers = providersOf(flow);
+  const providers = orderProviders(providersOf(flow), looks);
   if (providers.length === 0) return null;
   const words = flowProviderMessages[language];
+  // By the flow and not by the page, which draws a flow of either kind.
+  const say = flow.kind === 'sign_up' ? words.signUpWith : words.signInWith;
   return (
     <>
       <ProviderFlowForm
@@ -40,7 +43,7 @@ export function ProviderWays({
         buttons={providers.map((provider) => ({
           name: provider.name,
           kind: provider.kind,
-          text: words.continueWith(providerLabel(provider, looks)),
+          text: say(providerLabel(provider, looks)),
           icon: Object.hasOwn(looks, provider.name) ? looks[provider.name]!.icon : undefined,
         }))}
       />

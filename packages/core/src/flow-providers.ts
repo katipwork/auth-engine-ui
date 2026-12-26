@@ -5,8 +5,14 @@ import type { Language } from './messages.js';
 
 export type FlowProvider = NonNullable<BrowserFlow['providers']>[number];
 
-/** What an application has a provider shown as, by the name of the provider. */
-export type ProviderLooks = Record<string, { label: string; icon?: string | undefined }>;
+/**
+ * What an application has a provider shown as, by the name of the provider. The order of the names
+ * is that of the buttons.
+ */
+export type ProviderLooks = Record<
+  string,
+  { label?: string | undefined; icon?: string | undefined }
+>;
 
 /** The providers to draw a button for. */
 export function providersOf({ methods, providers }: BrowserFlow): FlowProvider[] {
@@ -15,10 +21,23 @@ export function providersOf({ methods, providers }: BrowserFlow): FlowProvider[]
 
 const known = { google: 'Google', github: 'GitHub' };
 
+/**
+ * The providers in the order of their buttons: those that the application names, in the order of
+ * its names, then Google, GitHub and the others as auth-engine gives them.
+ */
+export function orderProviders(providers: FlowProvider[], looks: ProviderLooks): FlowProvider[] {
+  const named = Object.keys(looks);
+  const kinds: FlowProvider['kind'][] = ['google', 'github', 'oidc'];
+  const place = ({ name, kind }: FlowProvider) =>
+    named.includes(name) ? named.indexOf(name) : named.length + kinds.indexOf(kind);
+  // A sort keeps the order of those that have one place.
+  return [...providers].sort((one, other) => place(one) - place(other));
+}
+
 /** The name of a provider in the words of its button. */
 export function providerLabel({ name, kind }: FlowProvider, looks: ProviderLooks): string {
-  if (Object.hasOwn(looks, name)) return looks[name]!.label;
-  return kind === 'oidc' ? name : known[kind];
+  const given = Object.hasOwn(looks, name) ? looks[name]!.label : undefined;
+  return given ?? (kind === 'oidc' ? name : known[kind]);
 }
 
 /** An `error` that only a provider brings and that has words of its own. */
@@ -32,7 +51,9 @@ type ProviderCode =
 export const flowProviderMessages: Record<
   Language,
   {
-    continueWith: (label: string) => string;
+    signInWith: (label: string) => string;
+    /** Of the same button where a person signs up. */
+    signUpWith: (label: string) => string;
     /** Between the buttons of the providers and the other ways. */
     or: string;
     said: Record<ProviderCode, string>;
@@ -43,7 +64,8 @@ export const flowProviderMessages: Record<
   }
 > = {
   en: {
-    continueWith: (label) => `Continue with ${label}`,
+    signInWith: (label) => `Continue with ${label}`,
+    signUpWith: (label) => `Continue with ${label}`,
     or: 'or',
     said: {
       access_denied: 'You did not continue there. Choose how you want to go on',
@@ -64,7 +86,8 @@ export const flowProviderMessages: Record<
     refused: 'This account cannot be used to sign in',
   },
   th: {
-    continueWith: (label) => `เข้าสู่ระบบด้วย ${label}`,
+    signInWith: (label) => `เข้าสู่ระบบด้วย ${label}`,
+    signUpWith: (label) => `ดำเนินการต่อด้วย ${label}`,
     or: 'หรือ',
     said: {
       access_denied: 'คุณยังไม่ได้ดำเนินการต่อที่บริการนั้น เลือกวิธีที่ต้องการได้เลย',

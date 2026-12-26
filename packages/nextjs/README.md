@@ -165,7 +165,8 @@ was sent is shown on the password form, also when it was a code that was asked f
 ### Google, GitHub and other providers
 
 While the Tenant has a Sign-in Provider, `<SignIn />` and `<SignUp />` draw a button for each,
-"Continue with …", above the other ways, in one form that the browser posts to auth-engine. The
+"Continue with …", above the other ways, in one form that the browser posts to auth-engine. In
+Thai a button says "เข้าสู่ระบบด้วย …" at signing in and "ดำเนินการต่อด้วย …" at signing up. The
 person goes to the provider and comes back signed in, or at the next step: a Second Factor, a
 missing email address or phone number, or the consent page. Somebody new gets an account, and
 somebody who has one is signed in by it, from either page. A sign-up that is closed offers none.
@@ -195,15 +196,20 @@ provider shows its name, unless the configuration says otherwise:
 createAuthEngine({
   // …
   providers: {
-    line: { label: 'LINE', icon: '/line.svg' },
     google: { label: 'Google Workspace' }, // the mark stays
+    line: { label: 'LINE', icon: '/line.svg' },
+    github: {}, // named only for its place
   },
 });
 ```
 
-`label` takes the place of the name in "Continue with …". `icon` is what `logo` can be, a path of
-your application or an http or https address, and is shown 20 pixels square. `google` and `github`
-take no `icon`. Nothing is asked of anybody to draw the built-in marks.
+**Their order** is that of the names in `providers`. Those that are not named come after, Google,
+GitHub and then the others as auth-engine gives them, which is also the order without the option. A
+name that the Tenant does not have is ignored.
+
+`label` takes the place of the name in "Continue with …"; an entry without one keeps the name.
+`icon` is what `logo` can be, a path of your application or an http or https address, and is shown
+20 pixels square. `google` and `github` take no `icon`. Nothing is asked of anybody to draw the built-in marks.
 
 **What came back** is said over the form. A change of mind at the provider is told as news and not
 as a failure. An email address that has an account already, where auth-engine does not link the
@@ -327,7 +333,8 @@ your pages to the widget in Cloudflare's dashboard.
   publishes for tests; it cannot tell your own Turnstile secret from a site key, so take care.
 - **A script is needed.** Without one a guarded form says so in place of its button, and the other
   ways work. A Tenant that guards `registration` or `reset_request` cannot sign up, or send links
-  to, people whose browsers run no script.
+  to, people whose browsers run no script. The buttons of providers are not guarded: they need no
+  script and no site key, also where every other way of a sign-up needs both.
 - A press before the check is done waits for it, unless the person changes a field or presses
   something else meanwhile. A sent form is held for a minute, since
   Cloudflare takes a token once.
@@ -873,7 +880,7 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
 | `signOut`           | what `<SignOut />` of `/flows` signs a person out of; see "Browser Flows"               |
-| `providers`         | how the buttons of providers on `/flows` are named; see "Browser Flows"                 |
+| `providers`         | how the buttons of providers on `/flows` are named and ordered; see "Browser Flows"     |
 
 Each way in has a page of its own, and you place one component on each. `pages` names those
 paths, once. `pages` and each path in it may be left out: a link to a page that is not named is not

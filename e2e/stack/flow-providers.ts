@@ -4,9 +4,11 @@ import { randomBytes } from 'node:crypto';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { startAuthEngine } from './docker.js';
+import { turnstileSiteKey } from './flow-turnstile.js';
 import { freePort } from './processes.js';
 import { clientSecret, startProvider } from './provider.js';
 import type { setupSignOut } from './sign-out.js';
+import { turnstileSecrets } from './siteverify.js';
 
 type Engine = Awaited<ReturnType<typeof startAuthEngine>>;
 type Provider = Awaited<ReturnType<typeof setupSignOut>>;
@@ -144,6 +146,27 @@ export async function setupFlowProviders(
   const only = await startProvidersOnly(engineUrl);
   onStop(only.stop);
   await create('ONLY', { google: app, line: oidc() }, {}, { AUTH_ENGINE_URL: only.url });
+  // An application that orders some of the buttons, for a Tenant whose pages are Thai.
+  await create(
+    'ORDER',
+    { google: app, github: app, line: oidc(), 'staff-sso': oidc() },
+    { default_language: 'th' },
+    { EXAMPLE_PROVIDERS: JSON.stringify({ 'staff-sso': {}, line: { label: 'LINE' } }) },
+  );
+  // Those that guard every operation that can be guarded, in an application that names the site
+  // key and in one that does not.
+  for (const [name, env] of [
+    ['GUARDED', { EXAMPLE_TURNSTILE_SITE_KEY: turnstileSiteKey }],
+    ['GUARDED_NO_KEY', {}],
+  ] as const) {
+    const guarded = await create(name, { line: oidc() }, { email_code_sign_in: 'enabled' }, env);
+    await guarded.configure({
+      captcha: {
+        secret_key: turnstileSecrets.good,
+        operations: ['sign_in_code', 'registration', 'new_code', 'reset_request'],
+      },
+    });
+  }
 
   process.env['E2E_PROVIDERS_ISSUER'] = provider.issuer;
   process.env['E2E_PROVIDERS_API_URL'] = engineUrl;

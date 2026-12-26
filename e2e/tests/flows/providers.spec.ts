@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { totp } from '../second-factor.js';
 import { alert, env, message, notAvailable, targetSize } from '../support.js';
 import { expectLogged, hasScript, password, submit } from './support.js';
+import { fakeTurnstile, requestsToCloudflare, solve } from './turnstile-fake.js';
 
 type Tenant =
   | 'MAIN'
@@ -17,7 +18,10 @@ type Tenant =
   | 'CLOSING_NO_JS'
   | 'SECOND'
   | 'IDENTIFIER'
-  | 'ONLY';
+  | 'ONLY'
+  | 'ORDER'
+  | 'GUARDED'
+  | 'GUARDED_NO_KEY';
 
 const originOf = (tenant: Tenant) => env(`E2E_PROVIDERS_${tenant}_URL`);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -104,10 +108,11 @@ test('one form has a button for each provider, above the other ways', async ({ p
 
   const form = page.locator('form', { has: page.locator('input[value=provider]') });
   await expect(form).toHaveCount(1);
+  // LINE is named in the configuration, and so comes first.
   await expect(form.getByRole('button')).toHaveText([
-    'Continue with GitHub',
-    'Continue with Google',
     'Continue with LINE',
+    'Continue with Google',
+    'Continue with GitHub',
     'Continue with staff-sso',
   ]);
   for (const name of ['google', 'github', 'line', 'staff-sso']) {
@@ -121,6 +126,101 @@ test('one form has a button for each provider, above the other ways', async ({ p
   expect(await top('.ae-providers')).toBeLessThan(await top('.ae-or'));
   expect(await top('.ae-or')).toBeLessThan(await top('input[name=email]'));
   await axe(page, info);
+});
+
+test('the buttons have the order of the application, and say in Thai what they do', async ({
+  page,
+}, info) => {
+  // The names that the application gives come first, in its order, then Google and GitHub.
+  const order = ['staff-sso', 'LINE', 'Google', 'GitHub'];
+  const buttons = page.locator('.ae-providers button');
+
+  await open(page, info, 'ORDER');
+  await expect(buttons).toHaveText(order.map((name) => `เข้าสู่ระบบด้วย ${name}`));
+  await open(page, info, 'ORDER', 'signup');
+  await expect(buttons).toHaveText(order.map((name) => `ดำเนินการต่อด้วย ${name}`));
+});
+
+/** The buttons as they stand where everything else is guarded: ready, and with no widget. */
+async function unguarded(page: Page) {
+  const form = page.locator('form', { has: page.locator('input[value=provider]') });
+  await expect(provider(page)).toBeEnabled();
+  await expect(form.locator('.ae-turnstile, .ae-needs-script, [name^=cf-]')).toHaveCount(0);
+}
+
+for (const path of ['login', 'signup']) {
+  test(`a provider waits for no check where all is guarded, at ${path}`, async ({ page }, info) => {
+    // Cloudflare answers nothing, so that whatever would wait for it waits for good.
+    await page.route('https://challenges.cloudflare.com/**', () => {});
+    const cloudflare = requestsToCloudflare(page);
+    const posted = page.waitForRequest((request) => request.method() === 'POST');
+    await open(page, info, 'GUARDED', path);
+    await unguarded(page);
+    if (path === 'signup' && !hasScript(info)) {
+      await expect(page.locator('.ae-needs-script')).toHaveCount(1);
+    }
+    expect(cloudflare).toHaveLength(path === 'signup' && hasScript(info) ? 1 : 0);
+    await axe(page, info);
+
+    await provider(page).click();
+    const body = new URLSearchParams((await posted).postData()!);
+    expect([...body.keys()].sort()).toEqual(['csrf_token', 'method', 'provider']);
+    await atProvider(page, someone());
+    // A User who is made by a provider has no address to be shown.
+    expect(await signedIn(page)).toMatch(/^usr_/);
+  });
+}
+
+test('a press that waits for the check is let go of by the button of a provider', async ({
+  page,
+}, info) => {
+  test.skip(!hasScript(info), 'Turnstile needs a script.');
+  await fakeTurnstile(page, { mode: 'hold' });
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') {
+      posts.push(new URLSearchParams(request.postData()!).get('method')!);
+    }
+  });
+  // What is sent comes to nothing, so that the page is still there when the token arrives.
+  await page.route(`${originOf('GUARDED')}/v1/**`, (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.continue(),
+  );
+
+  await open(page, info, 'GUARDED');
+  await page.getByRole('link', { name: 'Get a code by email instead' }).click();
+  await page.getByLabel('Email').fill(someone());
+  await button(page, 'Send code').click();
+  const waiting = page.getByText(/^Checking that you are not a robot/);
+  await expect(waiting).toBeVisible();
+
+  await provider(page).click();
+  await expect(waiting).toHaveCount(0);
+  // The token of the press that was let go of arrives, and sends nothing.
+  expect(await page.evaluate(() => window.fakeTurnstile.held.length)).toBeGreaterThan(0);
+  await solve(page);
+  await expect(page.locator('input[name=cf-turnstile-response]')).toHaveValue(/^pass\./);
+  expect(posts).toEqual(['provider']);
+});
+
+test('a sign-up that is guarded, with no site key, shows its providers alone', async ({
+  page,
+}, info) => {
+  await open(page, info, 'GUARDED_NO_KEY', 'signup');
+  await expect(provider(page)).toBeVisible();
+  await expect(
+    page.locator('.ae-or, .ae-turnstile, .ae-root input:not([type=hidden])'),
+  ).toHaveCount(0);
+  await unguarded(page);
+  // At signing in a password is never guarded, and stays under the divider.
+  await open(page, info, 'GUARDED_NO_KEY');
+  await expect(page.locator('.ae-or')).toHaveCount(1);
+  await expect(page.locator('input[name=password]')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get a code by email instead' })).toHaveCount(0);
+
+  await provider(page).click();
+  await atProvider(page, someone());
+  expect(await signedIn(page)).toMatch(/^usr_/);
 });
 
 test('the marks need no inline style, and stay in a forced palette', async ({ page }, info) => {

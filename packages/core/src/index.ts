@@ -137,6 +137,7 @@ export {
 export {
   asProviderSaid,
   flowProviderMessages,
+  orderProviders,
   providerLabel,
   providersOf,
   type FlowProvider,

@@ -21,13 +21,18 @@ describe('the `providers` option', () => {
     ).not.toThrow();
   });
 
+  it('takes an entry with no label, which only says where its button stands', () => {
+    expect(withProviders({ google: {}, line: { icon: '/line.svg' } })).not.toThrow();
+  });
+
   it.each([
     ['is not an object', 'line', '`providers`'],
     ['is a list', [{ label: 'LINE' }], '`providers`'],
     ['names what no provider can be', { LINE: { label: 'LINE' } }, '`providers.LINE`'],
-    ['gives no label', { line: { icon: '/line.svg' } }, '`providers.line.label`'],
+    ['gives an entry that is not an object', { line: null }, '`providers.line`'],
+    ['gives a label that is no string', { line: { label: 1 } }, '`providers.line.label`'],
     ['gives a blank label', { line: { label: ' ' } }, '`providers.line.label`'],
-    ['gives a label alone', { line: 'LINE' }, '`providers.line.label`'],
+    ['gives a label alone', { line: 'LINE' }, '`providers.line`'],
     ['gives an icon that is no address', { line: { label: 'LINE', icon: 'line.svg' } }, 'icon'],
     ['gives an icon of another scheme', { line: { label: 'LINE', icon: 'data:,x' } }, 'icon'],
     [

@@ -23,6 +23,7 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `flowWayOf`, `flowWays`  | which form a flow is drawn with, and the ways it can be drawn with         |
 | `codeFlowError`          | what was wrong at a step of a code or a link; `flowCodeMessages` its words |
 | `providersOf`            | the providers a flow offers; `providerLabel` names each                    |
+| `orderProviders`         | puts them in the order that the application names them in                  |
 | `flowProviderMessages`   | the words of the buttons and of what came back from a provider             |
 | `asProviderSaid`         | tells an account a provider refused from a wrong password, where it can    |
 | `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |

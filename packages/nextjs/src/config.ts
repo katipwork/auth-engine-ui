@@ -52,10 +52,12 @@ export interface AuthEngineOptions {
    */
   defaultCountry?: string | undefined;
   /**
-   * How the button of a Sign-in Provider is named on the pages of `/flows`, by the name of the
-   * provider: `{ line: { label: 'LINE', icon: '/line.svg' } }`. Without it a provider of kind
-   * `oidc` shows its name. `google` and `github` have their own marks and take a label only.
-   * `icon` is what `logo` can be.
+   * How the button of a Sign-in Provider is named on the pages of `/flows`, and where it stands,
+   * by the name of the provider: `{ google: {}, line: { label: 'LINE', icon: '/line.svg' } }`.
+   * The buttons of those that are named come first, in this order, then Google, GitHub and the
+   * others. Without a `label`, Google and GitHub show their names, and another the name it has at
+   * the Tenant. `google` and `github` have their own marks and take no `icon`, which is otherwise
+   * what `logo` can be.
    */
   providers?: ProviderLooks | undefined;
   /**
@@ -101,7 +103,7 @@ const isImage = (value: string) => isPath(value) || isWebAddress(value);
 function checkProviders(providers: unknown) {
   if (typeof providers !== 'object' || providers === null || Array.isArray(providers)) {
     throw new Error(
-      'createAuthEngine: `providers` has to be `{ <name>: { label, icon? } }`, by the names of ' +
+      'createAuthEngine: `providers` has to be `{ <name>: { label?, icon? } }`, by the names of ' +
         'the Sign-in Providers of the Tenant.',
     );
   }
@@ -112,9 +114,12 @@ function checkProviders(providers: unknown) {
           'letters, digits and hyphens, beginning with a letter.',
       );
     }
-    const { label, icon } = (look ?? {}) as { label?: unknown; icon?: unknown };
-    if (typeof label !== 'string' || !label.trim()) {
-      throw new Error(`createAuthEngine: \`providers.${name}.label\` is missing or blank.`);
+    if (typeof look !== 'object' || look === null || Array.isArray(look)) {
+      throw new Error(`createAuthEngine: \`providers.${name}\` has to be \`{ label?, icon? }\`.`);
+    }
+    const { label, icon } = look as { label?: unknown; icon?: unknown };
+    if (label !== undefined && (typeof label !== 'string' || !label.trim())) {
+      throw new Error(`createAuthEngine: \`providers.${name}.label\` is blank or not a string.`);
     }
     if (icon === undefined) continue;
     if (name === 'google' || name === 'github') {
