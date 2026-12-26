@@ -75,7 +75,7 @@ export async function setupSignOut(
   };
 
   /** This site of one Tenant: its pages and `/v1/` on one host, and the Tenant told of them. */
-  const site = async (created: Tenant, signOut: string) => {
+  const site = async (created: Tenant, signOut: string, env: Record<string, string> = {}) => {
     const port = await startExample({
       // Through the gate, so that a test can cut the server off for one request.
       AUTH_ENGINE_URL: `http://127.0.0.1:${gate.port}`,
@@ -84,6 +84,7 @@ export async function setupSignOut(
       AUTH_ENGINE_TRUST_FORWARDED_FOR: 'true',
       EXAMPLE_APP_NAME: 'Tea House',
       EXAMPLE_SIGN_OUT: signOut,
+      ...env,
     });
     onStop(port.stop);
     const proxy = await startProxy(port.port, enginePort);

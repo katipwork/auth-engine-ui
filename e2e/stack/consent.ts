@@ -42,6 +42,19 @@ export async function setupConsent(
   const origin = await site(main, 'everything');
   await main.configure({ browser_password_reset_url: `${origin}/flows/forgot-password` });
 
+  // With a second step between the first and the consent page: a Second Factor for every account,
+  // and a phone number.
+  const second = await tenant({
+    second_factor_policy: 'required',
+    identifier_kinds: ['email', 'phone'],
+    required_identifier_kinds: ['phone'],
+    sms_allowed_prefixes: ['+66'],
+    email_sender: 'http',
+    http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
+  });
+  await register(second, 'Club', { scope: ['openid', 'email'], skip_consent: false });
+  const secondOrigin = await site(second, 'everything', { EXAMPLE_DEFAULT_COUNTRY: 'TH' });
+
   // One whose `allowed_urls` do not list the origin of its pages.
   const unlisted = await tenant();
   await register(unlisted, 'Unlisted', { scope: ['openid'], skip_consent: false });
@@ -55,6 +68,8 @@ export async function setupConsent(
     E2E_CONSENT_API_URL: engineUrl,
     E2E_CONSENT_APP_URL: other.origin,
     E2E_CONSENT_AUTHJS_URL: authjs.origin,
+    E2E_CONSENT_SECOND_URL: secondOrigin,
+    E2E_CONSENT_SECOND_SECRET_KEY: second.secretKey,
     E2E_CONSENT_UNLISTED_URL: unlistedOrigin,
     E2E_CONSENT_UNLISTED_SECRET_KEY: unlisted.secretKey,
   });

@@ -3,6 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
+import { newPhone, totp } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
 import { hasScript, password, submit, submitButton } from './support.js';
 
@@ -446,6 +447,91 @@ test('Cancel stands at the link of an email too', async ({ page }, info) => {
   await hydrated(page, info);
   await button(page, 'Cancel').click();
   await refused(page);
+});
+
+const kept = (page: Page) =>
+  page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('ae-')));
+const codeField = (page: Page) => page.getByLabel('6-digit code');
+
+async function screen(page: Page, info: TestInfo, name: string) {
+  await expect(heading(page)).toHaveText(name);
+  await hydrated(page, info);
+}
+
+/**
+ * Through the steps of an account that has to add a Second Factor and a phone number, as far as
+ * the code that was sent to the number. "Cancel" stands on each step that auth-engine lists it on.
+ */
+async function toNumberCode(page: Page, info: TestInfo) {
+  const user = await newUser(info, 'E2E_CONSENT_SECOND_SECRET_KEY');
+  await enter(page, { client: 'Club' });
+  await signIn(page, info, user);
+
+  await screen(page, info, 'Add an authenticator app');
+  await expect(button(page, 'Cancel')).toBeVisible();
+  const secret = (await page.locator('.ae-secret').textContent())!;
+  await codeField(page).fill(totp(secret));
+  await button(page, 'Confirm').click();
+
+  // The Recovery Codes come before the consent page, and are not to be left behind.
+  await screen(page, info, 'Keep your recovery codes');
+  await expect(button(page, 'Cancel')).toHaveCount(0);
+  await page.getByLabel('I have saved these codes').check();
+  await button(page, 'Continue').click();
+
+  await screen(page, info, 'Add a phone number');
+  await expect(button(page, 'Cancel')).toBeVisible();
+  // As it is written in the country, which a script rewrites before it is sent.
+  const phone = newPhone();
+  const written = hasScript(info) ? phone.replace('+66', '0') : phone;
+  await page.getByLabel('Phone number').fill(written);
+  await button(page, 'Send code').click();
+
+  await screen(page, info, 'Enter the 6-digit code');
+  await expect(button(page, 'Cancel')).toBeVisible();
+  return { user, secret, phone };
+}
+
+test('after the second step, a sign-in for an application goes on to consent, or is cancelled', async ({
+  page,
+}, info) => {
+  const { user, secret, phone } = await toNumberCode(page, info);
+  await codeField(page).fill((await message(phone)).code!);
+  await button(page, 'Confirm').click();
+  await atConsent(page, info);
+  await expect(heading(page)).toHaveText('Club wants to use your account');
+
+  // The same person again, who has a Second Factor now.
+  const again = async () => {
+    await page.context().clearCookies();
+    await enter(page, { client: 'Club' });
+    await signIn(page, info, user);
+    await screen(page, info, 'Confirm it is you');
+  };
+  await again();
+  await button(page, 'Cancel').click();
+  await refused(page);
+
+  await again();
+  // The app gives one code once: that of the next thirty seconds.
+  await codeField(page).fill(totp(secret, 1));
+  await button(page, 'Confirm').click();
+  await atConsent(page, info);
+  await expect(heading(page)).toHaveText('Club wants to use your account');
+});
+
+test('a sign-in that is cancelled leaves nothing of a phone number in the tab', async ({
+  page,
+}, info) => {
+  await toNumberCode(page, info);
+  // Kept by a script, so that the field can give the number back as it was written.
+  if (hasScript(info)) expect(await kept(page)).not.toEqual([]);
+  await button(page, 'Cancel').click();
+  await refused(page);
+
+  // The tab's storage is per origin, so it is read back at that of the pages.
+  await page.goto(`${env('E2E_CONSENT_SECOND_URL')}/flows/error`);
+  expect(await kept(page)).toEqual([]);
 });
 
 test('a person signs in to an application that uses Auth.js', async ({ page }, info) => {

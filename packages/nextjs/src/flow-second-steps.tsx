@@ -9,6 +9,7 @@ import {
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
+import { CancelWay } from './flow-cancel.js';
 import { CodeFlowForm, EmailCodeForm, NewCodeForm, PhoneCodeForm } from './flow-code-forms.js';
 import { reportFlowError } from './flow-code-steps.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
@@ -114,8 +115,8 @@ function Screen({
   );
 }
 
-// `start_over` is at each of these steps but that of the Recovery Codes. `children` are the links
-// that stand over it.
+// `start_over` is at each of these steps but that of the Recovery Codes, and "Cancel" stands under
+// it in a sign-in for another application. `children` are the links that stand over it.
 function BackToSignIn({
   flow,
   className = 'ae-link',
@@ -126,21 +127,24 @@ function BackToSignIn({
   children?: ReactNode;
 }) {
   return (
-    <div className="ae-links">
-      {children}
-      {flow.methods.some(({ method }) => method === 'start_over') ? (
-        <StartOverForm action={flow.action} csrfToken={flow.csrf_token} className={className}>
-          {messages[flow.language].backToSignIn}
-        </StartOverForm>
-      ) : null}
-    </div>
+    <>
+      <div className="ae-links">
+        {children}
+        {flow.methods.some(({ method }) => method === 'start_over') ? (
+          <StartOverForm action={flow.action} csrfToken={flow.csrf_token} className={className}>
+            {messages[flow.language].backToSignIn}
+          </StartOverForm>
+        ) : null}
+      </div>
+      <CancelWay flow={flow} />
+    </>
   );
 }
 
 function SecondFactor({ flow, look, query }: Step & { query: Query }) {
   const { language, action, csrf_token: csrfToken } = flow;
   const own = secondStepMessages[language];
-  const ways = drawnWays(flow, ['totp', 'recovery_code', 'start_over']);
+  const ways = drawnWays(flow, ['totp', 'recovery_code', 'start_over', 'cancel']);
   const way = query.way === 'recovery_code' ? 'recovery_code' : 'totp';
   // A form that was chosen since the answer is shown as new.
   const said =
@@ -181,7 +185,7 @@ function SecondFactor({ flow, look, query }: Step & { query: Query }) {
 function Enrolment({ flow, look }: Step) {
   const { language, action, csrf_token: csrfToken, secret = '', otpauth_url: url = '' } = flow;
   const own = secondStepMessages[language];
-  drawnWays(flow, ['confirm', 'start_over']);
+  drawnWays(flow, ['confirm', 'start_over', 'cancel']);
   const said = wrong(flow, 'code');
   // Nothing can be confirmed any more, so nothing is shown to scan or to type.
   const gone = ['no_enrolment', 'second_factor_disabled'].includes(flow.error?.code ?? '');
@@ -270,7 +274,7 @@ function Identifier({
 }: Step & { flowId: string; defaultCountry: PhoneCountry | undefined }) {
   const { language, action, csrf_token: csrfToken, values, error } = flow;
   const own = secondStepMessages[language];
-  const ways = drawnWays(flow, ['email', 'phone', 'start_over']);
+  const ways = drawnWays(flow, ['email', 'phone', 'start_over', 'cancel']);
   // One at a time: that of what was sent, and else the first that is missing.
   const sent =
     error?.field === 'phone' || values['phone'] !== undefined
@@ -340,7 +344,7 @@ function IdentifierCode({ flow, look }: Step) {
   const { language, action, csrf_token: csrfToken, sent_to: to = '' } = flow;
   const words = messages[language];
   const own = secondStepMessages[language];
-  const ways = drawnWays(flow, ['code', 'new_code', 'change_address', 'start_over']);
+  const ways = drawnWays(flow, ['code', 'new_code', 'change_address', 'start_over', 'cancel']);
   // An address can begin with "+" too.
   const byPhone = /^\+\d+$/.test(to);
   const said = wrong(flow, 'code', byPhone ? 'phone' : 'email');
