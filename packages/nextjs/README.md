@@ -583,8 +583,8 @@ providers: {
   your server's log names it. At signing in, an account that may not be used, such as a suspended
   one, is told as a wrong password.
 - Nothing typed in the form goes through the provider, so a user made there has no Traits.
-- **Not tried with a real provider.** The tests use a provider of their own; for Google and GitHub
-  they try the button.
+- **Tried with Google**, with a real account and auth-engine 0.5.0. GitHub and other providers were
+  not tried with a real account. The tests use a provider of their own.
 
 ## Another application, consent and sign-out
 
