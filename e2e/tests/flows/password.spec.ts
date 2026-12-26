@@ -318,8 +318,42 @@ test('a flow that is over says so on both pages', async ({ page }) => {
   await expect(page.getByLabel('Email')).toBeVisible();
 
   await page.goto(`${origin()}/flows/invitation?flow=flw_unknown`);
-  await expect(alert(page)).toHaveText('Open the link in your email');
+  await expect(heading(page, 'This link does not work')).toBeFocused();
+  await expect(page.locator('.ae-lead')).toHaveText('Open the link in your email');
+  await expect(alert(page)).toHaveCount(0);
   await expect(link(page, 'Back to sign in')).toBeVisible();
+});
+
+test('an invitation that cannot be read is not said to be broken', async ({ page }) => {
+  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/flows/invitation?flow=flw_x`);
+
+  await expect(alert(page)).toHaveText(
+    'We cannot reach the sign-in service. Try again in a moment',
+  );
+  await expect(heading(page, 'Welcome')).toBeVisible();
+  await expect(link(page, 'Try again')).toBeVisible();
+});
+
+test('a form of an earlier step, sent again, says nothing went wrong', async ({
+  page,
+  context,
+}) => {
+  await begin(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  const email = `twice-${randomBytes(6).toString('hex')}@example.com`;
+  for (const tab of [page, other]) {
+    await tab.getByLabel('Email').fill(email);
+    await button(tab, 'Send link').click();
+    await expect(heading(tab, 'Check your email')).toBeVisible();
+  }
+  await expect(alert(other)).toBeEmpty();
+
+  // And the way back, sent twice.
+  await button(page, 'Use another email').click();
+  await button(other, 'Use another email').click();
+  await expect(heading(other, 'Forgot your password')).toBeVisible();
+  await expect(alert(other)).toBeEmpty();
 });
 
 test('a Tenant that takes no email addresses has nothing to send', async ({ page }) => {

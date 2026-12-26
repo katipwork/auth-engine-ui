@@ -51,9 +51,18 @@ const usual = [
   'rate_limited',
 ];
 
+/**
+ * The `error` of the flow, but for one that says only that the form of an earlier step was posted,
+ * as by a second press without a script or from a second tab. The step that is drawn is the truth
+ * then, and there is nothing to try again.
+ */
+const errorOf = ({ error }: BrowserFlow) =>
+  error?.code === 'invalid_request' && error.field === 'method' ? undefined : error;
+
 /** What was wrong, and whether it is said under the field or over the form. */
 function wrong(flow: BrowserFlow, field: 'email' | 'password', minLength = usualMinLength) {
-  const { error, language } = flow;
+  const { language } = flow;
+  const error = errorOf(flow);
   if (!error) return {};
   if (!usual.includes(error.code)) {
     report(`A step of a ${flow.kind} flow was answered with "${error.code.replace(/\W/g, '')}".`);
@@ -103,7 +112,8 @@ function Ask({ flow, look }: Step) {
 
 // The same for an address with an account and for one without, as the flow is.
 function Sent({ flow, look }: Step) {
-  const { language, error } = flow;
+  const { language } = flow;
+  const error = errorOf(flow);
   const words = passwordResetMessages[language];
   return (
     <Card
@@ -164,7 +174,8 @@ function Choose({ flow, look }: Step) {
 }
 
 function Over({ flow, look }: Step) {
-  const { language, error } = flow;
+  const { language } = flow;
+  const error = errorOf(flow);
   const words = passwordResetMessages[language];
   const invited = flow.kind === 'invitation';
   return (

@@ -5,13 +5,13 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
-**Not ready for use.** A person can sign up on Next.js with an email address or a phone number,
-sign in with a password, with a code by email or SMS, or with the link in the email, replace a
-forgotten password, accept an invitation, and go on to a Second Factor, an Enrolment or a missing
-email address or phone number where the account needs one; the other ways in are not built, and
-nothing is published to npm. The first pages that go through auth-engine's Browser Flows (signing in
-with a password, a forgotten password and an invitation) are in
-`@katipwork/auth-engine-nextjs/flows`; they will replace the forwarding route. Progress is in the
+**Not ready for use.** A person can sign up on Next.js with an email address or a phone number, sign
+in with a password, with a code by email or SMS, or with the link in the email, replace a forgotten
+password, accept an invitation, and go on to a Second Factor, an Enrolment or a missing email
+address or phone number where the account needs one; the other ways in are not built, and nothing is
+published to npm. The first pages that go through auth-engine's Browser Flows (signing in with a
+password, a forgotten password and an invitation) are in `@katipwork/auth-engine-nextjs/flows`; they
+will replace the forwarding route. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 
 The whole setup, of auth-engine, of the proxy and of the application, is in the

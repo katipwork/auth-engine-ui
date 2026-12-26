@@ -1,6 +1,13 @@
-import { browserFlowMessages, messages, passwordResetMessages } from '@katipwork/auth-engine-core';
-import { Card } from './card.js';
+import {
+  browserFlowMessages,
+  messages,
+  passwordResetMessages,
+  type Language,
+} from '@katipwork/auth-engine-core';
+import { Card, type Look } from './card.js';
+import { FlowNotice } from './flow-page.js';
 import { beginAt, flowPage, type Entry, type FlowPageProps } from './flow-sign-in.js';
+import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
 
 /**
@@ -25,13 +32,18 @@ const forgotPasswordPage: Entry = {
     heading: passwordResetMessages[language].forgotHeading,
     lead: passwordResetMessages[language].forgotLead,
   }),
-  over: (auth, language) => ({
-    message: browserFlowMessages[language].over,
-    link: {
-      href: auth.passwordResetUrl({ language }),
-      text: browserFlowMessages[language].startAgain,
-    },
-  }),
+  over: (auth, look, language) => (
+    <FlowNotice
+      {...look}
+      {...forgotPasswordPage.words(language)}
+      language={language}
+      message={browserFlowMessages[language].over}
+      link={{
+        href: auth.passwordResetUrl({ language }),
+        text: browserFlowMessages[language].startAgain,
+      }}
+    />
+  ),
 };
 
 /**
@@ -44,32 +56,32 @@ export function AcceptInvitation(props: FlowPageProps) {
 
 const invitationPage: Entry = {
   component: 'AcceptInvitation',
-  begin: async (auth, look) => {
-    const { language } = await tenantPage(auth);
-    const words = passwordResetMessages[language];
-    return (
-      <Card
-        {...look}
-        language={language}
-        heading={words.noLinkHeading}
-        lead={words.noLinkLeadAlone}
-        focusOn=""
-      >
-        <div className="ae-links">
-          <a className="ae-link" href={auth.signInUrl({ language })}>
-            {messages[language].backToSignIn}
-          </a>
-        </div>
-      </Card>
-    );
-  },
+  begin: async (auth, look) => noLink(auth, look, (await tenantPage(auth)).language),
+  // Also for a flow that could not be read, which says nothing against the link.
   words: (language) => ({
-    heading: passwordResetMessages[language].noLinkHeading,
-    lead: passwordResetMessages[language].noLinkLeadAlone,
+    heading: passwordResetMessages[language].welcomeHeading,
+    lead: passwordResetMessages[language].welcomeLead,
   }),
   // A flow that is over is as no link: the email is where to go from.
-  over: (auth, language) => ({
-    message: passwordResetMessages[language].noLinkLeadAlone,
-    link: { href: auth.signInUrl({ language }), text: messages[language].backToSignIn },
-  }),
+  over: noLink,
 };
+
+/** Without a flow of an invitation: the link of the email is what leads to one. */
+function noLink(auth: AuthEngine, look: Look, language: Language) {
+  const words = passwordResetMessages[language];
+  return (
+    <Card
+      {...look}
+      language={language}
+      heading={words.noLinkHeading}
+      lead={words.noLinkLeadAlone}
+      focusOn=""
+    >
+      <div className="ae-links">
+        <a className="ae-link" href={auth.signInUrl({ language })}>
+          {messages[language].backToSignIn}
+        </a>
+      </div>
+    </Card>
+  );
+}

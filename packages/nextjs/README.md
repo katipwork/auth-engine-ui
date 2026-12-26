@@ -59,8 +59,8 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 }
 ```
 
-All of the components of `/flows` take `layout` as the other components do; see "The look". Without `?flow=`, `<SignIn />`
-sends the browser to begin a flow.
+All of the components of `/flows` take `layout` as the other components do; see "The look". Without
+`?flow=`, `<SignIn />` sends the browser to begin a flow.
 
 **A "Sign in" button** of your own links to `auth.signInUrl()`. Use a plain `<a>`, not
 `next/link`: a link that is fetched ahead begins flows, and auth-engine limits how many a client
@@ -198,7 +198,8 @@ AUTH_ENGINE_BROWSER_URL=http://localhost:8080
 ```
 
 and name your application's address in the Tenant's pages, such as
-`http://localhost:3000/login`. Use `localhost` for both, not `127.0.0.1`.
+`http://localhost:3000/login`. Use `localhost` for both, not `127.0.0.1`. The links of the emails
+of a flow, unlike its pages, do need a proxy: they are on the origin of your pages, under `/v1/`.
 
 ### Headers: what is yours to do
 

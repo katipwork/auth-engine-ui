@@ -52,10 +52,8 @@ export interface Entry {
   /** The heading and the line under it, for where there is no flow to draw. */
   words: (language: Language) => { heading: string; lead: string };
   /** For a flow that is unknown, over, or not this browser's. */
-  over: (auth: AuthEngine, language: Language) => { message: string; link: Link };
+  over: (auth: AuthEngine, look: Look, language: Language) => ReactNode;
 }
-
-type Link = { href: string; text: string };
 
 /**
  * The sign-in page of a Browser Flow, for the page that `browser_sign_in_url` names. It reads the
@@ -73,10 +71,15 @@ const signInPage: Entry = {
     heading: messages[language].signIn,
     lead: messages[language].signInLead,
   }),
-  over: (auth, language) => ({
-    message: browserFlowMessages[language].over,
-    link: { href: auth.signInUrl({ language }), text: browserFlowMessages[language].startAgain },
-  }),
+  over: (auth, look, language) => (
+    <FlowNotice
+      {...look}
+      {...signInPage.words(language)}
+      language={language}
+      message={browserFlowMessages[language].over}
+      link={{ href: auth.signInUrl({ language }), text: browserFlowMessages[language].startAgain }}
+    />
+  ),
 };
 
 export async function flowPage(
@@ -98,17 +101,7 @@ export async function flowPage(
 
   // For the screens that have no flow, and so no language of one.
   const without = async () => (await tenantPage(auth)).language;
-  const over = async () => {
-    const language = await without();
-    return (
-      <FlowNotice
-        {...look}
-        {...entry.words(language)}
-        {...entry.over(auth, language)}
-        language={language}
-      />
-    );
-  };
+  const over = async () => entry.over(auth, look, await without());
   if (!isFlowId(id)) return over();
 
   const cookie = browserFlowCookies((await headers()).get('cookie'), tenantId);
