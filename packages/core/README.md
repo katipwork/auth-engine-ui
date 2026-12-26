@@ -17,6 +17,8 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `resetTokenOf`           | the token of such a link in a query; `withoutResetToken` removes it        |
 | `browserFlowCookies`     | the cookies that reading a Browser Flow needs, out of a `Cookie` header    |
 | `beginSignInUrl`         | the address that begins a sign-in through a Browser Flow                   |
+| `beginPasswordResetUrl`  | the address that begins a password reset through a Browser Flow            |
+| `resetFlowErrorMessage`  | what was wrong at a step of a reset or invitation flow                     |
 | `browserFlowMessages`    | the words that pages of Browser Flows add                                  |
 | `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`     | the words of the second step                                               |

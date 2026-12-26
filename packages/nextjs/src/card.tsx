@@ -37,7 +37,10 @@ export function Card({
   heading: string;
   /** For giving the heading the focus when what is in the card changes. */
   headingRef?: Ref<HTMLHeadingElement>;
-  /** The id of what the heading is read with, where it takes the focus as the page loads. */
+  /**
+   * The id of what the heading is read with, where it takes the focus as the page loads. Empty
+   * where the line under it is all there is to read.
+   */
   focusOn?: string;
   lead: string;
   children: ReactNode;

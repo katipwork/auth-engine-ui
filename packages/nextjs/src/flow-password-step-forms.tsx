@@ -144,6 +144,7 @@ export function NewPasswordFlowForm({
         refusal={unsent ?? (edited ? undefined : refused)}
         canShow={ready}
         autoFocus={fieldError !== undefined || describedBy !== undefined}
+        describedBy={describedBy}
         onChange={() => {
           setUnsent(undefined);
           setEdited(true);

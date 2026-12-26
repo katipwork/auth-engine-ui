@@ -15,7 +15,8 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
-`/flows` has one: **signing in with an email address and a password**. Both can be used in one
+`/flows` has: **signing in with an email address and a password**, **a forgotten password** and
+**an invitation**. Both can be used in one
 application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
@@ -58,7 +59,7 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 }
 ```
 
-Both take `layout` as the other components do; see "The look". Without `?flow=`, `<SignIn />`
+All of the components of `/flows` take `layout` as the other components do; see "The look". Without `?flow=`, `<SignIn />`
 sends the browser to begin a flow.
 
 **A "Sign in" button** of your own links to `auth.signInUrl()`. Use a plain `<a>`, not
@@ -92,6 +93,53 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
        "browser_default_return_url": "https://app.example.com/account",
        "browser_error_url": "https://app.example.com/auth-error"}'
 ```
+
+### A forgotten password and an invitation
+
+```tsx
+// app/forgot-password/page.tsx: the Tenant's browser_password_reset_url
+import { ForgotPassword, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <ForgotPassword auth={auth} searchParams={searchParams} />;
+}
+```
+
+```tsx
+// app/invitation/page.tsx: the Tenant's browser_invitation_url
+import { AcceptInvitation, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <AcceptInvitation auth={auth} searchParams={searchParams} />;
+}
+```
+
+One page does the whole of a reset, from asking for the link to choosing the password, so there is
+no `ResetPassword` here. Without `?flow=`, `<ForgotPassword />` sends the browser to begin a reset,
+and `<AcceptInvitation />` says to open the link of the email. After the password is set the person
+is on the sign-in page, which says so.
+
+```sh
+curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"browser_password_reset_url": "https://app.example.com/forgot-password",
+       "browser_invitation_url": "https://app.example.com/invitation"}'
+```
+
+- "Forgot password?" is on `<SignIn />` once `browser_password_reset_url` is set and
+  `identifier_kinds` has `email`. For a link of your own, use `auth.passwordResetUrl()`, which
+  takes `returnTo` and `language` as `signInUrl` does, in a plain `<a>`.
+- The Tenant needs a Sender for email: SMTP or HTTP.
+- `password_reset_link_url` and `invitation_link_url` are not needed. The link of the email goes to
+  auth-engine, on the origin of your pages, which sends the browser on to the page. **So `/v1/` has
+  to be answered on that origin**, as behind the proxy below. On localhost with two ports the pages
+  work, but the link of the email does not open.
+- **Turnstile** is not shown yet. A Tenant that guards `reset_request` with it cannot send links
+  from this page.
+- A link is sent to an address at most once in five minutes. A flow does not tell when the next
+  may be asked for, so the page says the rule and counts nothing down.
 
 ### One host, behind a proxy
 

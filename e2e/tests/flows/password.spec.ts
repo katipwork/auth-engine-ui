@@ -210,6 +210,21 @@ test('a password that is refused is said, and the link works for another', async
   await expect(notice(page)).toHaveText(resetDone);
 });
 
+test('what auth-engine says of the address stands under its field', async ({ page }) => {
+  await begin(page);
+  // A form that does not send the field, which no person can make by typing.
+  await page.locator('form').evaluate((form: HTMLFormElement) => {
+    form.querySelector('[type=email]')!.setAttribute('name', 'other');
+    form.submit();
+  });
+
+  const email = page.getByLabel('Email');
+  await expect(email).toHaveAccessibleDescription('Enter a full email, such as ada@example.com');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+  await expect(alert(page)).toBeEmpty();
+});
+
 for (const [which, spoil] of [
   ['used', (address: string) => address],
   ['unknown', unknown],

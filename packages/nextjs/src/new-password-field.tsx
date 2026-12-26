@@ -29,6 +29,7 @@ export function NewPasswordField({
   onChange,
   canShow = true,
   autoFocus,
+  describedBy,
 }: {
   words: Messages;
   label: string;
@@ -41,6 +42,8 @@ export function NewPasswordField({
   /** `false` before there is a script, where "Show" could do nothing. */
   canShow?: boolean;
   autoFocus?: boolean;
+  /** The id of what else was wrong, to be read with the field. */
+  describedBy?: string | undefined;
 }) {
   const [shown, setShown] = useState(false);
   const id = useId();
@@ -65,7 +68,9 @@ export function NewPasswordField({
           required
           autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}hint ${id}error` : `${id}hint`}
+          aria-describedby={[`${id}hint`, error && `${id}error`, describedBy]
+            .filter(Boolean)
+            .join(' ')}
           onChange={onChange}
         />
         {canShow ? (
