@@ -367,7 +367,7 @@ test('the link says that somebody is signed in already', async ({ page }, info) 
   expect((await session(page))!.value).toBe(first);
 });
 
-test('after a press that failed there is only the way back', async ({ page, browser }, info) => {
+test('after a press that failed there is only the way back', async ({ page }, info) => {
   const email = addressOf('used', info);
   await askByEmail(page, info, email);
   const { link: mailed, code } = await message(email);
