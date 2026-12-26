@@ -22,6 +22,11 @@
   object-fit: contain;
 }
 
+/* 60px, sharp at three times the 20px it is shown at. A forced palette leaves it as it is. */
+.ae-sign-in .ae-mark-google {
+  background: url('./google-g.png') center / contain no-repeat;
+}
+
 .ae-sign-in .ae-or {
   display: flex;
   align-items: center;

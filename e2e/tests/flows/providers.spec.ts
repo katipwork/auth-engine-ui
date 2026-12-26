@@ -113,16 +113,59 @@ test('one form has a button for each provider, above the other ways', async ({ p
   for (const name of ['google', 'github', 'line', 'staff-sso']) {
     await expect(form.locator(`button[name=provider][value=${name}]`)).toHaveCount(1);
   }
-  await expect(form.locator('svg')).toHaveCount(2);
-  // The ids that Google's mark is drawn with are once on the page.
-  const ids = await page.locator('[id]').evaluateAll((all) => all.map((element) => element.id));
-  expect(new Set(ids).size).toBe(ids.length);
+  await expect(form.locator('svg')).toHaveCount(1);
+  await expect(form.locator('.ae-mark-google')).toHaveAttribute('aria-hidden', 'true');
   await expect(form.locator('img')).toHaveAttribute('src', '/logo.svg');
   await expect(page.locator('.ae-or')).toHaveText('or');
   const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
   expect(await top('.ae-providers')).toBeLessThan(await top('.ae-or'));
   expect(await top('.ae-or')).toBeLessThan(await top('input[name=email]'));
   await axe(page, info);
+});
+
+test('the marks need no inline style, and stay in a forced palette', async ({ page }, info) => {
+  await open(page, info, 'MAIN');
+  const mark = page.locator('.ae-mark-google');
+  const unguarded = await mark.screenshot();
+  const refused: string[] = [];
+  page.on('console', (entry) => {
+    if (entry.text().includes('Content Security Policy')) refused.push(entry.text());
+  });
+  // As strict as the example can be for its styles and pictures. Its own scripts are inline.
+  await page.route('**/flows/login?*', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: {
+        ...response.headers(),
+        'content-security-policy':
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self'",
+      },
+    });
+  });
+  const reloaded = await page.reload();
+  expect(reloaded!.headers()['content-security-policy']).toContain("style-src 'self'");
+  await ready(page, info);
+  // Served by the application itself, as its production build has it.
+  const picture = await mark.evaluate((element) => getComputedStyle(element).backgroundImage);
+  const address = new URL(picture.slice('url("'.length, -'")'.length));
+  expect(address.origin).toBe(originOf('MAIN'));
+  expect(address.pathname).toMatch(/^\/_next\/static\/media\/google-g\.[^/]*png$/);
+  expect((await page.request.get(address.href)).headers()['content-type']).toBe('image/png');
+
+  await expect(page.locator('.ae-providers [style]')).toHaveCount(0);
+  await expect.poll(async () => (await mark.screenshot()).equals(unguarded)).toBe(true);
+  expect(refused.filter((text) => /style|google-g/.test(text))).toEqual([]);
+
+  // A mark that was not painted would leave the button as it is without it.
+  const button = page.locator('.ae-provider', { has: mark });
+  for (const forced of [false, true]) {
+    await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+    const shown = await button.screenshot();
+    await mark.evaluate((element) => ((element as HTMLElement).style.visibility = 'hidden'));
+    expect((await button.screenshot()).equals(shown), `forced colours: ${forced}`).toBe(false);
+    await mark.evaluate((element) => ((element as HTMLElement).style.visibility = ''));
+  }
 });
 
 test('somebody new gets an account, and is signed in by it again', async ({ page }, info) => {

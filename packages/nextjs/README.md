@@ -186,8 +186,10 @@ the address to redirect to. It is one address for all providers. Your `allowed_u
 for the way back.
 
 **The buttons.** Google and GitHub are drawn with their names and marks. The mark of Google has
-Google's colours, and that of GitHub the colour of the words; the button itself takes the look of
-the others. Another provider shows its name, unless the configuration says otherwise:
+Google's colours, and that of GitHub the colour of the words. The button follows the look of the
+page and not Google's own button, so compare it with
+[Google's branding rules](https://developers.google.com/identity/branding-guidelines). Another
+provider shows its name, unless the configuration says otherwise:
 
 ```ts
 createAuthEngine({
@@ -569,6 +571,9 @@ auth-engine on two ports of `localhost`, where the links of the emails do not op
     and of any other that it sends the browser on to without stopping.
 
   Such as `form-action 'self' https://id.example.com https://accounts.google.com`.
+
+  The mark of Google is a picture that your application serves with its stylesheets, so `img-src`
+  needs `'self'`. The buttons need no inline style.
 
 - **Referrer.** The browser's default is enough: the address of a flow alone opens nothing. Do not
   set `no-referrer` for these pages, which makes the browser hide the `Origin` of the form too, one

@@ -34,7 +34,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css dist/",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css src/*.png dist/",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run"
