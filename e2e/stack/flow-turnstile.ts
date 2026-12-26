@@ -7,6 +7,8 @@ type Created = Awaited<ReturnType<typeof createTenant>>;
 
 /** A site key that Cloudflare publishes for tests. The pages are told no other. */
 export const turnstileSiteKey = '1x00000000000000000000AA';
+/** The number that has an account. Only one test sends to it: a number gets one SMS a minute. */
+export const turnstileNumber = '+66812340501';
 
 export async function setupFlowTurnstile(
   engine: { url: string; instanceCredential: string; senderUrl: string },
@@ -25,6 +27,8 @@ export async function setupFlowTurnstile(
     const created = await createTenant(engine.url, engine.instanceCredential, {
       session_cookie: 'enabled',
       email_code_sign_in: 'enabled',
+      identifier_kinds: ['email', 'phone'],
+      sms_allowed_prefixes: ['+66'],
       email_sender: 'http',
       http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
     });
@@ -38,11 +42,14 @@ export async function setupFlowTurnstile(
         new_code_by_client_address: 1000,
         reset_request_by_client_address: 1000,
         reset_token_by_client_address: 1000,
+        sms_by_client_address: 1000,
       },
     });
     await created.configure({ captcha: { secret_key: secret, operations } });
+    if (name === 'ALL') await created.createPhoneUser(turnstileNumber);
     const origin = await oneHost(created, `turnstile-${name.toLowerCase()}`, {
       EXAMPLE_TURNSTILE_SITE_KEY: turnstileSiteKey,
+      EXAMPLE_DEFAULT_COUNTRY: 'TH',
     });
     await created.configure({
       browser_sign_up_url: `${origin}/flows/signup`,

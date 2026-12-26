@@ -114,18 +114,23 @@ export function useTurnstileGate(method: string, form: RefObject<HTMLFormElement
     setWaiting(false);
   };
 
-  // A link or the button of another form, as "Cancel" is, takes the person elsewhere, and
-  // nothing is to be sent then.
+  // A press is let go of where the person turns to something else: a link or the button of
+  // another form, as "Cancel" is, takes them elsewhere, and a field that they change is not yet
+  // as they want it sent. Nothing is to be sent then.
   useEffect(() => {
     if (!waiting) return;
     const own = form.current;
-    const card = own?.closest('.ae-card');
     const leave = (event: Event) => {
       const other = (event.target as Element).closest('a, button');
       if (other && !own?.contains(other)) drop();
     };
-    card?.addEventListener('click', leave);
-    return () => card?.removeEventListener('click', leave);
+    // On the whole page, where the application may have links of its own around the card.
+    document.addEventListener('click', leave);
+    own?.addEventListener('input', drop);
+    return () => {
+      document.removeEventListener('click', leave);
+      own?.removeEventListener('input', drop);
+    };
   }, [waiting, form]);
 
   if (!settings?.guarded.includes(method)) return undefined;

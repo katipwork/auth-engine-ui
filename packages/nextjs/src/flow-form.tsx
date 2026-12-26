@@ -66,16 +66,21 @@ export function FlowForm({
     sending.current = undefined;
     setSent(false);
   };
-  const shown = useEffectEvent((event: PageTransitionEvent) => {
+  const onPageShow = useEffectEvent((event: PageTransitionEvent) => {
+    if (!gate) return release();
     // A first load tells of itself too, and may come after a press on a guarded form.
-    if (!gate || event.persisted) release();
+    if (!event.persisted) return;
+    release();
+    // A page that is brought back has a press that waits no more, and a token that may have run
+    // out while it was away.
+    gate.renew();
   });
   // A page that the browser brings back keeps its state, and its button has to work at once.
   useEffect(() => {
-    const back = (event: PageTransitionEvent) => shown(event);
-    window.addEventListener('pageshow', back);
+    const listener = (event: PageTransitionEvent) => onPageShow(event);
+    window.addEventListener('pageshow', listener);
     return () => {
-      window.removeEventListener('pageshow', back);
+      window.removeEventListener('pageshow', listener);
       clearTimeout(sending.current);
     };
   }, []);

@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { turnstileSiteKey } from '../../stack/flow-turnstile.js';
+import { turnstileNumber, turnstileSiteKey } from '../../stack/flow-turnstile.js';
 import { alert, env, message, notAvailable, targetSize } from '../support.js';
 import { fakeTurnstile, renders, requestsToCloudflare, solve } from './turnstile-fake.js';
 import { expectLogged, hasScript, password } from './support.js';
@@ -209,6 +209,71 @@ test.describe('with a script', () => {
     await link(page, 'Use a password instead').click();
 
     await expect(heading(page, 'Sign in')).toBeVisible();
+    expect(posts).toHaveLength(0);
+  });
+
+  test('a code by SMS waits for the token with the number as auth-engine takes it', async ({
+    page,
+  }) => {
+    await fakeTurnstile(page, { mode: 'hold' });
+    const posts = posted(page);
+    await begin(page);
+    await link(page, 'Use a phone number instead').click();
+    // As it is written in Thailand, which a script turns into the form that is posted.
+    await page.getByLabel('Phone number').fill(turnstileNumber.replace('+66', '0'));
+    await button(page, 'Send code').click();
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toBeVisible();
+    expect(posts).toHaveLength(0);
+    await solve(page);
+
+    await atCodeStep(page);
+    expect(posts.map((body) => body.getAll('phone'))).toEqual([[turnstileNumber]]);
+    expect(posts[0]!.get('cf-turnstile-response')).toMatch(/^pass\./);
+  });
+
+  test('a press that waits is dropped once the field is changed', async ({ page }) => {
+    await fakeTurnstile(page, { mode: 'hold' });
+    const posts = posted(page);
+    await byCode(page);
+    await sendCode(page, fresh());
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toBeVisible();
+
+    await emailField(page).fill(fresh());
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toHaveCount(0);
+    await solve(page);
+
+    await expect(widget(page)).toHaveValue(/^pass\./);
+    expect(posts).toHaveLength(0);
+  });
+
+  test('a token that ran out is not sent, and the next one is waited for', async ({ page }) => {
+    await fakeTurnstile(page);
+    const posts = posted(page);
+    await byCode(page);
+    await emailField(page).fill(await user());
+    await expect(widget(page)).toHaveValue(/^pass\./);
+    await page.evaluate(() => window.fakeTurnstile.expire!());
+
+    await button(page, 'Send code').click();
+
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toBeVisible();
+    expect(posts).toHaveLength(0);
+  });
+
+  test('a page that is brought back has a new token and no press that waits', async ({ page }) => {
+    await fakeTurnstile(page, { mode: 'hold' });
+    const posts = posted(page);
+    await byCode(page);
+    await sendCode(page, fresh());
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toBeVisible();
+
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+    );
+
+    await expect(page.getByRole('status').filter({ hasText: waiting })).toHaveCount(0);
+    await solve(page);
+    await expect(widget(page)).toHaveValue(/^pass\./);
     expect(posts).toHaveLength(0);
   });
 

@@ -31,6 +31,8 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `signInLinkOf`           | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
 | `readCode`               | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
 | `toPhoneNumber`          | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
+| `withoutGuarded`         | a flow without the ways that Turnstile guards; `isGuarded` tells one       |
+| `flowCaptchaMessages`    | what a page says of Turnstile and of its check, in English and Thai        |
 
 `getBrowserFlow` of the client reads a flow, from a server only. `browserFlowErrorMessage` and
 `errorPageMessage` say what was wrong.

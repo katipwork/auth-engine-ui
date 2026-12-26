@@ -129,8 +129,6 @@ export {
   type SignUpErrorWords,
 } from './flow-sign-up.js';
 export {
-  captchaField,
-  captchaFlowError,
   flowCaptchaMessages,
   isGuarded,
   withoutGuarded,

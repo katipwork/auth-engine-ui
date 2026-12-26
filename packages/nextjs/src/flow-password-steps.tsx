@@ -106,7 +106,8 @@ const BackToSignIn = ({ flow }: { flow: BrowserFlow }) =>
 function Ask({ flow, look }: Step) {
   const { language, values } = flow;
   const words = passwordResetMessages[language];
-  // Taken out where it is guarded with Turnstile and the widget cannot be shown.
+  // A step with no way to ask has no form. So it is where the way is guarded with Turnstile and
+  // there is no site key, which the log has been told.
   if (!flow.methods.some(({ method }) => method === 'email')) {
     return (
       <FlowNotice

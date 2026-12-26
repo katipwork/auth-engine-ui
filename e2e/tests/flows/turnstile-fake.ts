@@ -21,7 +21,7 @@ interface Rendered {
 
 declare global {
   interface Window {
-    fakeTurnstile: Widget & { renders: Rendered[]; held: (() => void)[] };
+    fakeTurnstile: Widget & { renders: Rendered[]; held: (() => void)[]; expire?: () => void };
   }
 }
 
@@ -48,6 +48,11 @@ const script = `(() => {
         if (!widgets.has(id)) return;
         input.value = state.token + crypto.randomUUID();
         options.callback(input.value);
+      };
+      // As a token that ran out: the input is emptied and the page is told.
+      state.expire = () => {
+        input.value = '';
+        options['expired-callback']();
       };
       setTimeout(() => {
         if (state.mode === 'error') options['error-callback']('300000');

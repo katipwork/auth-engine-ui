@@ -75,7 +75,7 @@ pull request from a fork, which cannot pull the image.
 
 To see the example application, run `pnpm build`, then `pnpm --filter @katipwork/example dev`
 with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` (and, if you like, `EXAMPLE_DEFAULT_COUNTRY`,
-such as `TH`) set to an auth-engine set up as the
+such as `TH`, and `EXAMPLE_TURNSTILE_SITE_KEY`) set to an auth-engine set up as the
 [Next.js package](packages/nextjs#readme) describes. With `AUTH_ENGINE_DEV_PROXY` set to the same
 address, `dev` also answers `/v1/`, so that the links of the emails open
 ([in development](packages/nextjs#on-localhost-in-development)).

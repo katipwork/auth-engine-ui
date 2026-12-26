@@ -271,7 +271,8 @@ your pages to the widget in Cloudflare's dashboard.
 - **A script is needed.** Without one a guarded form says so in place of its button, and the other
   ways work. A Tenant that guards `registration` or `reset_request` cannot sign up, or send links
   to, people whose browsers run no script.
-- A press before the check is done waits for it. A sent form is held for a minute, since
+- A press before the check is done waits for it, unless the person changes a field or presses
+  something else meanwhile. A sent form is held for a minute, since
   Cloudflare takes a token once.
 - **The visitor's browser talks to Cloudflare** on a page with a guarded form: it fetches the
   script from `challenges.cloudflare.com`, and the widget sends Cloudflare what it needs to judge
