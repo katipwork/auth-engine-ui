@@ -2,44 +2,35 @@
 
 **Not ready for use.** This package is not published, and every name below may still change.
 
-Framework-free logic of the auth-engine sign-in pages: what a component of any framework needs
-to sign a person in. It depends on no framework and not on the DOM.
+Framework-free logic of the auth-engine sign-in pages. auth-engine keeps the state of a sign-in in
+a Browser Flow; a library of any framework reads the flow on its server, draws a plain HTML form
+and lets the browser post it to auth-engine. This package holds what such a library needs beside
+the drawing. It depends on no framework and not on the DOM.
 
-| Export                   | Holds                                                                      |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `createClient`           | the User API calls the pages make; errors carry the code and `Retry-After` |
-| `createSignInFlow`       | the sign-in as a state machine: password, code by email or SMS, and link   |
-| `createSignUpFlow`       | registration and verification: password or none, phone, code and link      |
-| `createSecondStepFlow`   | what follows a Pending Sign-in: Second Factor, Enrolment, Identifier       |
-| `createResetRequestFlow` | asking for the link of a password reset                                    |
-| `createNewPasswordFlow`  | choosing a password with the token of a reset or an invitation             |
-| `passwordResetMessages`  | the words of those two                                                     |
-| `resetTokenOf`           | the token of such a link in a query; `withoutResetToken` removes it        |
-| `browserFlowCookies`     | the cookies that reading a Browser Flow needs, out of a `Cookie` header    |
-| `beginSignInUrl`         | the address that begins a sign-in through a Browser Flow                   |
-| `beginPasswordResetUrl`  | the address that begins a password reset through a Browser Flow            |
-| `resetFlowErrorMessage`  | what was wrong at a step of a reset or invitation flow                     |
-| `browserFlowMessages`    | the words that pages of Browser Flows add                                  |
-| `flowWayOf`, `flowWays`  | which form a flow is drawn with, and the ways it can be drawn with         |
-| `codeFlowError`          | what was wrong at a step of a code or a link; `flowCodeMessages` its words |
-| `providersOf`            | the providers a flow offers; `providerLabel` names each                    |
-| `orderProviders`         | puts them in the order that the application names them in                  |
-| `flowProviderMessages`   | the words of the buttons and of what came back from a provider             |
-| `asProviderSaid`         | tells an account a provider refused from a wrong password, where it can    |
-| `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
-| `secondStepMessages`     | the words of the second step                                               |
-| `signUpMessages`         | the words of signing up                                                    |
-| `signUpWays`             | what a Tenant's sign-in options offer a new person                         |
-| `checkNewPassword`       | what can be said of a new password before it is sent                       |
-| `signInWays`             | which ways in a Tenant's sign-in options offer                             |
-| `signInLinkOf`           | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
-| `readCode`               | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
-| `toPhoneNumber`          | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
-| `withoutGuarded`         | a flow without the ways that Turnstile guards; `isGuarded` tells one       |
-| `flowCaptchaMessages`    | what a page says of Turnstile and of its check, in English and Thai        |
+| Export                                                      | Holds                                                                                                     |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `createClient`                                              | the calls of a server: Session, options, flow, consent, sign-out; errors carry the code and `Retry-After` |
+| `beginSignInUrl`, `beginSignUpUrl`, `beginPasswordResetUrl` | the addresses that begin a flow                                                                           |
+| `browserFlowCookies`, `flowCookieName`, `sessionCookieName` | the cookies that reading a flow needs, out of a `Cookie` header                                           |
+| `isFlowId`, `isTenantId`                                    | whether a value has the shape of one                                                                      |
+| `flowWayOf`, `flowWays`                                     | which form a flow is drawn with, and the ways it can be drawn with                                        |
+| `codeFlowError`, `secondStepFlowError`                      | what was wrong at a step of a sign-in                                                                     |
+| `signUpWayOf`, `signUpErrorOf`, `signUpFlowError`           | the same for signing up                                                                                   |
+| `resetFlowErrorMessage`, `errorPageMessage`                 | the same for a password reset or invitation, and for the error page                                       |
+| `isPersonsError`                                            | tells what the person can put right from what the developer has to                                        |
+| `providersOf`, `providerLabel`, `orderProviders`            | the providers a flow offers, their names and their order                                                  |
+| `asProviderSaid`                                            | tells an account a provider refused from a wrong password, where it can                                   |
+| `isGuarded`, `withoutGuarded`                               | the ways that Turnstile guards                                                                            |
+| `isLogoutChallenge`, `signOutModeOf`, `isSignOutSetting`    | signing out of another application                                                                        |
+| `languageOfUiLocales`                                       | the language an application asked for                                                                     |
+| `isConsentChallenge`, `addressesOf`                         | the consent page                                                                                          |
+| `checkNewPassword`, `isPasswordRefusal`                     | what can be said of a new password before it is sent                                                      |
+| `readCode`, `readRecoveryCode`                              | a code from what was typed or pasted                                                                      |
+| `toPhoneNumber`, `isPhoneCountry`, `loadNumbering`          | a phone number as auth-engine takes it                                                                    |
+| `signInError`                                               | whether auth-engine could not be reached                                                                  |
 
-`getBrowserFlow` of the client reads a flow, from a server only. `browserFlowErrorMessage` and
-`errorPageMessage` say what was wrong.
+The words of the pages, in English (`en`) and Thai (`th`), are `messages` and the tables whose
+names end in `Messages`.
 
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
 

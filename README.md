@@ -5,27 +5,21 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
-**Not ready for use.** A person can sign up on Next.js with an email address or a phone number, sign
-in with a password, with a code by email or SMS, or with the link in the email, replace a forgotten
-password, accept an invitation, and go on to a Second Factor, an Enrolment or a missing email
-address or phone number where the account needs one; the other ways in are not built, and nothing is
-published to npm. The first pages that go through auth-engine's Browser Flows (signing up, signing in
-with a password, a code, the link in the email or a provider, a forgotten password, an invitation,
-and signing out of another application) are in `@katipwork/auth-engine-nextjs/flows`; they
-will replace the forwarding route. Progress is in the
+**Not ready for use, and nothing is published to npm.** Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 
-The whole setup, of auth-engine, of the proxy and of the application, is in the
-[README of the Next.js package](packages/nextjs#readme). **The lowest version of auth-engine that
-is supported is 0.5.0.**
+**To get a sign-in in a Next.js application, follow the
+[README of the Next.js package](packages/nextjs#readme):** it goes from an empty folder to a
+working sign-in on `localhost`, and then covers the other pages and going live. **The lowest
+version of auth-engine that is supported is 0.5.0.**
 
 ## Packages
 
-| Package                                            | Holds or will hold                                 | May import       |
-| -------------------------------------------------- | -------------------------------------------------- | ---------------- |
-| [`@katipwork/auth-engine-tokens`](packages/tokens) | Design tokens                                      | no framework     |
-| [`@katipwork/auth-engine-core`](packages/core)     | API client, sign-in flow, messages                 | no framework     |
-| [`@katipwork/auth-engine-nextjs`](packages/nextjs) | React components, forwarding route, server helpers | `core`, `tokens` |
+| Package                                            | Holds or will hold                          | May import       |
+| -------------------------------------------------- | ------------------------------------------- | ---------------- |
+| [`@katipwork/auth-engine-tokens`](packages/tokens) | Design tokens                               | no framework     |
+| [`@katipwork/auth-engine-core`](packages/core)     | API client, reading Browser Flows, messages | no framework     |
+| [`@katipwork/auth-engine-nextjs`](packages/nextjs) | React components, server helpers            | `core`, `tokens` |
 
 No package imports from `nextjs`. The lint enforces these borders.
 
@@ -74,11 +68,11 @@ needs, add `--with-deps` to the first command. CI runs them on Node.js 24, and s
 pull request from a fork, which cannot pull the image.
 
 To see the example application, run `pnpm build`, then `pnpm --filter @katipwork/example dev`
-with `AUTH_ENGINE_URL` and `AUTH_ENGINE_PUBLISHABLE_KEY` (and, if you like, `EXAMPLE_DEFAULT_COUNTRY`,
+with `AUTH_ENGINE_URL`, `AUTH_ENGINE_TENANT_ID` and `AUTH_ENGINE_PUBLISHABLE_KEY` (and, if you like, `EXAMPLE_DEFAULT_COUNTRY`,
 such as `TH`, and `EXAMPLE_TURNSTILE_SITE_KEY`) set to an auth-engine set up as the
 [Next.js package](packages/nextjs#readme) describes. With `AUTH_ENGINE_DEV_PROXY` set to the same
 address, `dev` also answers `/v1/`, so that the links of the emails open
-([in development](packages/nextjs#on-localhost-in-development)).
+([as here](packages/nextjs#5-add-the-files)).
 
 Nx Cloud and the analytics of Nx are off in `nx.json`, and the scripts turn off the telemetry of
 Next.js.
