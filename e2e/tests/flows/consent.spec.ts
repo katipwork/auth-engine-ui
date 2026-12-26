@@ -350,11 +350,13 @@ test('an auth-engine that cannot be reached is told, and keeps the choice', asyn
 test('pages that `allowed_urls` do not list grant nothing', async ({ page }, info) => {
   const user = await newUser(info, 'E2E_CONSENT_UNLISTED_SECRET_KEY');
   await ask(page, info, user, { client: 'Unlisted', scope: 'openid' });
+  await remember(page).uncheck();
   await button(page, 'Allow').click();
 
   await expect(alert(page)).toHaveText('Giving access is not available');
   await expect(page).toHaveURL(/\/flows\/consent\?/);
-  await expect(remember(page)).toBeChecked();
+  // Still as the person left it, so that another press does not remember what was declined.
+  await expect(remember(page)).not.toBeChecked();
 });
 
 test('the page is in the language of the Tenant or of the application', async ({ page }, info) => {

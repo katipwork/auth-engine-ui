@@ -14,6 +14,16 @@ export async function sessionToken(): Promise<string | undefined> {
 }
 
 /**
+ * The header that tells auth-engine the person's address, by which it counts answers, where the
+ * application says that it can be believed.
+ */
+export function forwardedFrom(incoming: Headers, trustForwardedFor: boolean | undefined) {
+  warnUndecided({ trustForwardedFor });
+  const address = trustForwardedFor ? incoming.get('x-forwarded-for') : null;
+  return address ? { 'X-Forwarded-For': address } : {};
+}
+
+/**
  * What the Server Action of a page does around its answer. `origin` passes on that of the post,
  * so that auth-engine holds the answer to the Tenant's `allowed_urls`.
  */
@@ -23,12 +33,9 @@ export async function answerHere(
   answer: (api: ReturnType<typeof serverClient>, incoming: Headers) => Promise<Answered>,
 ): Promise<Answered> {
   const incoming = await headers();
-  // auth-engine counts answers by the person's address.
-  warnUndecided({ trustForwardedFor });
-  const forwardedFor = trustForwardedFor ? incoming.get('x-forwarded-for') : null;
   const from = origin ? incoming.get('origin') : null;
   const api = serverClient(engine, {
-    ...(forwardedFor ? { 'X-Forwarded-For': forwardedFor } : {}),
+    ...forwardedFrom(incoming, trustForwardedFor),
     ...(from ? { Origin: from } : {}),
   });
   const answered = await answer(api, incoming);

@@ -9,11 +9,12 @@ import {
   type Language,
   type OwnUser,
 } from '@katipwork/auth-engine-core';
+import { headers } from 'next/headers.js';
 import { redirect } from 'next/navigation.js';
 import { connection } from 'next/server.js';
 import { Card, type Look } from './card.js';
 import { connectionOf, tenantIdOf, type Connection } from './config.js';
-import { answerHere, sessionToken } from './flow-answer-action.js';
+import { answerHere, forwardedFrom, sessionToken } from './flow-answer-action.js';
 import { AnswerForm } from './flow-answer-form.js';
 import type { Answered } from './flow-answer.js';
 import { answerConsent, grant } from './flow-consent-answer.js';
@@ -22,7 +23,7 @@ import type { FlowPageProps } from './flow-sign-in.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
-import { report } from './upstream.js';
+import { report, serverClient } from './upstream.js';
 import './flow-consent.css';
 
 /**
@@ -80,7 +81,9 @@ export async function Consent({ auth, searchParams, layout = 'page' }: FlowPageP
 
   if (request.skip) {
     // Nothing is remembered anew: from here that would drop what claims the application added.
-    const granted = await grant({ api: client(), challenge, token, remember: false });
+    const forwarded = forwardedFrom(await headers(), options.trustForwardedFor);
+    const api = serverClient(connectionOf(options), forwarded);
+    const granted = await grant({ api, challenge, token, remember: false });
     if (granted.redirectTo) redirect(granted.redirectTo);
     if (granted.failed === 'over') return over(auth, look, language);
     // Ended or replaced between the two calls.
