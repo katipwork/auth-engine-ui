@@ -8,7 +8,7 @@ import type { startAuthEngine } from './docker.js';
 import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
-import { setupFlowSignUp } from './flow-sign-up.js';
+import { setupFlowSignUp, setupSignUpForApplication } from './flow-sign-up.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 import { setupPasswordFlows } from './password-flows.js';
@@ -145,6 +145,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
 
   const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
   await setupConsent(engine, onStop, provider);
+  await setupSignUpForApplication(engine, provider);
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

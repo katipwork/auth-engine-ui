@@ -42,7 +42,7 @@ export function Card({
    * where the line under it is all there is to read.
    */
   focusOn?: string;
-  lead: string;
+  lead: ReactNode;
   children: ReactNode;
 }) {
   const leadId = useId();

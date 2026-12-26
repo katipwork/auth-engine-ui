@@ -248,8 +248,8 @@ For a Tenant that is an OAuth2 provider (`oauth2_provider`): people sign in to a
 at your pages, and that application needs only an OpenID Connect library, such as Auth.js.
 auth-engine's own documentation says how to register it. **The sign-in and sign-up pages need
 nothing for this.** Where a flow is for an application, it says "to continue to …" with the name of
-the application under the heading of the first step, and offers "Cancel" on the steps that auth-engine lists it on, which tells the
-application `access_denied`.
+the application under the heading of the first step, and offers "Cancel" on the steps that
+auth-engine lists it on, which tells the application `access_denied`.
 
 The consent page is the one that `oauth2_consent_url` names, with `<Consent />` on it:
 

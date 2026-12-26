@@ -90,7 +90,7 @@ test('a person signs up with a password and the code that is sent', async ({ pag
   await begin(page, info);
   await expect(heading(page, 'Create an account')).toBeVisible();
   await expect(page.getByText('We will send a code to check your email')).toBeVisible();
-  await expect(emailField(page)).toHaveAttribute('autocomplete', 'email');
+  await expect(emailField(page)).toHaveAttribute('autocomplete', 'username');
   await expect(passwordField(page)).toHaveAttribute('autocomplete', 'new-password');
   await expect(passwordField(page)).toHaveAccessibleDescription('At least 10 characters');
   await expect(page.getByText('Already have an account? Sign in')).toBeVisible();
@@ -123,7 +123,7 @@ test('a person signs up with a code by email, and no password', async ({ page },
   await expect(passwordField(page)).toHaveCount(0);
   // What was typed goes along where there is a script to take it.
   await expect(emailField(page)).toHaveValue(hasScript(info) ? email : '');
-  await expect(emailField(page)).toHaveAttribute('autocomplete', 'email');
+  await expect(emailField(page)).toHaveAttribute('autocomplete', 'username');
   await expect(link(page, 'Set a password too')).toBeVisible();
   await expect(link(page, 'Sign in')).toBeVisible();
   await emailField(page).fill(email);
@@ -487,6 +487,84 @@ test('the language of the link that began the flow is that of the page', async (
   await expect(page.locator('.ae-root')).toHaveAttribute('lang', 'th');
   await expect(heading(page, 'สร้างบัญชี')).toBeVisible();
   await expect(button(page, 'สร้างบัญชี')).toBeVisible();
+});
+
+// From another application: its page of sign-in, and on to sign up.
+async function signUpFor(page: Page, info: TestInfo, tenant: string, application: string) {
+  const query = new URLSearchParams({ client: application, scope: 'openid email' });
+  await page.goto(`${env('E2E_SIGN_OUT_OTHER_URL')}/enter?${query}`);
+  await expect(page.locator('.ae-lead')).toHaveText(`to continue to ${application}`);
+  await link(page, 'Sign up').click();
+  await expect(page).toHaveURL(
+    `${originOf(tenant)}/flows/signup?${new URL(page.url()).searchParams}`,
+  );
+  await ready(page, info);
+}
+
+const cancel = (page: Page) => button(page, 'Cancel');
+const cancelled = (page: Page) =>
+  expect(page.getByRole('heading', { name: 'Not entered: access_denied' })).toBeVisible();
+
+test('a person signs up on the way to an application, and is brought back to it', async ({
+  page,
+}, info) => {
+  const email = newEmail();
+  await signUpFor(page, info, 'APP', 'Cafe');
+  await expect(page.locator('.ae-lead')).toHaveText(
+    'to continue to CafeWe will send a code to check your email',
+  );
+  await register(page, info, email);
+  await confirm(page, (await message(email)).code!);
+
+  await expect(page).toHaveURL(/\/flows\/consent\?consent_challenge=occ_/);
+  await button(page, 'Allow').click();
+  await expect(heading(page, 'Inside')).toBeVisible();
+});
+
+test('a sign-up for an application can be cancelled at each step, which is told so', async ({
+  page,
+}, info) => {
+  await signUpFor(page, info, 'APP', 'Cafe');
+  await expect(cancel(page)).toHaveCount(1);
+  await choose(page, info, 'Sign up without a password');
+  await expect(page.locator('.ae-lead')).toContainText('to continue to Cafe');
+  await expect(cancel(page)).toHaveCount(1);
+  await cancel(page).click();
+  await cancelled(page);
+
+  const email = newEmail();
+  await signUpFor(page, info, 'APP', 'Cafe');
+  await register(page, info, email);
+  await expect(cancel(page)).toHaveCount(1);
+  await page.goto((await message(email)).link!);
+  await expect(heading(page, 'Confirm your email')).toBeVisible();
+  await expect(cancel(page)).toHaveCount(1);
+  await cancel(page).click();
+  await cancelled(page);
+});
+
+test('a sign-up for an application that is closed meanwhile can be cancelled', async ({
+  page,
+}, info) => {
+  const tenant = hasScript(info) ? 'APP_CLOSING' : 'APP_CLOSING_NO_JS';
+  const application = hasScript(info) ? 'Bakery' : 'Bakery without a script';
+  await signUpFor(page, info, tenant, application);
+  const [engine, secret] = JSON.parse(env(`E2E_FLOW_SIGNUP_${tenant}_KEYS`)) as string[];
+  const closed = await fetch(`${engine}/v1/admin/tenant/configuration`, {
+    method: 'PATCH',
+    headers: { 'X-Auth-Engine-Key': secret!, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sign_up: 'closed' }),
+  });
+  expect(closed.ok).toBe(true);
+  await emailField(page).fill(newEmail());
+  await passwordField(page).fill(password);
+  await button(page, 'Create account').click();
+
+  await expect(heading(page, 'Sign-up is closed')).toBeVisible();
+  await expect(link(page, 'Sign in')).toBeVisible();
+  await expect(cancel(page)).toHaveCount(1);
+  await cancel(page).click();
+  await cancelled(page);
 });
 
 test.describe('with a script', () => {

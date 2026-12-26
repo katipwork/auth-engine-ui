@@ -11,6 +11,11 @@
   border-radius: var(--ae-role-radius);
 }
 
+/* A button that is the only way on is as wide as the others, though it stands among links. */
+.ae-sign-in .ae-links > .ae-form:has(> .ae-submit) {
+  align-self: stretch;
+}
+
 /* Paper is white, and a browser prints no background: the light text of a dark theme would be
    all but gone. The roles of the tokens follow `color-scheme`. */
 @media print {

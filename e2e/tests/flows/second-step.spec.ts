@@ -341,6 +341,9 @@ test('a Second Factor that is turned off meanwhile is told, and the set-up is lo
       hasScript(info) ? 'second-closing' : 'second-closing-no-js',
       'A sign_in flow was answered with "second_factor_disabled".',
     );
+    // The only way on, and as wide as the buttons of the other pages.
+    const width = async (selector: string) => (await page.locator(selector).boundingBox())!.width;
+    expect(await width('.ae-card .ae-submit')).toBe(await width('.ae-header'));
     await button(page, 'Back to sign in').click();
     await expect(heading(page, 'Sign in')).toBeVisible();
   } finally {

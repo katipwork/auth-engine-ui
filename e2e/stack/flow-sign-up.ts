@@ -1,6 +1,7 @@
 // The Tenants of the tests of signing up in Browser Flows. None of them has a
 // `verification_link_url`: a flow needs none.
 import { randomBytes } from 'node:crypto';
+import type { setupSignOut } from './sign-out.js';
 import { createTenant } from './tenants.js';
 
 type Created = Awaited<ReturnType<typeof createTenant>>;
@@ -107,5 +108,40 @@ export async function setupFlowSignUp(
       created.publishableKey,
       created.secretKey,
     ]);
+  }
+}
+
+type Provider = Awaited<ReturnType<typeof setupSignOut>>;
+
+/** The Tenants that sign people up on the way to another application. */
+export async function setupSignUpForApplication(
+  engine: { senderUrl: string },
+  { engineUrl, tenant, register, site }: Provider,
+) {
+  // Those that a test closes while their page is open are one for each project.
+  for (const [name, application] of [
+    ['APP', 'Cafe'],
+    ['APP_CLOSING', 'Bakery'],
+    ['APP_CLOSING_NO_JS', 'Bakery without a script'],
+  ] as const) {
+    const created = await tenant({
+      email_code_sign_in: 'enabled',
+      email_sender: 'http',
+      http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
+    });
+    await created.limit({
+      rate_limits: {
+        browser_flow_by_client_address: 5000,
+        registration_by_client_address: 1000,
+        verification_by_client_address: 1000,
+        oauth2_authorize_by_client_address: 5000,
+        oauth2_challenge_by_client_address: 1000,
+      },
+    });
+    await register(created, application, { scope: ['openid', 'email'], skip_consent: false });
+    const origin = await site(created, 'everything');
+    await created.configure({ browser_sign_up_url: `${origin}/flows/signup` });
+    process.env[`E2E_FLOW_SIGNUP_${name}_URL`] = origin;
+    process.env[`E2E_FLOW_SIGNUP_${name}_KEYS`] = JSON.stringify([engineUrl, created.secretKey]);
   }
 }

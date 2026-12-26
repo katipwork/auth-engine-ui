@@ -1,6 +1,7 @@
 // The steps of a sign-up flow: `sign_up`, `closed`, `code` and `link`. Server only. The second
 // step, and the flow once it has become a sign-in, are drawn as those of any other.
 import {
+  clientFlowMessages,
   flowWays,
   isPasswordRefusal,
   messages,
@@ -14,6 +15,7 @@ import {
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
+import { CancelWay } from './flow-cancel.js';
 import { EmailCodeForm, PhoneCodeForm, WayLinks } from './flow-code-forms.js';
 import { CodeStep, LinkStep, reportFlowError } from './flow-code-steps.js';
 import { drawnWays, FlowNotice, reportOnce } from './flow-page.js';
@@ -100,7 +102,7 @@ function Register({
   const { language, action, csrf_token: csrfToken, values } = flow;
   const words = messages[language];
   const own = signUpMessages[language];
-  drawnWays(flow, ['password', 'email_code', 'phone_code']);
+  drawnWays(flow, ['password', 'email_code', 'phone_code', 'cancel']);
   const { way, error } = signUpWayOf(flow, query.way);
   if (!way) {
     return (
@@ -111,7 +113,9 @@ function Register({
         lead=""
         message={own.notAvailable}
         link={signIn(flow)}
-      />
+      >
+        <CancelWay flow={flow} />
+      </FlowNotice>
     );
   }
   const minLength =
@@ -162,7 +166,18 @@ function Register({
     <Card
       language={language}
       heading={own.heading}
-      lead={own[leads[way]]}
+      // Whom it is for, as at signing in, and that a code is sent.
+      lead={
+        flow.client ? (
+          <>
+            {clientFlowMessages[language].continueTo(flow.client.client_name)}
+            <br />
+            {own[leads[way]]}
+          </>
+        ) : (
+          own[leads[way]]
+        )
+      }
       {...(chosen ? { focusOn: 'flow-message' } : {})}
       {...look}
     >
@@ -187,7 +202,6 @@ function Register({
             language={language}
             action={action}
             csrfToken={csrfToken}
-            autoComplete="email"
             email={values['email'] ?? ''}
             error={under('email')}
             focused={error !== undefined}
@@ -214,6 +228,7 @@ function Register({
       <WayLinks flowId={query.id} links={links}>
         <HaveAccount flow={flow} />
       </WayLinks>
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -221,8 +236,7 @@ function Register({
 function Closed({ flow, look }: Step) {
   const { language } = flow;
   const own = signUpMessages[language];
-  // Such as `cancel`, which a later step of this library draws.
-  drawnWays(flow, []);
+  drawnWays(flow, ['cancel']);
   // A closed sign-up is told by the step. What else was wrong, with a provider, is said too.
   if (signUpErrorOf(flow)) reportSignUpError(flow);
   const said = signUpFlowError(flow, usualMinLength);
@@ -243,6 +257,7 @@ function Closed({ flow, look }: Step) {
           {to.text}
         </a>
       ) : null}
+      <CancelWay flow={flow} />
     </Card>
   );
 }

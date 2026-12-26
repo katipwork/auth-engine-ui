@@ -77,7 +77,7 @@ export function SignUpFlowForm({
           id={`${id}email`}
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           required
