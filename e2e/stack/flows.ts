@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
 import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
+import { setupFlowProviders } from './flow-providers.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
 import { setupFlowSignUp, setupSignUpForApplication } from './flow-sign-up.js';
 import { setupFlowTurnstile } from './flow-turnstile.js';
@@ -113,7 +114,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     return origin;
   };
 
-  // With a second way, and a provider, which is not drawn yet.
+  // With a second way, and a provider that cannot be started: it has no public URL.
   const main = await tenant({
     email_code_sign_in: 'enabled',
     email_sender: 'http',
@@ -148,6 +149,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
   await setupConsent(engine, onStop, provider);
   await setupSignUpForApplication(engine, provider);
+  await setupFlowProviders(engine, onStop, provider);
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

@@ -99,6 +99,8 @@ export async function startAuthEngine() {
     ].flatMap((value) => ['-e', value]);
     await docker('run', '--rm', '--network', name, ...environment, image, 'migrate');
 
+    /** The container of each instance, by its address. */
+    const instances = new Map<string, string>();
     const serve = async (trustedProxies: string, publicPort?: number) => {
       const published = publicPort ?? '';
       const id = await start(
@@ -120,6 +122,7 @@ export async function startAuthEngine() {
         const health = await fetch(`${url}/v1/health`);
         if (!health.ok) throw new Error(`Health answered ${health.status}.`);
       });
+      instances.set(url, id);
       return url;
     };
 
@@ -132,6 +135,17 @@ export async function startAuthEngine() {
       /** Trusts no proxy. It has the same database. */
       untrustingUrl: await serve(''),
       instanceCredential,
+      /** Where the containers reach this machine. */
+      gatewayAddress,
+      /**
+       * Makes `127.0.0.1:<port>` inside the instance at `url` reach the same port of this
+       * machine: auth-engine asks a provider over plain http there and nowhere else.
+       */
+      reachThisMachine: (url: string, port: number) =>
+        start(
+          ...['--network', `container:${instances.get(url)}`, '--entrypoint', 'nc', postgres],
+          ...['-lk', '-s', '127.0.0.1', '-p', `${port}`, '-e', 'nc', gatewayAddress, `${port}`],
+        ),
       /** The HTTP Sender, as auth-engine calls it and as the tests read it. */
       senderUrl: `http://receiver.test:${receiver.port}/`,
       messagesUrl: `http://${gatewayAddress}:${receiver.port}/`,

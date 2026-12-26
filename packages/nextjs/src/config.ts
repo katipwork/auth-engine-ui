@@ -3,6 +3,7 @@ import {
   isSignOutSetting,
   isTenantId,
   type Language,
+  type ProviderLooks,
   type SignOutSetting,
 } from '@katipwork/auth-engine-core';
 
@@ -51,6 +52,13 @@ export interface AuthEngineOptions {
    */
   defaultCountry?: string | undefined;
   /**
+   * How the button of a Sign-in Provider is named on the pages of `/flows`, by the name of the
+   * provider: `{ line: { label: 'LINE', icon: '/line.svg' } }`. Without it a provider of kind
+   * `oidc` shows its name. `google` and `github` have their own marks and take a label only.
+   * `icon` is what `logo` can be.
+   */
+  providers?: ProviderLooks | undefined;
+  /**
    * What signing out of another application signs a person out of, on the `<SignOut />` page:
    * `'everything'` (when left out), `'application'`, or one of them for each client id.
    */
@@ -84,6 +92,45 @@ const isWebAddress = (value: string) => {
 
 const isOrigin = (value: string) =>
   isWebAddress(value) && new URL(value).origin === value.replace(/\/$/, '');
+
+// As auth-engine names a Sign-in Provider.
+const providerNames = /^[a-z][a-z0-9-]{0,31}$/;
+
+const isImage = (value: string) => isPath(value) || isWebAddress(value);
+
+function checkProviders(providers: unknown) {
+  if (typeof providers !== 'object' || providers === null || Array.isArray(providers)) {
+    throw new Error(
+      'createAuthEngine: `providers` has to be `{ <name>: { label, icon? } }`, by the names of ' +
+        'the Sign-in Providers of the Tenant.',
+    );
+  }
+  for (const [name, look] of Object.entries(providers as Record<string, unknown>)) {
+    if (!providerNames.test(name)) {
+      throw new Error(
+        `createAuthEngine: \`providers.${name}\` is not the name of a Sign-in Provider: lower-case ` +
+          'letters, digits and hyphens, beginning with a letter.',
+      );
+    }
+    const { label, icon } = (look ?? {}) as { label?: unknown; icon?: unknown };
+    if (typeof label !== 'string' || !label.trim()) {
+      throw new Error(`createAuthEngine: \`providers.${name}.label\` is missing or blank.`);
+    }
+    if (icon === undefined) continue;
+    if (name === 'google' || name === 'github') {
+      throw new Error(
+        `createAuthEngine: \`providers.${name}.icon\` cannot be given: the mark of this provider ` +
+          'is drawn as its company asks.',
+      );
+    }
+    if (typeof icon !== 'string' || !isImage(icon)) {
+      throw new Error(
+        `createAuthEngine: \`providers.${name}.icon\` has to be a path of the application, such ` +
+          'as "/line.svg", or an http or https address, with no user or password.',
+      );
+    }
+  }
+}
 
 const refuseSecretKey = (publishableKey: string | undefined) => {
   if (publishableKey?.trim().startsWith('sk_')) {
@@ -136,12 +183,13 @@ export function checkOptions(options: AuthEngineOptions): void {
     throw new Error('createAuthEngine: `appName` is blank. Give a name or leave it out.');
   }
   const { logo } = options;
-  if (logo !== undefined && !isPath(logo) && !isWebAddress(logo)) {
+  if (logo !== undefined && !isImage(logo)) {
     throw new Error(
       'createAuthEngine: `logo` has to be a path of the application, such as "/logo.svg", ' +
         'or an http or https address, with no user or password.',
     );
   }
+  if (options.providers !== undefined) checkProviders(options.providers);
   if (options.signOut !== undefined && !isSignOutSetting(options.signOut)) {
     throw new Error(
       "createAuthEngine: `signOut` has to be 'everything', 'application', or " +

@@ -92,7 +92,7 @@ export async function setupFlowCodes(
   });
 }
 
-/** A Sign-in Provider, whose button no page draws yet. */
+/** A Sign-in Provider. */
 export async function addProvider(url: string, secretKey: string) {
   const response = await fetch(`${url}/v1/admin/tenant/configuration/sign-in-providers/google`, {
     method: 'PUT',

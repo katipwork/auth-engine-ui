@@ -194,15 +194,6 @@ test('a Tenant without cookie mode is told so, and no browser is sent on', async
   await expect(page).toHaveURL(`${env('E2E_FLOWS_NO_COOKIE_URL')}/flows/login`);
 });
 
-test('a way that is not drawn yet is left out, and the developer is told', async ({
-  page,
-}, info) => {
-  await begin(page, info);
-
-  await expect(page.locator('form')).toHaveCount(1);
-  await expectLogged('main', 'The way "provider" of a flow is not drawn yet.');
-});
-
 for (const [setup, origin, log] of [
   ['with flows turned off', 'E2E_FLOWS_OFF_URL', 'off'],
   ['with a wrong `tenantId`', 'E2E_FLOWS_WRONG_TENANT_URL', 'wrong-tenant'],

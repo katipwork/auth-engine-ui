@@ -1,0 +1,40 @@
+/* The buttons of the Sign-in Providers, and the divider between them and the other ways. */
+.ae-sign-in .ae-providers {
+  display: grid;
+  gap: 10px;
+}
+
+.ae-sign-in .ae-provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: var(--ae-role-font-weight-text);
+  /* A name can be long, and one word. */
+  overflow-wrap: anywhere;
+}
+
+.ae-sign-in .ae-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.ae-sign-in .ae-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--ae-role-color-text-muted);
+  font-size: var(--ae-role-font-size-small);
+}
+
+.ae-sign-in .ae-or::before,
+.ae-sign-in .ae-or::after {
+  flex: 1;
+  height: var(--ae-role-border-width);
+  background: var(--ae-role-color-line);
+  content: '';
+}

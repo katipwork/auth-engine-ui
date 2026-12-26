@@ -22,6 +22,10 @@ export const auth = createAuthEngine({
   defaultCountry: process.env['EXAMPLE_DEFAULT_COUNTRY'],
   // For the ways that a Tenant guards with Turnstile. Public, unlike its secret.
   turnstileSiteKey: process.env['EXAMPLE_TURNSTILE_SITE_KEY'],
+  // The JSON of `{ "line": { "label": "LINE", "icon": "/line.svg" } }`.
+  providers: process.env['EXAMPLE_PROVIDERS']
+    ? JSON.parse(process.env['EXAMPLE_PROVIDERS'])
+    : undefined,
   // For `/flows/logout`, where another application sends a person who signs out there.
   signOut: signOut?.startsWith('{') ? JSON.parse(signOut) : (signOut as SignOutSetting | undefined),
   // Only where a proxy in front writes X-Forwarded-For itself.

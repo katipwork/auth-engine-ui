@@ -16,8 +16,8 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
 `/flows` has: **signing up**, **signing in** (with an email address and a password, with a code
-sent by email or SMS, or with the link in that email), with **the second step** that either can go
-on to, **a forgotten password**, **an invitation**, and **signing in for and out of another
+sent by email or SMS, with the link in that email, or with Google, GitHub or another provider),
+with **the second step** that either can go on to, **a forgotten password**, **an invitation**, and **signing in for and out of another
 application**, with its consent page. All can be used in one application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
@@ -161,6 +161,61 @@ A way to a code that the Tenant guards with Turnstile needs `turnstileSiteKey`; 
 
 The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
 was sent is shown on the password form, also when it was a code that was asked for.
+
+### Google, GitHub and other providers
+
+While the Tenant has a Sign-in Provider, `<SignIn />` and `<SignUp />` draw a button for each,
+"Continue with …", above the other ways, in one form that the browser posts to auth-engine. The
+person goes to the provider and comes back signed in, or at the next step: a Second Factor, a
+missing email address or phone number, or the consent page. Somebody new gets an account, and
+somebody who has one is signed in by it, from either page. A sign-up that is closed offers none.
+
+**At auth-engine**, the deployer sets `AUTH_ENGINE_PUBLIC_URL`, and the Tenant adds the provider:
+
+```sh
+curl -X PUT "$AUTH_ENGINE_URL/v1/admin/tenant/configuration/sign-in-providers/google" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"client_id": "…", "client_secret": "…"}'
+```
+
+`google` and `github` are those two. Any other name is a provider that speaks OpenID Connect, and
+takes its `issuer` as well.
+
+**At the provider**, register the `sign_in_callback_url` that the Tenant's configuration shows as
+the address to redirect to. It is one address for all providers. Your `allowed_urls` need no entry
+for the way back.
+
+**The buttons.** Google and GitHub are drawn with their names and marks. The mark of Google has
+Google's colours, and that of GitHub the colour of the words; the button itself takes the look of
+the others. Another provider shows its name, unless the configuration says otherwise:
+
+```ts
+createAuthEngine({
+  // …
+  providers: {
+    line: { label: 'LINE', icon: '/line.svg' },
+    google: { label: 'Google Workspace' }, // the mark stays
+  },
+});
+```
+
+`label` takes the place of the name in "Continue with …". `icon` is what `logo` can be, a path of
+your application or an http or https address, and is shown 20 pixels square. `google` and `github`
+take no `icon`. Nothing is asked of anybody to draw the built-in marks.
+
+**What came back** is said over the form. A change of mind at the provider is told as news and not
+as a failure. An email address that has an account already, where auth-engine does not link the
+two, says to sign in the way the person did before; your application can link the provider to the
+account afterwards with auth-engine's User API, for which these pages have no screen. A refused
+client id or secret, or no `AUTH_ENGINE_PUBLIC_URL`, shows as "not available", and your server's
+log names it. At signing in, an account that may not be used, such as a suspended one, is
+answered with the same code as a wrong password, and the page says that the email or password is
+not right.
+
+Nothing typed in the form goes through the provider, so a User made there has no Traits.
+
+**Not tried with a real provider.** The tests run against a provider of OpenID Connect of their
+own. For Google and GitHub they try the button, and for GitHub the address it leads to.
 
 ### The second step
 
@@ -350,11 +405,8 @@ Both pages are answered by a press on them. The library cannot set a header, so 
   `Content-Security-Policy: frame-ancestors 'none'`. A frame of another site has no Session cookie
   and shows nothing to press on the consent page, but a page on another host of your own domain
   does send it.
-- **Content Security Policy.** Where a page has a `form-action`, it has to list every origin that
-  the redirects reach, or Chrome stops them for a browser with no script: `'self'`, the origin of
-  auth-engine's public URL (`AUTH_ENGINE_PUBLIC_URL`), and the origin of each redirect address and
-  `post_logout_redirect_uris` of your Clients. Such as
-  `form-action 'self' https://id.example.com https://forum.example.com`.
+- **Content Security Policy.** What `form-action` needs for these pages is under
+  "Headers: what is yours to do".
 - Each sets `<meta name="referrer" content="same-origin">` for itself, since Next.js refuses a form
   whose `Origin` a `no-referrer` policy has hidden.
 - **Behind a proxy**, set `trustForwardedFor: true`, so that auth-engine counts answers by the
@@ -505,9 +557,19 @@ auth-engine on two ports of `localhost`, where the links of the emails do not op
 - **`Cache-Control`.** Nothing to do. The pages are rendered for each request, and Next.js answers
   them `no-store`. Do not put a cache in front that ignores it.
 - **`Content-Security-Policy`.** If your pages have one, its `form-action` has to allow every
-  address the form and the redirects after it can reach: `'self'`, the origin of `browserUrl` where
-  it is set, and the origin of every address a flow returns to. Some browsers apply `form-action`
-  to redirects. The library cannot set a header of your pages.
+  address that a form and the redirects after it can reach: some browsers, Chrome among them,
+  apply it to redirects too. The library cannot set a header of your pages. List:
+  - `'self'`, and the origin of `browserUrl` where it is set;
+  - the origin of every address a flow returns to;
+  - for a sign-in for another application, and for the consent and sign-out pages: the origin of
+    auth-engine's public URL (`AUTH_ENGINE_PUBLIC_URL`), and that of each redirect address and
+    `post_logout_redirect_uris` of your Clients;
+  - with Sign-in Providers: the origin of auth-engine's public URL, and that of the page each
+    provider signs people in at, such as `https://accounts.google.com` and `https://github.com`,
+    and of any other that it sends the browser on to without stopping.
+
+  Such as `form-action 'self' https://id.example.com https://accounts.google.com`.
+
 - **Referrer.** The browser's default is enough: the address of a flow alone opens nothing. Do not
   set `no-referrer` for these pages, which makes the browser hide the `Origin` of the form too, one
   of the things auth-engine checks. Nor `unsafe-url`.
@@ -527,12 +589,6 @@ server.
 | every flow "has expired"                       | one host (or `localhost` for both), HTTPS, cookies, and that `tenantId` and `publishableKey` are of one Tenant                                               |
 | "Signing in is not available"                  | the server's log: the Publishable Key, `session_cookie`, or a sender that is not configured                                                                  |
 | the page for errors                            | the server's log: such as `returnTo` not in `allowed_urls`                                                                                                   |
-
-### Not drawn yet
-
-A flow can offer what `/flows` cannot draw so far: a provider. Such a way is left out, and your
-server's log names it. A step that is not drawn says so to the person, and the log names it too. Do
-not turn Browser Flows on for a Tenant whose people need one of them.
 
 ## How it works
 
@@ -812,6 +868,7 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
 | `signOut`           | what `<SignOut />` of `/flows` signs a person out of; see "Browser Flows"               |
+| `providers`         | how the buttons of providers on `/flows` are named; see "Browser Flows"                 |
 
 Each way in has a page of its own, and you place one component on each. `pages` names those
 paths, once. `pages` and each path in it may be left out: a link to a page that is not named is not

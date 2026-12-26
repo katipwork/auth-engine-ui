@@ -7,6 +7,7 @@ import {
 } from './browser-flow.js';
 import { captchaFlowError, isGuarded } from './flow-captcha.js';
 import { duration } from './code-messages.js';
+import { flowProviderMessages, isProviderCode } from './flow-providers.js';
 import { messages, type Language } from './messages.js';
 import { secondStepMessages } from './second-step-messages.js';
 
@@ -109,7 +110,12 @@ export function codeFlowError(
   const words = messages[language];
   const captcha = captchaFlowError(error.code, language);
   if (captcha) return { message: captcha };
+  if (isProviderCode(error.code)) {
+    return { message: flowProviderMessages[language].said[error.code] };
+  }
   switch (error.code) {
+    case 'account_refused':
+      return { message: flowProviderMessages[language].refused };
     case 'invalid_credentials':
     case 'invalid_code':
       if (step === 'code') return { field: 'code', message: words.wrongCode };
@@ -137,6 +143,9 @@ export function codeFlowError(
     case 'smtp_sender_not_configured':
     case 'http_sender_not_configured':
     case 'captcha_secret_rejected':
+    case 'provider_rejected_client':
+    case 'provider_not_found':
+    case 'public_url_not_configured':
       return { message: words.notAvailable };
   }
   return { message: browserFlowErrorMessage(error, language) };
@@ -163,4 +172,8 @@ export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
     'password_breached',
     'captcha_required',
     'captcha_failed',
+    'access_denied',
+    'link_required',
+    'registration_closed',
+    'account_refused',
   ].includes(code);

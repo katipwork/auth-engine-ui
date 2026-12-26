@@ -1,0 +1,103 @@
+// The Sign-in Providers on the first step of a flow. Server only.
+import {
+  flowProviderMessages,
+  providerLabel,
+  providersOf,
+  type BrowserFlow,
+  type ProviderLooks,
+} from '@katipwork/auth-engine-core';
+import type { ReactNode } from 'react';
+import { Card, type Look } from './card.js';
+import { CancelWay } from './flow-cancel.js';
+import { ProviderFlowForm } from './flow-provider-form.js';
+import './flow-providers.css';
+
+/**
+ * The buttons, one under the other, above the other ways, and the divider under them. Nothing
+ * where the flow offers no provider.
+ */
+export function ProviderWays({
+  flow,
+  looks,
+  alone,
+}: {
+  flow: BrowserFlow;
+  looks: ProviderLooks;
+  /** Nothing stands under them, and so no divider either. */
+  alone?: boolean;
+}) {
+  const { language, action, csrf_token: csrfToken } = flow;
+  const providers = providersOf(flow);
+  if (providers.length === 0) return null;
+  const words = flowProviderMessages[language];
+  return (
+    <>
+      <ProviderFlowForm
+        key={action}
+        action={action}
+        csrfToken={csrfToken}
+        buttons={providers.map((provider) => ({
+          name: provider.name,
+          kind: provider.kind,
+          text: words.continueWith(providerLabel(provider, looks)),
+          icon: Object.hasOwn(looks, provider.name) ? looks[provider.name]!.icon : undefined,
+        }))}
+      />
+      {alone ? null : <p className="ae-or">{words.or}</p>}
+    </>
+  );
+}
+
+/**
+ * The person changed their mind at the provider, which is not a failure: it is told as news and
+ * not as what was wrong.
+ */
+export const cancelledWords = (flow: BrowserFlow, error: BrowserFlow['error']) =>
+  error?.code === 'access_denied'
+    ? flowProviderMessages[flow.language].said.access_denied
+    : undefined;
+
+/** The first step of a Tenant that has providers and no other way. */
+export function ProvidersOnly({
+  flow,
+  looks,
+  look,
+  heading,
+  lead,
+  cancelled,
+  message,
+  children,
+}: {
+  flow: BrowserFlow;
+  looks: ProviderLooks;
+  look: Look;
+  heading: string;
+  lead: ReactNode;
+  cancelled: string | undefined;
+  /** What was wrong. */
+  message: string | undefined;
+  /** What stands under the buttons. */
+  children?: ReactNode;
+}) {
+  return (
+    <Card
+      language={flow.language}
+      heading={heading}
+      lead={lead}
+      {...(cancelled || message ? { focusOn: 'flow-notice flow-message' } : {})}
+      {...look}
+    >
+      {cancelled ? (
+        <div className="ae-notice" role="status" id="flow-notice">
+          {cancelled}
+        </div>
+      ) : null}
+      <div className="ae-alert" role="alert" id="flow-message">
+        {message}
+      </div>
+      <ProviderWays flow={flow} looks={looks} alone />
+      {children}
+      <CancelWay flow={flow} />
+    </Card>
+  );
+}

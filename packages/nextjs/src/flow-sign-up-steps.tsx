@@ -5,6 +5,7 @@ import {
   flowWays,
   isPasswordRefusal,
   messages,
+  providersOf,
   signUpErrorOf,
   signUpFlowError,
   signUpMessages,
@@ -12,6 +13,7 @@ import {
   type BrowserFlow,
   type FlowWay,
   type PhoneCountry,
+  type ProviderLooks,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
@@ -19,6 +21,7 @@ import { CancelWay } from './flow-cancel.js';
 import { EmailCodeForm, PhoneCodeForm, WayLinks } from './flow-code-forms.js';
 import { CodeStep, LinkStep, reportFlowError } from './flow-code-steps.js';
 import { drawnWays, FlowNotice, reportOnce } from './flow-page.js';
+import { cancelledWords, ProvidersOnly, ProviderWays } from './flow-providers.js';
 import { SignUpFlowForm } from './flow-sign-up-form.js';
 import './flow-codes.css';
 
@@ -42,11 +45,20 @@ export function drawSignUpStep(
   look: Look,
   query: Query,
   defaultCountry: PhoneCountry | undefined,
+  looks: ProviderLooks,
 ): ReactNode {
   if (flow.kind !== 'sign_up') return null;
   switch (flow.step) {
     case 'sign_up':
-      return <Register flow={flow} look={look} query={query} defaultCountry={defaultCountry} />;
+      return (
+        <Register
+          flow={flow}
+          look={look}
+          query={query}
+          defaultCountry={defaultCountry}
+          looks={looks}
+        />
+      );
     case 'closed':
       return <Closed flow={flow} look={look} />;
     case 'code':
@@ -98,13 +110,39 @@ function Register({
   look,
   query,
   defaultCountry,
-}: Step & { query: Query; defaultCountry: PhoneCountry | undefined }) {
+  looks,
+}: Step & { query: Query; defaultCountry: PhoneCountry | undefined; looks: ProviderLooks }) {
   const { language, action, csrf_token: csrfToken, values } = flow;
   const words = messages[language];
   const own = signUpMessages[language];
-  drawnWays(flow, ['password', 'email_code', 'phone_code', 'cancel']);
-  const { way, error } = signUpWayOf(flow, query.way);
+  drawnWays(flow, ['password', 'email_code', 'phone_code', 'provider', 'cancel']);
+  const { way, error: told } = signUpWayOf(flow, query.way);
+  const cancelled = cancelledWords(flow, told);
+  const error = cancelled ? undefined : told;
+  const news = cancelled ? (
+    <div className="ae-notice" role="status" id="flow-notice">
+      {cancelled}
+    </div>
+  ) : null;
   if (!way) {
+    if (providersOf(flow).length > 0) {
+      if (error) reportSignUpError(flow);
+      return (
+        <ProvidersOnly
+          flow={flow}
+          looks={looks}
+          look={look}
+          heading={own.heading}
+          lead={flow.client && clientFlowMessages[language].continueTo(flow.client.client_name)}
+          cancelled={cancelled}
+          message={error && signUpFlowError(flow, usualMinLength)?.message}
+        >
+          <div className="ae-links">
+            <HaveAccount flow={flow} />
+          </div>
+        </ProvidersOnly>
+      );
+    }
     return (
       <FlowNotice
         {...look}
@@ -178,9 +216,15 @@ function Register({
           own[leads[way]]
         )
       }
-      {...(chosen ? { focusOn: 'flow-message' } : {})}
+      {...(chosen
+        ? { focusOn: 'flow-message' }
+        : cancelled
+          ? { focusOn: 'flow-notice flow-message' }
+          : {})}
       {...look}
     >
+      {news}
+      <ProviderWays flow={flow} looks={looks} />
       {way === 'phone_code' ? (
         <PhoneCodeForm
           key={action}
@@ -240,6 +284,7 @@ function Closed({ flow, look }: Step) {
   // A closed sign-up is told by the step. What else was wrong, with a provider, is said too.
   if (signUpErrorOf(flow)) reportSignUpError(flow);
   const said = signUpFlowError(flow, usualMinLength);
+  const cancelled = cancelledWords(flow, signUpErrorOf(flow));
   const to = signIn(flow);
   return (
     <Card
@@ -249,8 +294,13 @@ function Closed({ flow, look }: Step) {
       focusOn=""
       {...look}
     >
+      {cancelled ? (
+        <div className="ae-notice" role="status">
+          {cancelled}
+        </div>
+      ) : null}
       <div className="ae-alert" role="alert" id="flow-message">
-        {said?.message}
+        {cancelled ? null : said?.message}
       </div>
       {to ? (
         <a className="ae-submit" href={to.href}>

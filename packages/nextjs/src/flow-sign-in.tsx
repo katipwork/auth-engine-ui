@@ -1,4 +1,5 @@
 import {
+  asProviderSaid,
   AuthEngineError,
   browserFlowCookies,
   browserFlowMessages,
@@ -12,6 +13,7 @@ import {
   isPhoneCountry,
   messages,
   passwordResetMessages,
+  providersOf,
   signInError,
   signUpMessages,
   type BrowserFlow,
@@ -38,6 +40,7 @@ import {
 } from './flow-page.js';
 import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
+import { cancelledWords, ProvidersOnly, ProviderWays } from './flow-providers.js';
 import { drawSecondStep } from './flow-second-steps.js';
 import { drawSignUpStep } from './flow-sign-up-steps.js';
 import { drawGuarded } from './flow-captcha-page.js';
@@ -213,11 +216,13 @@ function defaultCountryOf(auth: AuthEngine) {
 // Chosen by the `kind` and the `step` of the flow. A later step is added here.
 function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const { language } = flow;
+  const looks = auth[internals].options.providers ?? {};
+  flow = asProviderSaid(flow);
   const reset = drawPasswordStep(flow, look);
   if (reset) return reset;
   const second = drawSecondStep(flow, look, query, defaultCountryOf(auth));
   if (second) return second;
-  const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth));
+  const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks);
   if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
     return <Credentials auth={auth} flow={flow} look={look} query={query} />;
@@ -272,9 +277,36 @@ function Credentials({
   const { language, values, notice } = flow;
   const reset = passwordResetMessages[language];
   // Only for what it writes to the log: which of them are shown is for `flowWayOf` to say.
-  drawnWays(flow, ['password', 'email_code', 'phone_code', 'cancel']);
-  const { way, error } = flowWayOf(flow, query.way);
+  drawnWays(flow, ['password', 'email_code', 'phone_code', 'provider', 'cancel']);
+  const looks = auth[internals].options.providers ?? {};
+  const { way, error: told } = flowWayOf(flow, query.way);
+  const cancelled = cancelledWords(flow, told);
+  const error = cancelled ? undefined : told;
   if (!way) {
+    reportFlowError(flow);
+    if (providersOf(flow).length > 0) {
+      return (
+        <ProvidersOnly
+          flow={flow}
+          looks={looks}
+          look={look}
+          heading={messages[language].signIn}
+          lead={
+            flow.client
+              ? clientFlowMessages[language].continueTo(flow.client.client_name)
+              : messages[language].signInLead
+          }
+          cancelled={cancelled}
+          message={error && codeFlowError(error, flow.step, language).message}
+        >
+          {flow.sign_up_url ? (
+            <div className="ae-links">
+              <NoAccount href={flow.sign_up_url} language={language} />
+            </div>
+          ) : null}
+        </ProvidersOnly>
+      );
+    }
     return (
       <FlowNotice
         {...look}
@@ -289,13 +321,18 @@ function Credentials({
   reportFlowError(flow);
   // Chosen since the answer, so that the person is taken to the top of a new screen.
   const chosen = query.way === way;
-  // Why the person is here, after a password was set: said on whichever way is shown.
-  const set = notice ? (
+  // Why the person is here, after a password was set, and that they came back from a provider
+  // without going on: said on whichever way is shown.
+  const news = Boolean(notice) || cancelled !== undefined;
+  const set = news ? (
     <div className="ae-notice" role="status" id="flow-notice">
-      {notice === 'password_changed' ? reset.resetDone : reset.invitationDone}
+      {notice ? (notice === 'password_changed' ? reset.resetDone : reset.invitationDone) : null}
+      {notice && cancelled ? <br /> : null}
+      {cancelled}
     </div>
   ) : null;
-  const read = notice ? 'flow-notice flow-message' : 'flow-message';
+  const read = news ? 'flow-notice flow-message' : 'flow-message';
+  const providers = <ProviderWays flow={flow} looks={looks} />;
   // Where the page of today asks: under the password, and by SMS where there is no email.
   const asks = way === 'password' || (way === 'phone_code' && flowWays(flow).length === 1);
   const links = (
@@ -310,9 +347,14 @@ function Credentials({
         flow={flow}
         flowId={query.id}
         error={error}
-        notice={set}
+        notice={
+          <>
+            {set}
+            {providers}
+          </>
+        }
         // Read with the heading where no field takes the focus to be described by it.
-        focusOn={chosen || (notice && !error) ? read : undefined}
+        focusOn={chosen || (news && !error) ? read : undefined}
         defaultCountry={defaultCountryOf(auth)}
         links={links}
         look={look}
@@ -335,6 +377,7 @@ function Credentials({
       {/* The field with the focus is described by it, so that it is read out, until there is
           something wrong to say instead. */}
       {set}
+      {providers}
       {/* There from the start, so that the field with the focus can be described by it. */}
       <div className="ae-alert" role="alert" id="flow-message">
         {error ? codeFlowError(error, flow.step, language).message : null}
@@ -345,7 +388,7 @@ function Credentials({
         action={flow.action}
         csrfToken={flow.csrf_token}
         email={values['email'] ?? ''}
-        describedBy={error ? 'flow-message' : notice && !chosen ? 'flow-notice' : undefined}
+        describedBy={error ? 'flow-message' : news && !chosen ? 'flow-notice' : undefined}
         forgotPasswordUrl={flow.password_reset_url}
       />
       {links}

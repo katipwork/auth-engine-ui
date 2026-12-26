@@ -22,6 +22,9 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `browserFlowMessages`    | the words that pages of Browser Flows add                                  |
 | `flowWayOf`, `flowWays`  | which form a flow is drawn with, and the ways it can be drawn with         |
 | `codeFlowError`          | what was wrong at a step of a code or a link; `flowCodeMessages` its words |
+| `providersOf`            | the providers a flow offers; `providerLabel` names each                    |
+| `flowProviderMessages`   | the words of the buttons and of what came back from a provider             |
+| `asProviderSaid`         | tells an account a provider refused from a wrong password, where it can    |
 | `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`     | the words of the second step                                               |
 | `signUpMessages`         | the words of signing up                                                    |
