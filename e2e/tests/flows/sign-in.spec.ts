@@ -372,6 +372,32 @@ test.describe('with a script', () => {
     await expect(page).toHaveURL(url);
   });
 
+  test('where the page stays after sending, the button works again by itself', async ({
+    page,
+  }, info) => {
+    await page.clock.install();
+    await begin(page, info);
+    let posts = 0;
+    // A navigation that comes to nothing, as one that the person stops.
+    await page.route('**/browser/flows/**', (route) => {
+      posts += 1;
+      return route.fulfill({ status: 204 });
+    });
+    await submit(page, userOf('ada', info));
+    await expect.poll(() => posts).toBe(1);
+
+    await page.clock.fastForward(5_000);
+    await expect(submitButton(page)).toHaveAttribute('aria-disabled', 'true');
+    await submitButton(page).click({ force: true });
+    await page.clock.fastForward(6_000);
+    await expect(submitButton(page)).not.toHaveAttribute('aria-disabled');
+    // The press made during the wait posted nothing.
+    expect(posts).toBe(1);
+
+    await submitButton(page).click();
+    await expect.poll(() => posts).toBe(2);
+  });
+
   test('a second press posts nothing, and a page brought back can be sent again', async ({
     page,
   }, info) => {

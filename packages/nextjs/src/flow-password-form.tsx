@@ -1,9 +1,10 @@
 'use client';
 
-// A plain form that the browser posts to auth-engine. It works before and without its script,
-// which only shows the password, says what is missing and holds back a second press.
+// It works before and without its script, which only shows the password, says what is missing
+// and, as every form of a flow does, holds back a second press.
 import { messages, type Language } from '@katipwork/auth-engine-core';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { FlowForm, FlowSubmit } from './flow-form.js';
 
 const never = () => () => {};
 
@@ -28,26 +29,13 @@ export function PasswordFlowForm({
     () => false,
   );
   const [shown, setShown] = useState(false);
-  const [sent, setSent] = useState(false);
   const [invalid, setInvalid] = useState<{ email?: boolean; password?: boolean }>({});
-  const sending = useRef(false);
   const id = useId();
   const words = messages[language];
   // The field to type in again: the password, unless there is no address to go with it.
   const focused = describedBy ? (email ? 'password' : 'email') : undefined;
 
-  // A page that the browser brings back keeps its state, and its button has to work.
-  useEffect(() => {
-    const again = () => {
-      sending.current = false;
-      setSent(false);
-    };
-    window.addEventListener('pageshow', again);
-    return () => window.removeEventListener('pageshow', again);
-  }, []);
-
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    if (sending.current) return event.preventDefault();
     const field = (name: string) =>
       event.currentTarget.elements.namedItem(name) as HTMLInputElement;
     const wrong = {
@@ -57,10 +45,8 @@ export function PasswordFlowForm({
     setInvalid(wrong);
     if (wrong.email || wrong.password) {
       event.preventDefault();
-      return field(wrong.email ? 'email' : 'password').focus();
+      field(wrong.email ? 'email' : 'password').focus();
     }
-    sending.current = true;
-    setSent(true);
   };
   const fieldState = (name: 'email' | 'password') => ({
     // Read with the field that is given the focus when the page has loaded.
@@ -81,10 +67,14 @@ export function PasswordFlowForm({
     ) : null;
 
   return (
-    // The browser's own words stand in until ours can be shown.
-    <form className="ae-form" method="post" action={action} noValidate={ready} onSubmit={submit}>
-      <input type="hidden" name="csrf_token" value={csrfToken} />
-      <input type="hidden" name="method" value="password" />
+    <FlowForm
+      action={action}
+      csrfToken={csrfToken}
+      method="password"
+      // The browser's own words stand in until ours can be shown.
+      noValidate={ready}
+      onSubmit={submit}
+    >
       <div className="ae-field">
         <label htmlFor={`${id}email`}>{words.email}</label>
         <input
@@ -128,10 +118,7 @@ export function PasswordFlowForm({
         </div>
         {fieldError('password', words.enterPassword)}
       </div>
-      {/* Not disabled while it sends, which would take the focus away from it. */}
-      <button type="submit" className="ae-submit" aria-disabled={sent || undefined}>
-        {words.signIn}
-      </button>
-    </form>
+      <FlowSubmit>{words.signIn}</FlowSubmit>
+    </FlowForm>
   );
 }
