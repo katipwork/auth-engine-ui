@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BrowserFlow, BrowserFlowError } from './browser-flow.js';
-import { codeFlowError, flowWayOf, flowWays, isPersonsError } from './flow-codes.js';
+import {
+  codeFlowError,
+  flowCodeMessages,
+  flowWayOf,
+  flowWays,
+  isPersonsError,
+} from './flow-codes.js';
 import { messages } from './messages.js';
 
 const flow = (
@@ -102,6 +108,9 @@ describe('what was wrong', () => {
       messages.en.smsLimit(90),
     );
     expect(said('rate_limited', 'code', { retry_after_seconds: 42 }).message).toBe(
+      flowCodeMessages.en.wait(42),
+    );
+    expect(said('rate_limited', 'credentials', { retry_after_seconds: 42 }).message).toBe(
       messages.en.wait(42),
     );
   });

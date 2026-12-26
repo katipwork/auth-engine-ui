@@ -171,7 +171,7 @@ test('another code is asked for, at once or when the countdown is over', async (
   await button(page, 'Send again').click();
 
   // auth-engine has not seen a minute go by, and says how long is left.
-  await expect(alert(page)).toContainText('Too many tries. You can try again in');
+  await expect(alert(page)).toContainText('Not yet. You can try again in');
   expect(posts.map((body) => body.get('method'))).toEqual(['new_code']);
   await ready(page, info);
   // The code in hand works.

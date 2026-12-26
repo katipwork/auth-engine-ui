@@ -53,6 +53,9 @@ const thai = (seconds: number) => {
   return `${count} ${unit}`;
 };
 
+/** A wait in words: "90 seconds" is "2 minutes". */
+export const duration = { en: english, th: thai };
+
 export const codeMessages: { en: CodeMessages; th: CodeMessages } = {
   en: {
     useCode: 'Get a code by email instead',

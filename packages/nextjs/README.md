@@ -15,14 +15,15 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
-`/flows` has: **signing in with an email address and a password**, **a forgotten password** and
-**an invitation**. Both can be used in one
+`/flows` has: **signing in** (with an email address and a password, with a code sent by email or
+SMS, or with the link in that email), **a forgotten password** and **an invitation**. Both can be
+used in one
 application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
-only shows the password, says what is missing and holds back a second press. No forwarding route is
-needed. It needs **auth-engine 0.5.0 or newer**.
+only helps: it shows the password, says what is missing, holds back a second press, reads a phone
+number and counts down to the next code. No forwarding route is needed. It needs **auth-engine 0.5.0 or newer**.
 
 ### The application
 
@@ -223,6 +224,33 @@ auth-engine counts wrong passwords by it, so that a client that writes another g
 Without the rewrite, `browserUrl: 'http://localhost:8080'` in `createAuthEngine` runs the pages and
 auth-engine on two ports of `localhost`, where the links of the emails do not open.
 
+### Codes by email and SMS, and the link in the email
+
+The page offers what the Tenant has turned on: a code by email where `identifier_kinds` lists
+`email` and `email_code_sign_in` is `enabled`, a code by SMS where it lists `phone`. A Tenant of
+phone numbers only has no password form. Each way is a form of its own, which a link leads to with
+`?way=` added to the address of the flow.
+
+The Tenant needs a sender (SMTP, or the HTTP Sender), and `sms_allowed_prefixes` for SMS.
+**`sign_in_link_url` is not needed**, and has no part in a flow: the link in the email of a flow
+goes to auth-engine at `/v1/` on the origin of your pages, which sends the browser on to
+`browser_sign_in_url`. So the link works only where one host serves both, behind a proxy. On
+localhost with two ports the codes work and the link does not.
+
+**Phone numbers.** auth-engine takes `+66812345678` only. With `defaultCountry` set, a script
+turns `081 234 5678` into that form as the form is sent. Without a script the field shows an
+example with the country code.
+
+**Without a script** also: "Send again" is always there, and auth-engine answers with the wait; an
+address typed on one way is typed again on the next; and the browser holds back a code that is not
+six digits, as auth-engine takes no space or dash in it.
+
+A way that the Tenant guards with CAPTCHA is left out, and the log says so. A guarded password
+form stays, and its posts are refused.
+
+The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
+was sent is shown on the password form, also when it was a code that was asked for.
+
 ### Headers: what is yours to do
 
 - **`Cache-Control`.** Nothing to do. The pages are rendered for each request, and Next.js answers
@@ -248,13 +276,13 @@ server.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the host of the Tenant's pages, and that `/v1/` reaches auth-engine; with a rewrite, `AUTH_ENGINE_TRUSTED_PROXIES` |
 | every flow "has expired"                       | one host (or `localhost` for both), HTTPS, cookies, and that `tenantId` and `publishableKey` are of one Tenant                                               |
-| "Signing in is not available"                  | the server's log: the Publishable Key, or `session_cookie`                                                                                                   |
+| "Signing in is not available"                  | the server's log: the Publishable Key, `session_cookie`, or a sender that is not configured                                                                  |
 | the page for errors                            | the server's log: such as `returnTo` not in `allowed_urls`                                                                                                   |
 
 ### Not drawn yet
 
-A flow can offer ways and ask for steps that `/flows` cannot draw so far: codes, a provider, the
-second step, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
+A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider, the second
+step, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
 not drawn says so to the person, and your server's log names it. Do not turn Browser Flows on for a
 Tenant whose people need one of them.
 

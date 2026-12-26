@@ -12,3 +12,8 @@
   margin: 0;
   text-align: center;
 }
+
+/* The rest of the sentence about where the code went, so it stands close under it. */
+.ae-sign-in .ae-card > #flow-has-link {
+  margin-block-start: calc(var(--ae-role-space-label) - var(--ae-role-space-section));
+}

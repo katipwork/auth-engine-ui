@@ -5,6 +5,7 @@ import {
   type BrowserFlow,
   type BrowserFlowError,
 } from './browser-flow.js';
+import { duration } from './code-messages.js';
 import { messages, type Language } from './messages.js';
 
 /** A way of the step `credentials` that a page draws a form for. */
@@ -71,16 +72,23 @@ export const flowCodeMessages: Record<
     hasLink: string;
     /** At the link of a message, in a browser where somebody is signed in. */
     signedInAlready: string;
+    /**
+     * A wait at the step of a code. It is another code asked for too soon as often as a wrong one
+     * typed too often, so it speaks of neither.
+     */
+    wait: (seconds: number) => string;
   }
 > = {
   en: {
     hasLink: 'You can also open the link in the email',
     signedInAlready:
       'Somebody is signed in already in this browser. Continuing takes the place of that',
+    wait: (seconds) => `Not yet. You can try again in ${duration.en(seconds)}`,
   },
   th: {
     hasLink: 'หรือเปิดลิงก์ในอีเมลก็ได้',
     signedInAlready: 'มีคนเข้าสู่ระบบในเบราว์เซอร์นี้อยู่แล้ว ถ้าทำต่อจะเข้าสู่ระบบแทนที่',
+    wait: (seconds) => `ยังทำตอนนี้ไม่ได้ ลองใหม่ได้ในอีก ${duration.th(seconds)}`,
   },
 };
 
@@ -101,6 +109,11 @@ export function codeFlowError(
     case 'invalid_code':
       if (step === 'code') return { field: 'code', message: words.wrongCode };
       if (step === 'link') return { message: words.brokenLink };
+      break;
+    case 'rate_limited':
+      if (step === 'code' && error.retry_after_seconds !== undefined) {
+        return { message: flowCodeMessages[language].wait(error.retry_after_seconds) };
+      }
       break;
     case 'invalid_email':
       return { field: 'email', message: words.enterEmail };
