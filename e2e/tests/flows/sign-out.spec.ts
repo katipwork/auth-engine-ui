@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { alert, env, targetSize } from '../support.js';
-import { hasScript, submit, submitButton, test, userOf } from './support.js';
+import { hydrated, hasScript, submit, submitButton, test, userOf } from './support.js';
 
 const site = () => env('E2E_SIGN_OUT_URL');
 const other = () => env('E2E_SIGN_OUT_OTHER_URL');
@@ -30,20 +30,6 @@ async function leave(page: Page, info: TestInfo, client = 'Forum', query = '') {
   await page.goto(`${other()}/leave?client=${client}${query}`);
   await expect(page).toHaveURL(/\/logout/);
   await hydrated(page, info);
-}
-
-/**
- * Waits until the script has taken over the form, where there is a script and a form: a press
- * before that is posted by the browser itself. The property is one that React puts on what it
- * has taken over.
- */
-async function hydrated(page: Page, info: TestInfo) {
-  await page.waitForLoadState('load');
-  if (!hasScript(info)) return;
-  await page.waitForFunction(() => {
-    const form = document.querySelector('form:has(.ae-root)');
-    return !form || Object.keys(form).some((key) => key.startsWith('__react'));
-  });
 }
 
 async function signedInHere(page: Page, origin = site()) {

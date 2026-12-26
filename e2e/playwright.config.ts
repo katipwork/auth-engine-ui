@@ -10,7 +10,11 @@ export default defineConfig({
   // The proxy of the main application. The setup says where it listens, before the tests run.
   use: { ...(process.env['E2E_URL'] ? { baseURL: process.env['E2E_URL'] } : {}) },
   projects: [
-    { name: 'chromium', testIgnore: 'flows/**', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      testIgnore: ['flows/**', '**/tests/cache-on/**'],
+      use: { ...devices['Desktop Chrome'] },
+    },
     // The pages of Browser Flows, with a script and without one: they are the same pages.
     { name: 'flows', testMatch: 'flows/**/*.spec.ts', use: { ...devices['Desktop Chrome'] } },
     {

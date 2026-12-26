@@ -5,7 +5,7 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { newPhone, totp } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
-import { hasScript, password, submit, submitButton, test } from './support.js';
+import { hydrated, hasScript, password, submit, submitButton, test } from './support.js';
 
 const site = () => env('E2E_CONSENT_URL');
 const app = () => env('E2E_CONSENT_APP_URL');
@@ -57,16 +57,6 @@ async function userWithPhone(info: TestInfo) {
   const { code } = await message(phone);
   await call(`/user/identifiers/${added}/verification`, key, { code }, token);
   return { ...user, phone };
-}
-
-/** Waits until the script has taken over the forms, where there is a script. */
-async function hydrated(page: Page, info: TestInfo) {
-  await page.waitForLoadState('load');
-  if (!hasScript(info)) return;
-  await page.waitForFunction(() => {
-    const form = document.querySelector('form:has(.ae-root)');
-    return !form || Object.keys(form).some((key) => key.startsWith('__react'));
-  });
 }
 
 interface Entering {

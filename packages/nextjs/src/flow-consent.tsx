@@ -128,7 +128,7 @@ async function ConsentPage({ auth, searchParams, layout = 'page' }: FlowPageProp
               {request.requested_scope.map((scope) => (
                 <li key={scope}>
                   {/* A scope is a word of the application's: only those that are ours to tell of
-                    have words and a line under them. */}
+                      have words and a line under them. */}
                   <b>{Object.hasOwn(known, scope) ? known[scope] : scope}</b>
                   {Object.hasOwn(details, scope) ? <small>{details[scope]}</small> : null}
                 </li>

@@ -67,6 +67,20 @@ export async function ready(page: Page, info: TestInfo) {
   if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
 }
 
+/**
+ * Waits until the script has taken over a form that a Server Action answers, where there is a
+ * script and a form: a press before that is posted by the browser itself. The property is one that
+ * React puts on what it has taken over.
+ */
+export async function hydrated(page: Page, info: TestInfo) {
+  await page.waitForLoadState('load');
+  if (!hasScript(info)) return;
+  await page.waitForFunction(() => {
+    const form = document.querySelector('form:has(.ae-root)');
+    return !form || Object.keys(form).some((key) => key.startsWith('__react'));
+  });
+}
+
 export async function submit(page: Page, email: string, secret = password) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(secret);

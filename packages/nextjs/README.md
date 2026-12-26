@@ -262,7 +262,7 @@ the same answer. Then:
 - **Without JavaScript**, the stylesheet of the library shows what only a script would have moved
   into place. It stays where Next.js sent it, after everything else in `<body>`: with
   `layout="card"`, the card is below your footer, not where you put it.
-- Every answer is `200`, and a browser is sent on to auth-engine by the page rather than by the
+- A page is answered `200`, and a browser is sent on to auth-engine by the page rather than by the
   status: without JavaScript, after a second.
 - A nonce-based Content Security Policy
   [does not work](https://nextjs.org/docs/app/guides/content-security-policy) with Cache

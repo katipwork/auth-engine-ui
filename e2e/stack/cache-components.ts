@@ -1,6 +1,7 @@
 // The example application built a second time, with Cache Components on, and one Tenant that has
 // every page: `apps/example` is told which build to serve by `EXAMPLE_CACHE_COMPONENTS`.
 import { randomBytes } from 'node:crypto';
+import { addProvider } from './flow-codes.js';
 import type { setupSignOut } from './sign-out.js';
 
 type Provider = Awaited<ReturnType<typeof setupSignOut>>;
@@ -35,7 +36,13 @@ export async function setupCacheComponents(
     browser_password_reset_url: `${origin}/forgot-password`,
     browser_invitation_url: `${origin}/invitation`,
   });
+  await addProvider(engineUrl, created.secretKey);
+  // With a second step after the first: a Second Factor for every account.
+  const second = await tenant({ second_factor_policy: 'required' });
+  const secondOrigin = await site(second, 'everything', { EXAMPLE_CACHE_COMPONENTS: 'true' });
   Object.assign(process.env, {
+    E2E_CACHE_SECOND_URL: secondOrigin,
+    E2E_CACHE_SECOND_SECRET_KEY: second.secretKey,
     E2E_CACHE_URL: origin,
     E2E_CACHE_SECRET_KEY: created.secretKey,
     E2E_CACHE_PUBLISHABLE_KEY: created.publishableKey,

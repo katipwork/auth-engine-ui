@@ -6,8 +6,17 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { totp } from '../second-factor.js';
 import { env, message, record, expectNoToken } from '../support.js';
-import { hasScript, password, ready, submit, submitButton, test } from '../flows/support.js';
+import {
+  hydrated,
+  hasScript,
+  password,
+  ready,
+  submit,
+  submitButton,
+  test,
+} from '../flows/support.js';
 
 const site = () => env('E2E_CACHE_URL');
 const application = () => env('E2E_CONSENT_APP_URL');
@@ -23,12 +32,12 @@ const inside = (page: Page) => page.getByRole('heading', { name: 'Inside' });
 const newEmail = () => `${randomBytes(6).toString('hex')}@example.com`;
 
 /** A User of a test's own, made as the backend of the Tenant would. */
-async function user(body: object = { password }) {
+async function user(body: object = { password }, secretKey = 'E2E_CACHE_SECRET_KEY') {
   const address = newEmail();
   const response = await fetch(`${env('E2E_CACHE_API_URL')}/v1/admin/users`, {
     method: 'POST',
     headers: {
-      'X-Auth-Engine-Key': env('E2E_CACHE_SECRET_KEY'),
+      'X-Auth-Engine-Key': env(secretKey),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ email: address, ...body }),
@@ -43,27 +52,18 @@ async function user(body: object = { password }) {
  */
 async function inPlace(page: Page) {
   await expect(page.locator('.ae-waiting:visible')).toHaveCount(0);
-  const card = await page.locator('.ae-card').boundingBox();
+  const card = (await page.locator('.ae-card').boundingBox())!;
   const { height } = page.viewportSize()!;
-  expect(Math.abs(card!.y + card!.height / 2 - height / 2)).toBeLessThan(2);
+  // One that is taller than the window begins below the padding of the page.
+  expect(Math.abs(card.y - Math.max(40, (height - card.height) / 2))).toBeLessThan(2);
 }
 
-async function begin(page: Page, info: TestInfo, path = '/login', secret = true) {
+async function begin(page: Page, info: TestInfo, path = '/login', passwordField = true) {
   await page.goto(`${site()}${path}`);
   await expect(page).toHaveURL(new RegExp(`${path}\\?flow=flw_`));
   await expect(page.locator('.ae-card')).toBeVisible();
   // Only a field for a password shows that a script has taken over.
-  if (secret) await ready(page, info);
-}
-
-/** Waits until the script has taken over a form that a Server Action answers. */
-async function hydrated(page: Page, info: TestInfo) {
-  await page.waitForLoadState('load');
-  if (!hasScript(info)) return;
-  await page.waitForFunction(() => {
-    const form = document.querySelector('form:has(.ae-root)');
-    return !form || Object.keys(form).some((key) => key.startsWith('__react'));
-  });
+  if (passwordField) await ready(page, info);
 }
 
 test('a person signs in with a password, and nothing of it is kept', async ({
@@ -76,14 +76,19 @@ test('a person signs in with a password, and nothing of it is kept', async ({
   const flow = new URL(page.url()).searchParams.get('flow')!;
   await inPlace(page);
   await expect(page.locator('.ae-sign-in[lang="en"]')).toBeVisible();
+  await expect(page.locator('.ae-card .ae-providers button')).toBeVisible();
 
-  // The page that holds a flow: what is prerendered says nothing of it, and it is not stored.
+  // The page that holds a flow is not stored.
   const answer = await page.request.get(page.url());
   expect(answer.status()).toBe(200);
   expect(answer.headers()['cache-control']).toContain('no-store');
-  const [shell, streamed] = (await answer.text()).split('<div hidden id="S:');
-  expect(streamed).toContain(flow);
-  expect(shell).not.toContain('csrf_token');
+  // What was prerendered for it holds what waits, and nothing of any request.
+  const build = fileURLToPath(
+    new URL('../../../apps/example/.next-cache-components/', import.meta.url),
+  );
+  const shell = await readFile(join(build, 'server/app/login.html'), 'utf8');
+  expect(shell).toContain('ae-waiting');
+  for (const word of ['ae-card', 'csrf', 'flw_']) expect(shell).not.toContain(word);
 
   await submit(page, address);
   await expect(account(page)).toBeVisible();
@@ -91,9 +96,6 @@ test('a person signs in with a password, and nothing of it is kept', async ({
   await expectNoToken(page, await received());
 
   // Nor is anything of a request, or a key, in a file of the build.
-  const build = fileURLToPath(
-    new URL('../../../apps/example/.next-cache-components/', import.meta.url),
-  );
   const files = await readdir(build, { recursive: true, withFileTypes: true });
   const secrets = [flow, session, env('E2E_CACHE_PUBLISHABLE_KEY'), env('E2E_CACHE_SECRET_KEY')];
   let read = 0;
@@ -142,6 +144,35 @@ test('a person signs in with a code sent by email', async ({ page }, info) => {
   await button(page, 'Confirm').click();
 
   await expect(account(page)).toBeVisible();
+});
+
+test('the link of an email signs in once its button is pressed', async ({ page }, info) => {
+  const address = await user();
+  await begin(page, info);
+  await link(page, 'Get a code by email instead').click();
+  await email(page).fill(address);
+  await button(page, 'Send code').click();
+  await expect(heading(page)).toHaveText('Enter the 6-digit code');
+  await page.goto((await message(address)).link!);
+  await expect(button(page, 'Sign in')).toBeVisible();
+  await inPlace(page);
+  await button(page, 'Sign in').click();
+
+  await expect(account(page)).toBeVisible();
+});
+
+test('a second step is set up, inside the card', async ({ page }, info) => {
+  const address = await user({ password }, 'E2E_CACHE_SECOND_SECRET_KEY');
+  await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
+  await expect(submitButton(page)).toBeVisible();
+  await ready(page, info);
+  await submit(page, address);
+  await expect(page.locator('.ae-card .ae-qr')).toBeVisible();
+  const secret = (await page.locator('.ae-card .ae-secret').textContent())!.replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  await button(page, 'Confirm').click();
+
+  await expect(page.locator('.ae-card .ae-codes')).toBeVisible();
 });
 
 test('a person signs up, and confirms the address', async ({ page }, info) => {
@@ -243,14 +274,19 @@ test('the card alone is shown in a page of the application', async ({ page }, in
   await expect(submitButton(page)).toBeVisible();
 });
 
-test('a Suspense and a loading.tsx of the application around it hide nothing', async ({ page }) => {
-  await page.goto(`${site()}/held`);
+for (const [path, around] of [
+  ['/held', 'a Suspense'],
+  ['/held/later', 'a loading.tsx'],
+] as const) {
+  test(`${around} of the application around it hides nothing`, async ({ page }) => {
+    await page.goto(`${site()}${path}`);
 
-  await expect(page).toHaveURL(/\/login\?flow=flw_/);
-  const flow = new URL(page.url()).searchParams.get('flow')!;
-  await page.goto(`${site()}/held?flow=${flow}`);
-  await expect(submitButton(page)).toBeVisible();
-});
+    await expect(page).toHaveURL(/\/login\?flow=flw_/);
+    const flow = new URL(page.url()).searchParams.get('flow')!;
+    await page.goto(`${site()}${path}?flow=${flow}`);
+    await expect(submitButton(page)).toBeVisible();
+  });
+}
 
 test('a link made with next/link begins no flow until it is followed', async ({ page }, info) => {
   const began: string[] = [];
@@ -284,7 +320,7 @@ async function reload(
     change(answer);
     await route.fulfill({ response, ...answer });
   });
-  await page.reload();
+  return (await page.reload())!;
 }
 
 test('a strict style-src leaves the page as it is', async ({ page }, info) => {
@@ -292,10 +328,11 @@ test('a strict style-src leaves the page as it is', async ({ page }, info) => {
   page.on('console', (entry) => {
     if (/Content Security Policy.*style/.test(entry.text())) refused.push(entry.text());
   });
-  await reload(page, info, ({ headers }) => {
+  const answer = await reload(page, info, ({ headers }) => {
     headers['content-security-policy'] =
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self'";
   });
+  expect(answer.headers()['content-security-policy']).toContain("style-src 'self'");
   await ready(page, info);
 
   await expect(submitButton(page)).toBeVisible();
@@ -312,6 +349,8 @@ test('the rule of Tailwind CSS for what is hidden does not win', async ({ page }
     answer.body = answer.body.replace('<head>', `<head>${preflight}`);
   });
   await ready(page, info);
+  // That it was put there: without it this would try nothing.
+  expect(await page.content()).toContain('@layer theme, base');
 
   await expect(submitButton(page)).toBeVisible();
   await inPlace(page);
