@@ -15,6 +15,12 @@
   flex-basis: 100%;
 }
 
+/* "Try again" begins where the line above it does once it wraps: the room at the side of the
+   button, which stays part of what can be pressed, is taken out of the flow of the words. */
+.ae-sign-in .ae-turnstile + .ae-alert .ae-link {
+  margin-inline-start: -8px;
+}
+
 .ae-sign-in .ae-needs-script {
   margin: 0;
   text-align: center;
