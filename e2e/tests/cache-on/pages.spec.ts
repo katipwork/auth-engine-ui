@@ -8,15 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { totp } from '../second-factor.js';
 import { env, message, record, expectNoToken } from '../support.js';
-import {
-  hydrated,
-  hasScript,
-  password,
-  ready,
-  submit,
-  submitButton,
-  test,
-} from '../flows/support.js';
+import { hydrated, password, ready, submit, submitButton, test } from '../flows/support.js';
 
 const site = () => env('E2E_CACHE_URL');
 const application = () => env('E2E_CONSENT_APP_URL');
