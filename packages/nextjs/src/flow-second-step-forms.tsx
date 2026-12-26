@@ -9,7 +9,7 @@ import {
   type Language,
 } from '@katipwork/auth-engine-core';
 import { useEffect, useId, useState, type ReactNode, type SubmitEvent } from 'react';
-import { postAs, useReady } from './flow-code-forms.js';
+import { dropKept, postAs, useReady } from './flow-code-forms.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 
 /** What a form of a flow is posted with. */
@@ -96,17 +96,13 @@ export function StartOverForm({
   className,
   children,
 }: Omit<Posted, 'language'> & { className: 'ae-submit' | 'ae-link'; children: ReactNode }) {
-  const drop = () => {
-    try {
-      for (const key of Object.keys(sessionStorage)) {
-        if (key.startsWith('ae-phone:')) sessionStorage.removeItem(key);
-      }
-    } catch {
-      // Nothing was kept.
-    }
-  };
   return (
-    <FlowForm action={action} csrfToken={csrfToken} method="start_over" onSubmit={drop}>
+    <FlowForm
+      action={action}
+      csrfToken={csrfToken}
+      method="start_over"
+      onSubmit={() => dropKept('')}
+    >
       <FlowSubmit className={className}>{children}</FlowSubmit>
     </FlowForm>
   );

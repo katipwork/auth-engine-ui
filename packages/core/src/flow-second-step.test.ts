@@ -82,6 +82,12 @@ describe.each(['en', 'th'] as const)('what was wrong at the second step (%s)', (
     });
   });
 
+  it('says that signing in is not available where the Second Factor was turned off', () => {
+    expect(codeFlowError({ code: 'second_factor_disabled' }, 'credentials', language)).toEqual({
+      message: words.notAvailable,
+    });
+  });
+
   it('says that the person signs in again, at the first step', () => {
     expect(codeFlowError({ code: 'sign_in_over' }, 'credentials', language)).toEqual({
       message: own.ended,

@@ -363,8 +363,8 @@ test('a sign-in with an Enrolment and a missing number, from the password to the
   await expect(field).toBeFocused();
   await ready(page, info);
 
-  // An address that another account holds is answered as any other.
-  const number = newPhone();
+  // A number that another account holds is answered as any other.
+  const number = held;
   await field.fill(hasScript(info) ? number.replace('+66', '0') : number);
   await send();
   await screen(page, info, 'Enter the 6-digit code');
@@ -378,8 +378,8 @@ test('a sign-in with an Enrolment and a missing number, from the password to the
   }
   await ready(page, info);
   await axe(page, info);
-  const { code } = await message(number);
-  await confirm(page, code === '000000' ? '111111' : '000000');
+  // It is sent no code, so whatever is typed is wrong.
+  await confirm(page, '000000');
   await expect(codeField(page)).toHaveAccessibleDescription(/That code does not work/);
 
   await button(page, 'Use another number').click();
@@ -394,7 +394,6 @@ test('a sign-in with an Enrolment and a missing number, from the password to the
   await signedIn(page, 'FLOW_BOTH');
   await page.goto(`${originOf('FLOW_BOTH')}/flows/error`);
   expect(await kept(page)).toEqual([]);
-  expect(held).not.toBe(number);
 });
 
 test('an account that lacks an email address is asked for one', async ({ page }, info) => {

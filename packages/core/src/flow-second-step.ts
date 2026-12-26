@@ -63,8 +63,6 @@ export function secondStepFlowError(
       return { message: here.tooManyIdentifiers };
     case 'no_enrolment':
       return { message: here.enrolmentGone };
-    case 'second_factor_disabled':
-      return { message: words.notAvailable };
   }
   return codeFlowError(error, step, language);
 }

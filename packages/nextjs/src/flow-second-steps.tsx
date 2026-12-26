@@ -61,13 +61,17 @@ export function drawSecondStep(
   }
 }
 
-/** Writes to the log what a person did not bring about, and hands back what is to be said. */
-function wrong(flow: BrowserFlow, at?: Parameters<typeof secondStepFlowError>[1]) {
-  const said = secondStepFlowError(flow, at);
+/**
+ * Writes to the log what a person did not bring about, and hands back what is to be said: under
+ * the field of the screen where it is about that one, and else over the form.
+ */
+function wrong(flow: BrowserFlow, field: 'code' | 'email' | 'phone', address?: 'email' | 'phone') {
+  const said = secondStepFlowError(flow, address);
   if (said) reportFlowError(flow);
+  const here = said?.field === field;
   return {
-    underField: said?.field ? said.message : undefined,
-    overForm: said && !said.field ? said.message : undefined,
+    underField: here ? said.message : undefined,
+    overForm: here ? undefined : said?.message,
   };
 }
 
@@ -139,7 +143,8 @@ function SecondFactor({ flow, look, query }: Step & { query: Query }) {
   const ways = drawnWays(flow, ['totp', 'recovery_code', 'start_over']);
   const way = query.way === 'recovery_code' ? 'recovery_code' : 'totp';
   // A form that was chosen since the answer is shown as new.
-  const said = query.way === way ? { underField: undefined, overForm: undefined } : wrong(flow);
+  const said =
+    query.way === way ? { underField: undefined, overForm: undefined } : wrong(flow, 'code');
   const app = way === 'totp';
   const other = app ? 'recovery_code' : 'totp';
   const form = {
@@ -177,7 +182,7 @@ function Enrolment({ flow, look }: Step) {
   const { language, action, csrf_token: csrfToken, secret = '', otpauth_url: url = '' } = flow;
   const own = secondStepMessages[language];
   drawnWays(flow, ['confirm', 'start_over']);
-  const said = wrong(flow);
+  const said = wrong(flow, 'code');
   // Nothing can be confirmed any more, so nothing is shown to scan or to type.
   const gone = ['no_enrolment', 'second_factor_disabled'].includes(flow.error?.code ?? '');
   const picture = gone ? undefined : qrCodeOf(url, own.qrCode);
@@ -230,7 +235,7 @@ function RecoveryCodes({ flow, look }: Step) {
   const { language, action, csrf_token: csrfToken, recovery_codes: codes = [] } = flow;
   const own = secondStepMessages[language];
   drawnWays(flow, ['continue']);
-  const said = wrong(flow);
+  const said = wrong(flow, 'code');
   return (
     <Screen
       flow={flow}
@@ -280,7 +285,7 @@ function Identifier({
           'phone'
         ? 'phone'
         : 'email';
-  const said = wrong(flow, kind);
+  const said = wrong(flow, kind, kind);
   const byEmail = kind === 'email';
   const heading = byEmail ? own.addEmailHeading : own.addPhoneHeading;
   const lead = byEmail ? own.addEmailLead : own.addPhoneLead;
@@ -336,9 +341,9 @@ function IdentifierCode({ flow, look }: Step) {
   const words = messages[language];
   const own = secondStepMessages[language];
   const ways = drawnWays(flow, ['code', 'new_code', 'change_address', 'start_over']);
-  const said = wrong(flow);
   // An address can begin with "+" too.
   const byPhone = /^\+\d+$/.test(to);
+  const said = wrong(flow, 'code', byPhone ? 'phone' : 'email');
   return (
     <Screen
       flow={flow}

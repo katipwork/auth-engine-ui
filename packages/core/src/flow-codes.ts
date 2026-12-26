@@ -128,6 +128,7 @@ export function codeFlowError(
     case 'sign_in_over':
       return { message: secondStepMessages[language].ended };
     // The Tenant's set-up, which the person can do nothing about.
+    case 'second_factor_disabled':
     case 'code_sign_in_disabled':
     case 'identifier_kind_not_enabled':
     case 'smtp_sender_not_configured':

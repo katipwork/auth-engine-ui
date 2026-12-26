@@ -114,7 +114,7 @@ const flowIdOf = (action: string) => action.slice(action.lastIndexOf('/') + 1);
  * Drops what the tab keeps of this flow and of those that were left for another, as for a new
  * password. The number as it was typed stays for the form that is now being posted.
  */
-function dropKept(flowId: string) {
+export function dropKept(flowId: string) {
   try {
     for (const key of Object.keys(sessionStorage)) {
       if (/^ae-(typed|phone):/.test(key) && key !== sentAs(flowId)) sessionStorage.removeItem(key);
