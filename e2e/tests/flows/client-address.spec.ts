@@ -1,8 +1,8 @@
 // Twenty wrong passwords from one client address are free, and then that address waits. What a
 // client writes in X-Forwarded-For must not become that address, behind the proxy of the README.
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { alert, env, wrongCredentials } from '../support.js';
-import { begin, hasScript, ready, submit } from './support.js';
+import { begin, hasScript, ready, submit, test } from './support.js';
 
 test('behind the documented proxy, a forged address does not get round the wait', async ({
   page,

@@ -1,11 +1,11 @@
 // Consent, and a sign-in that is for another application, against a released auth-engine that is
 // an OAuth2 provider. Every test runs with a script and without one.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { newPhone, totp } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
-import { hasScript, password, submit, submitButton } from './support.js';
+import { hasScript, password, submit, submitButton, test } from './support.js';
 
 const site = () => env('E2E_CONSENT_URL');
 const app = () => env('E2E_CONSENT_APP_URL');

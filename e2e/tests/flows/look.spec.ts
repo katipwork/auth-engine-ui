@@ -1,9 +1,9 @@
 // The page around the card, the size of the card, and the font.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { newUser } from '../second-factor.js';
 import { alert, env, targetSize } from '../support.js';
-import { begin, flowId, hasScript, submit, submitButton, userOf } from './support.js';
+import { begin, flowId, hasScript, submit, submitButton, test, userOf } from './support.js';
 
 const styleOf = (page: Page, selector: string, property: string) =>
   page

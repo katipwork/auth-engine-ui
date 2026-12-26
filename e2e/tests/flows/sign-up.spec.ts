@@ -1,14 +1,14 @@
 // Signing up through a Browser Flow, against a released auth-engine: with a password, a code by
 // email or SMS, or the link of the email. Every test runs with a script and without one.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { breachedPassword } from '../../stack/flow-sign-up.js';
 import { newPhone, newPhoneUser, newUser, totp } from '../second-factor.js';
 import { alert, env, expectNoToken, message, record, targetSize } from '../support.js';
-import { expectLogged, hasScript, password } from './support.js';
+import { expectLogged, hasScript, password, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
 const taken = 'This email already has an account. Sign in instead';

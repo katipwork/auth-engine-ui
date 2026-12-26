@@ -1,10 +1,45 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { password } from '../../stack/flows.js';
 import { env } from '../support.js';
 
 export { password };
+
+/**
+ * The test of this folder. It fails where a page asked auth-engine for anything otherwise than by
+ * posting a form or following a link.
+ */
+export const test = base.extend<{ formsAndLinksOnly: void }>({
+  formsAndLinksOnly: [
+    async ({ browser, context }, use) => {
+      const asked: string[] = [];
+      const watch = (watched: BrowserContext) => {
+        watched.on('request', (request) => {
+          const script = ['fetch', 'xhr', 'ping', 'websocket'].includes(request.resourceType());
+          if (script && new URL(request.url()).pathname.startsWith('/v1/')) {
+            asked.push(request.url());
+          }
+        });
+        return watched;
+      };
+      watch(context);
+      // The second browsers that some tests open are watched too.
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => watch(await newContext(options));
+      await use();
+      browser.newContext = newContext;
+      expect(asked, 'asked of auth-engine by a script').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 /** The User of this name of the project that runs the test. */
 export const userOf = (name: string, info: TestInfo) => `${name}-${info.project.name}@example.com`;

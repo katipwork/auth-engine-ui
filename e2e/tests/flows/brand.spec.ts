@@ -1,9 +1,9 @@
 // The logo and the name of the application, above the heading.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { brandName, longBrandName } from '../../stack/flows.js';
 import { env, targetSize } from '../support.js';
-import { begin, flowId, hasScript } from './support.js';
+import { begin, flowId, hasScript, test } from './support.js';
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
 

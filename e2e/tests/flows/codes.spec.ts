@@ -1,10 +1,10 @@
 // Signing in with a code, by email and by SMS, and with the link of the email, through a Browser
 // Flow and against a released auth-engine. Every test runs with a script and without one.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { codeNumbers } from '../../stack/flow-codes.js';
 import { alert, env, expectNoToken, message, record, targetSize } from '../support.js';
-import { expectLogged, hasScript, password } from './support.js';
+import { expectLogged, hasScript, password, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
 const wrongCode =

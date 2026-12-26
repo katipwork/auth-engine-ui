@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { alert, env, targetSize } from '../support.js';
-import { hasScript, submit, submitButton, userOf } from './support.js';
+import { hasScript, submit, submitButton, test, userOf } from './support.js';
 
 const site = () => env('E2E_SIGN_OUT_URL');
 const other = () => env('E2E_SIGN_OUT_OTHER_URL');

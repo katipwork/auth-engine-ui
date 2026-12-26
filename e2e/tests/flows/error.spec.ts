@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { alert, env } from '../support.js';
+import { test } from './support.js';
 
 for (const [code, words] of [
   ['flow_not_found', 'This page has expired. Start again'],

@@ -2,11 +2,11 @@
 // auth-engine. Cloudflare's script and its check are stand-ins: nothing goes out to the internet.
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { turnstileNumber, turnstileSiteKey } from '../../stack/flow-turnstile.js';
 import { alert, env, message, notAvailable, targetSize } from '../support.js';
 import { fakeTurnstile, renders, requestsToCloudflare, solve } from './turnstile-fake.js';
-import { expectLogged, hasScript, password } from './support.js';
+import { expectLogged, hasScript, password, test } from './support.js';
 
 const origin = (tenant = 'ALL') => env(`E2E_TURNSTILE_${tenant}_URL`);
 const needsScript = 'This needs JavaScript. Turn it on and load the page again';

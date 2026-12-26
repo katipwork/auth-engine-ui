@@ -39,6 +39,7 @@ import {
   tryAgain,
   type SearchParams,
 } from './flow-page.js';
+import { LoadDocument } from './load-document.js';
 import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
 import { cancelledWords, FlowNews, ProvidersOnly, ProviderWays } from './flow-providers.js';
@@ -200,6 +201,9 @@ export async function beginAt(
       'there, check that the Tenant’s `browser_flows` is `enabled`, that `tenantId` is its id, ' +
       `that its \`${setting}\` is set, and that the host is that of it.`,
   );
+  // A script asked for this page, as it does where the application redirects here from a Server
+  // Action or links here with `next/link`. It may not be the one to go to auth-engine.
+  if ((await headers()).get('sec-fetch-dest') === 'empty') return <LoadDocument href={url} />;
   redirect(url);
 }
 

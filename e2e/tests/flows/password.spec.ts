@@ -1,10 +1,10 @@
 // A forgotten password and an invitation through Browser Flows, with a script and without one.
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { alert, env, message, targetSize, wrongCredentials } from '../support.js';
-import { expectLogged, hasScript, password, submit, submitButton } from './support.js';
+import { expectLogged, hasScript, password, submit, submitButton, test } from './support.js';
 
 const origin = () => env('E2E_PASSWORD_FLOWS_URL');
 const chosen = 'a password chosen anew';

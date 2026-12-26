@@ -2,11 +2,11 @@
 // a provider of OpenID Connect that the tests have of their own. Every test runs with a script and
 // without one. Google and GitHub cannot be stood in for: their buttons and addresses are tried.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { totp } from '../second-factor.js';
 import { alert, env, message, notAvailable, targetSize } from '../support.js';
-import { expectLogged, hasScript, password, submit } from './support.js';
+import { expectLogged, hasScript, password, submit, test } from './support.js';
 import { fakeTurnstile, requestsToCloudflare, solve } from './turnstile-fake.js';
 
 type Tenant =

@@ -2,7 +2,7 @@
 // Enrolment with its Recovery Codes, and an Identifier that is missing. Every test runs with a
 // script and without one.
 import AxeBuilder from '@axe-core/playwright';
-import { chromium, expect, test, type Page, type TestInfo } from '@playwright/test';
+import { chromium, expect, type Page, type TestInfo } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -19,7 +19,7 @@ import {
 import { brandName } from '../../stack/flows.js';
 import type { Tenant } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
-import { expectLogged, hasScript, password, submit } from './support.js';
+import { expectLogged, hasScript, password, submit, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
 const ended = 'This sign-in has ended. Sign in again';

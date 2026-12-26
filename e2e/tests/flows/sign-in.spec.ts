@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { alert, env, expectNoToken, record, targetSize, wrongCredentials } from '../support.js';
 import {
@@ -11,6 +11,7 @@ import {
   ready,
   submit,
   submitButton,
+  test,
   userId,
   userOf,
 } from './support.js';

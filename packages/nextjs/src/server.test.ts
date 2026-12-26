@@ -138,6 +138,15 @@ describe('getSession', () => {
     });
   });
 
+  test('keeps the path of the url of auth-engine', async () => {
+    jar.value = 'st_1';
+    json(200, details);
+
+    await createAuthEngine({ ...options, url: 'https://host.test/auth/' }).getSession();
+
+    expect(calls[0]!.url).toBe('https://host.test/auth/v1/session');
+  });
+
   test.each([undefined, '', 'not a token', 'a\r\nb'])(
     'with the cookie %j nobody is signed in, and nothing is asked',
     async (value) => {
