@@ -17,8 +17,8 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
 `/flows` has: **signing in** (with an email address and a password, with a code sent by email or
 SMS, or with the link in that email), with **the second step** that a sign-in can go on to, **a
-forgotten password**, **an invitation** and **signing out of another application**. All can be used
-in one application.
+forgotten password**, **an invitation**, and **signing in for and out of another application**, with
+its consent page. All can be used in one application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
@@ -202,6 +202,73 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
 - A link is sent to an address at most once in five minutes. A flow does not tell when the next
   may be asked for, so the page says the rule and counts nothing down.
 
+### Signing in for another application, and consent
+
+For a Tenant that is an OAuth2 provider (`oauth2_provider`): another application signs its people
+in at your pages with the OpenID Connect library it already has, such as Auth.js. auth-engine's own
+documentation says how to register it. **The sign-in page needs nothing for this.** Where a flow is
+for an application, it says "to continue to …" with the name of the application under the heading
+of the first step, and offers "Cancel" on the steps that auth-engine lists it on, which tells the
+application `access_denied`.
+
+The consent page is the one that `oauth2_consent_url` names, with `<Consent />` on it:
+
+```tsx
+// app/consent/page.tsx: the Tenant's oauth2_consent_url
+import { Consent, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <Consent auth={auth} searchParams={searchParams} />;
+}
+```
+
+```sh
+curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"oauth2_provider": "enabled", "oauth2_consent_url": "https://app.example.com/consent",
+       "allowed_urls": ["https://app.example.com"]}'
+```
+
+- **`allowed_urls` has to list the origin of this page**, or auth-engine refuses the answer, the
+  page says that giving access is not available, and the log says why.
+- **A Client registered with `skip_consent` needs no page.** It is for applications of your own.
+- The page says which application asks and what it will get: words for `openid`, `email`, `phone`
+  and `offline_access`, and any other scope by its name. The email address and phone number shown
+  are the verified ones of the account. "Remember this" is ticked to begin with. Without it the
+  next sign-in asks again.
+- **Only a press grants anything.** One case is not asked: a request that says `skip`, which is
+  one the person has a remembered answer for, is accepted as the page is opened.
+- The answer is a Server Action of the library. Your server sends the person's Session and the
+  Publishable Key, grants the scopes of the request as it reads them at the press, and adds no
+  claims. **No Secret Key is used**, and the Session token is not in the page.
+- **`audience`** that an application asks for is not shown, and a consent given here is given to it
+  too. Register on a Client only the audiences it may have without asking.
+- **The language** is `language` of the configuration, or the Tenant's default: a consent request
+  does not say one, unlike the flow before it.
+- **To take a consent back** is not on any page of this library. `offline_access` therefore says
+  nothing of when the access ends.
+- An application's sign-in that a person turns into another email address ("Use another email")
+  goes back to the password form, not to the form of a code.
+
+### For the consent and the sign-out page
+
+Both pages are answered by a press on them. The library cannot set a header, so these are yours:
+
+- **Framing.** Do not let another page frame them: send
+  `Content-Security-Policy: frame-ancestors 'none'`. A frame of another site has no Session cookie
+  and shows nothing to press on the consent page, but a page on another host of your own domain
+  does send it.
+- **Content Security Policy.** Where a page has a `form-action`, it has to list every origin that
+  the redirects reach, or Chrome stops them for a browser with no script: `'self'`, the origin of
+  auth-engine's public URL (`AUTH_ENGINE_PUBLIC_URL`), and the origin of each redirect address and
+  `post_logout_redirect_uris` of your Clients. Such as
+  `form-action 'self' https://id.example.com https://forum.example.com`.
+- Each sets `<meta name="referrer" content="same-origin">` for itself, since Next.js refuses a form
+  whose `Origin` a `no-referrer` policy has hidden.
+- **Behind a proxy**, set `trustForwardedFor: true`, so that auth-engine counts answers by the
+  person's address and not by your server's.
+
 ### Signing out of another application
 
 For a Tenant that is an OAuth2 provider: another application sends a person who signs out there to
@@ -258,17 +325,6 @@ signOut: { default: 'everything', clients: { oac_…: 'application' } },
   out" while there is a Session here.
 - **The language** is the first of `ui_locales` that the pages have, and otherwise as on the other
   pages.
-- **Behind a proxy**, set `trustForwardedFor: true`, so that auth-engine counts answers by the
-  person's address and not by your server's.
-- **Content Security Policy.** Where the page has a `form-action`, it has to list every origin
-  that the redirects reach, or Chrome stops them for a browser with no script: `'self'`, the
-  origin of auth-engine's public URL (`AUTH_ENGINE_PUBLIC_URL`), and the origin of each
-  `post_logout_redirect_uris`. Such as
-  `form-action 'self' https://id.example.com https://forum.example.com`.
-- **Framing.** Do not let another site frame this page: send
-  `Content-Security-Policy: frame-ancestors 'none'`. The library cannot set a header.
-- The page sets `<meta name="referrer" content="same-origin">` for itself, since Next.js refuses a
-  form whose `Origin` a `no-referrer` policy has hidden.
 
 ### One host, behind a proxy
 
@@ -383,8 +439,8 @@ server.
 
 ### Not drawn yet
 
-A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider, signing
-up, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
+A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider and signing
+up. A way that is not drawn is left out. A step that is
 not drawn says so to the person, and your server's log names it. Do not turn Browser Flows on for a
 Tenant whose people need one of them.
 
