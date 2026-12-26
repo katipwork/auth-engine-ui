@@ -131,6 +131,8 @@ test('a flow that is over says so and links to a new one', async ({ page }, info
   await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveAccessibleDescription(
     new RegExp(over),
   );
+  // Read out, and not ringed: there is nothing to operate.
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCSS('outline-style', 'none');
   await page.getByRole('link', { name: 'Start again' }).click();
   await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
   await expect(submitButton(page)).toBeVisible();

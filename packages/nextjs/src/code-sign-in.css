@@ -126,3 +126,9 @@
 .ae-sign-in .ae-form > .ae-who:first-child {
   margin-block-start: 0;
 }
+
+/* A heading that takes the focus as the page loads, to be read out, is nothing to be operated:
+   no ring is drawn around it. */
+.ae-sign-in .ae-heading[autofocus]:focus-visible {
+  outline: none;
+}

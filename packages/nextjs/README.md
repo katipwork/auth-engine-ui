@@ -81,7 +81,8 @@ auth-engine themselves, so your Next.js server does not have to be one of its tr
 
 ### Set up the Tenant
 
-Browser Flows need cookie mode. All the pages have one origin.
+Browser Flows need cookie mode. All the pages have one origin. Do not name the sign-in page as
+`browser_default_return_url`: somebody who is signed in would be sent round and round.
 
 ```sh
 curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
