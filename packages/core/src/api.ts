@@ -240,6 +240,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{tenant_id}/browser/flows/{flow}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBrowserFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -421,6 +437,55 @@ export interface components {
         ResetPasswordRequest: {
             token: string;
             password: string;
+        };
+        BrowserFlow: {
+            /** @enum {string} */
+            kind: "sign_in" | "sign_up" | "password_reset" | "invitation";
+            /** @enum {string} */
+            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code";
+            methods: components["schemas"]["BrowserFlowMethod"][];
+            providers?: components["schemas"]["SignInOptionsProvider"][];
+            action: string;
+            csrf_token: string;
+            error?: components["schemas"]["BrowserFlowError"];
+            sign_up_url?: string;
+            sign_in_url?: string;
+            password_reset_url?: string;
+            /** @enum {string} */
+            notice?: "password_changed" | "password_set";
+            client?: {
+                client_name: string;
+            };
+            values: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            language: "en" | "th";
+            sent_to?: string;
+            resend_after_seconds?: number;
+            has_link?: boolean;
+            signed_in?: boolean;
+            sign_in_expires_in_seconds?: number;
+            secret?: string;
+            otpauth_url?: string;
+            recovery_codes?: string[];
+        };
+        BrowserFlowMethod: {
+            /** @enum {string} */
+            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider";
+            fields: components["schemas"]["BrowserFlowField"][];
+        };
+        BrowserFlowField: {
+            name: string;
+            required: boolean;
+            min_password_length?: number;
+        };
+        BrowserFlowError: {
+            code: string;
+            field?: string;
+            retry_after_seconds?: number;
         };
     };
     responses: {
@@ -854,6 +919,38 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getBrowserFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control": "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserFlow"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             default: components["responses"]["Failure"];
         };
     };

@@ -8,7 +8,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   },
-  "x-auth-engine-release": "0.4.0",
+  "x-auth-engine-release": "0.5.0",
   "servers": [
     {
       "url": "/v1"
@@ -591,6 +591,70 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/tenants/{tenant_id}/browser/flows/{flow}": {
+      "get": {
+        "operationId": "getBrowserFlow",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flow",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserFlow"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Failure"
@@ -1262,6 +1326,214 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "BrowserFlow": {
+        "type": "object",
+        "required": [
+          "kind",
+          "step",
+          "methods",
+          "action",
+          "csrf_token",
+          "values",
+          "expires_at",
+          "language"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sign_in",
+              "sign_up",
+              "password_reset",
+              "invitation"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "credentials",
+              "sign_up",
+              "closed",
+              "code",
+              "link",
+              "password_reset",
+              "link_sent",
+              "new_password",
+              "link_over",
+              "second_factor",
+              "enrolment",
+              "recovery_codes",
+              "identifier",
+              "identifier_code"
+            ]
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserFlowMethod"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInOptionsProvider"
+            }
+          },
+          "action": {
+            "type": "string"
+          },
+          "csrf_token": {
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/BrowserFlowError"
+          },
+          "sign_up_url": {
+            "type": "string"
+          },
+          "sign_in_url": {
+            "type": "string"
+          },
+          "password_reset_url": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "password_changed",
+              "password_set"
+            ]
+          },
+          "client": {
+            "type": "object",
+            "required": [
+              "client_name"
+            ],
+            "properties": {
+              "client_name": {
+                "type": "string"
+              }
+            }
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "th"
+            ]
+          },
+          "sent_to": {
+            "type": "string"
+          },
+          "resend_after_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "has_link": {
+            "type": "boolean"
+          },
+          "signed_in": {
+            "type": "boolean"
+          },
+          "sign_in_expires_in_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "secret": {
+            "type": "string"
+          },
+          "otpauth_url": {
+            "type": "string"
+          },
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BrowserFlowMethod": {
+        "type": "object",
+        "required": [
+          "method",
+          "fields"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "password",
+              "email_code",
+              "phone_code",
+              "code",
+              "new_code",
+              "start_over",
+              "continue",
+              "cancel",
+              "totp",
+              "recovery_code",
+              "confirm",
+              "email",
+              "phone",
+              "change_address",
+              "provider"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserFlowField"
+            }
+          }
+        }
+      },
+      "BrowserFlowField": {
+        "type": "object",
+        "required": [
+          "name",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "min_password_length": {
+            "type": "integer"
+          }
+        }
+      },
+      "BrowserFlowError": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

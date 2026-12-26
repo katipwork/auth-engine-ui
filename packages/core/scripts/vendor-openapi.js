@@ -28,6 +28,7 @@ const operations = [
   ['post', '/phone-verification-codes'],
   ['post', '/password-reset-requests'],
   ['post', '/password-resets'],
+  ['get', '/tenants/{tenant_id}/browser/flows/{flow}'],
 ];
 
 const [source, release] = process.argv.slice(2);

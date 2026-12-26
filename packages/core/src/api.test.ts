@@ -38,6 +38,7 @@ test('the vendored document holds the operations of the library, and no prose', 
     'post /phone-verification-codes',
     'post /password-reset-requests',
     'post /password-resets',
+    'get /tenants/{tenant_id}/browser/flows/{flow}',
   ]);
   expect(text).not.toMatch(/"description": "[^"]|"summary"|"x-(?!auth-engine-release)/);
 });

@@ -9,7 +9,7 @@ server component knows who they are, and they can be signed out. An account with
 is asked for it, and one that has to add one does so on the same page, as does an account that
 lacks an email address or phone number that the Tenant requires.
 
-It needs **auth-engine 0.4.0 or newer**, Next.js 16 and React 19.2 or newer.
+It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 
 ## How it works
 

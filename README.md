@@ -14,7 +14,7 @@ nothing is published to npm. Progress is in the
 
 The whole setup, of auth-engine, of the proxy and of the application, is in the
 [README of the Next.js package](packages/nextjs#readme). **The lowest version of auth-engine that
-is supported is 0.4.0.**
+is supported is 0.5.0.**
 
 ## Packages
 
