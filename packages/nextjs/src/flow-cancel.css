@@ -4,7 +4,8 @@
 }
 
 /* Under other links it is one of them, and not a part of the card by itself. */
-.ae-sign-in .ae-links + .ae-cancel {
+.ae-sign-in .ae-links + .ae-cancel,
+.ae-sign-in .ae-form:has(> .ae-links:last-child) + .ae-cancel {
   margin-block-start: calc(var(--ae-role-space-label) - var(--ae-role-space-section));
 }
 

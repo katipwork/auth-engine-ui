@@ -1,7 +1,7 @@
 /* What an application asks for, and the box under it. */
 .ae-sign-in .ae-wants {
   display: grid;
-  gap: var(--ae-role-space-stack);
+  gap: 12px;
   margin: 0;
   padding: var(--ae-role-space-field);
   list-style: none;
@@ -25,7 +25,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
   font-weight: var(--ae-role-font-weight-text);
 }
 
