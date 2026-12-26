@@ -14,7 +14,7 @@ export async function setupFlowTurnstile(
   engine: { url: string; instanceCredential: string; senderUrl: string },
   oneHost: (created: Created, log: string, env?: Record<string, string>) => Promise<string>,
 ) {
-  const tenants = {
+  const tenants: Record<string, { secret: string; operations: string[]; noSiteKey?: true }> = {
     // Every operation that can be guarded.
     ALL: {
       secret: turnstileSecrets.good,
@@ -22,8 +22,12 @@ export async function setupFlowTurnstile(
     },
     UNKNOWN: { secret: turnstileSecrets.unknown, operations: ['sign_in_code'] },
     DOWN: { secret: turnstileSecrets.down, operations: ['sign_in_code'] },
+    // Guards another code of a sign-up and nothing else.
+    NEW_CODE: { secret: turnstileSecrets.good, operations: ['new_code'] },
+    // Guards asking for a reset link, in an application that names no site key.
+    NO_KEY: { secret: turnstileSecrets.good, operations: ['reset_request'], noSiteKey: true },
   };
-  for (const [name, { secret, operations }] of Object.entries(tenants)) {
+  for (const [name, { secret, operations, noSiteKey }] of Object.entries(tenants)) {
     const created = await createTenant(engine.url, engine.instanceCredential, {
       session_cookie: 'enabled',
       email_code_sign_in: 'enabled',
@@ -48,7 +52,7 @@ export async function setupFlowTurnstile(
     await created.configure({ captcha: { secret_key: secret, operations } });
     if (name === 'ALL') await created.createPhoneUser(turnstileNumber);
     const origin = await oneHost(created, `turnstile-${name.toLowerCase()}`, {
-      EXAMPLE_TURNSTILE_SITE_KEY: turnstileSiteKey,
+      ...(noSiteKey ? {} : { EXAMPLE_TURNSTILE_SITE_KEY: turnstileSiteKey }),
       EXAMPLE_DEFAULT_COUNTRY: 'TH',
     });
     await created.configure({

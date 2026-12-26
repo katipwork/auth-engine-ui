@@ -61,7 +61,7 @@ pnpm format:check
 
 The browser tests run against a production build of the example and a real auth-engine. They need
 Docker, the right to pull `ghcr.io/katipwork/auth-engine` (which is private, so `docker login
-ghcr.io` first), and Chromium once:
+ghcr.io` first), OpenSSL 3 (`openssl`), and Chromium once:
 
 ```sh
 pnpm --filter @katipwork/e2e exec playwright install chromium

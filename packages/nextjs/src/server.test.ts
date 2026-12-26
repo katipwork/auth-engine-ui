@@ -77,6 +77,30 @@ describe('configuration', () => {
   });
 
   test.each([
+    'sk_very_secret',
+    // The secret keys that Cloudflare publishes for tests.
+    '1x0000000000000000000000000000000AA',
+    '2x0000000000000000000000000000000AA',
+    '3x0000000000000000000000000000000AA',
+  ])('a secret key is refused as the site key of Turnstile: %s', (turnstileSiteKey) => {
+    const create = () => createAuthEngine({ ...options, turnstileSiteKey });
+
+    expect(create).toThrow(/`turnstileSiteKey` holds a secret key/);
+    expect(create).not.toThrow(new RegExp(turnstileSiteKey));
+  });
+
+  test.each([
+    undefined,
+    '',
+    '1x00000000000000000000AA',
+    '2x00000000000000000000AB',
+    '1x00000000000000000000BB',
+    '3x00000000000000000000FF',
+  ])('a site key of Turnstile is taken: %s', (turnstileSiteKey) => {
+    expect(() => createAuthEngine({ ...options, turnstileSiteKey })).not.toThrow();
+  });
+
+  test.each([
     'https://evil.test',
     '//evil.test',
     '//application.invalid/x',

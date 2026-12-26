@@ -10,7 +10,8 @@
 /* Beside "Use another email", it takes a line of its own. */
 .ae-sign-in .ae-who .ae-turnstile,
 .ae-sign-in .ae-who .ae-alert,
-.ae-sign-in .ae-who .ae-notice {
+.ae-sign-in .ae-who .ae-notice,
+.ae-sign-in .ae-who noscript {
   flex-basis: 100%;
 }
 

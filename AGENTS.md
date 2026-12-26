@@ -17,7 +17,7 @@ is private: commit none of its code or documents here.
 | Only what changed | `pnpm nx affected -t lint typecheck test build` |                                                 |
 
 The browser tests need `pnpm --filter @katipwork/e2e exec playwright install chromium` once,
-Docker, and `docker login ghcr.io` for the image of auth-engine.
+Docker, `docker login ghcr.io` for the image of auth-engine, and OpenSSL 3 (`openssl`).
 
 Run tasks through Nx, not inside a package folder, so that the packages a project reads are built
 first.

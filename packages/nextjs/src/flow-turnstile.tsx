@@ -135,6 +135,7 @@ export function useTurnstileGate(method: string, form: RefObject<HTMLFormElement
 
   if (!settings?.guarded.includes(method)) return undefined;
   return {
+    method,
     siteKey: settings.siteKey,
     language: settings.language,
     ready,
@@ -292,9 +293,12 @@ export function TurnstileCheck({ gate }: { gate: TurnstileGate }) {
 
 /** In place of the button, where there is no script to show the widget with. */
 export function NeedsScript({ gate }: { gate: TurnstileGate }) {
+  const words = flowCaptchaMessages[gate.language];
   return (
     <noscript>
-      <p className="ae-hint ae-needs-script">{flowCaptchaMessages[gate.language].needsScript}</p>
+      <p className="ae-hint ae-needs-script">
+        {gate.method === 'new_code' ? words.newCodeNeedsScript : words.needsScript}
+      </p>
     </noscript>
   );
 }

@@ -152,6 +152,8 @@ test.describe('with a script', () => {
     await atCodeStep(page);
 
     const posts = posted(page);
+    // The countdown is there once the script is: the time is moved on after that.
+    await expect(page.getByText(/^You can send again in /)).toBeVisible();
     await page.clock.fastForward(61_000);
     await expect(widget(page)).toHaveValue(/^pass\./);
     await button(page, 'Send again').click();
@@ -454,6 +456,27 @@ test.describe('with a script', () => {
     await expect(widget(page)).toHaveValue(/^pass\./);
   });
 
+  test('a Tenant that guards only another code has Cloudflare once it can be asked for', async ({
+    page,
+  }) => {
+    await fakeTurnstile(page);
+    await page.clock.install();
+    const cloudflare = requestsToCloudflare(page);
+    const email = fresh();
+    await begin(page, '/flows/signup', 'NEW_CODE');
+    await emailField(page).fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await button(page, 'Create account').click();
+    await atCodeStep(page);
+    await expect(page.getByText(/^You can send again in /)).toBeVisible();
+    expect(cloudflare).toHaveLength(0);
+
+    await page.clock.fastForward(61_000);
+
+    await expect(widget(page)).toHaveValue(/^pass\./);
+    expect(cloudflare).toHaveLength(1);
+  });
+
   test('a Tenant that guards nothing has nothing of Cloudflare', async ({ page }) => {
     const cloudflare = requestsToCloudflare(page);
     await page.goto(`${env('E2E_FLOWS_CODES_URL')}/flows/login`);
@@ -486,6 +509,19 @@ test.describe('without a script', () => {
     expect(cloudflare).toHaveLength(0);
   });
 
+  test('where only another code is guarded, the code in hand works', async ({ page }) => {
+    const email = fresh();
+    await begin(page, '/flows/signup', 'NEW_CODE');
+    await emailField(page).fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await button(page, 'Create account').click();
+    await atCodeStep(page);
+
+    await expect(needsScriptOf(page)).toHaveText('Sending another code needs JavaScript');
+    await expect(button(page, 'Send again')).toHaveCount(0);
+    await confirm(page, email, 'Confirm and go on');
+  });
+
   for (const [what, path, name] of [
     ['signing up', '/flows/signup', 'Create account'],
     ['a reset', '/flows/forgot-password', 'Send link'],
@@ -497,4 +533,14 @@ test.describe('without a script', () => {
       await expect(button(page, name)).toHaveCount(0);
     });
   }
+});
+
+test('a reset that is guarded has no form without a site key, and the developer is told', async ({
+  page,
+}) => {
+  await begin(page, '/flows/forgot-password', 'NO_KEY');
+
+  await expect(alert(page)).toHaveText('We cannot send a link right now');
+  await expect(emailField(page)).toHaveCount(0);
+  await expectLogged('turnstile-no_key', 'Set `turnstileSiteKey` in `createAuthEngine`');
 });

@@ -28,6 +28,8 @@ export interface FlowCaptchaMessages {
   broken: string;
   /** In place of the button, where there is no script. */
   needsScript: string;
+  /** The same in place of "Send again", beside a code that can be typed without one. */
+  newCodeNeedsScript: string;
 }
 
 export const flowCaptchaMessages: Record<Language, FlowCaptchaMessages> = {
@@ -38,6 +40,7 @@ export const flowCaptchaMessages: Record<Language, FlowCaptchaMessages> = {
     waiting: 'Checking that you are not a robot. It is sent as soon as that is done',
     broken: 'The check that you are not a robot did not load',
     needsScript: 'This needs JavaScript. Turn it on and load the page again',
+    newCodeNeedsScript: 'Sending another code needs JavaScript',
   },
   th: {
     required: 'รอให้ตรวจสอบว่าคุณไม่ใช่บอตเสร็จก่อน แล้วลองใหม่',
@@ -46,6 +49,7 @@ export const flowCaptchaMessages: Record<Language, FlowCaptchaMessages> = {
     waiting: 'กำลังตรวจสอบว่าคุณไม่ใช่บอต จะส่งให้ทันทีเมื่อเสร็จ',
     broken: 'โหลดตัวตรวจสอบว่าคุณไม่ใช่บอตไม่สำเร็จ',
     needsScript: 'ขั้นตอนนี้ต้องใช้ JavaScript เปิดใช้งานแล้วโหลดหน้านี้ใหม่',
+    newCodeNeedsScript: 'การส่งรหัสอีกครั้งต้องใช้ JavaScript',
   },
 };
 

@@ -129,9 +129,9 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
   set `enumeration_protection` to `disabled` is told that it has one.
 - **Limits.** auth-engine counts registrations and SMS by client address. The browser posts to
   auth-engine, so your proxy has to tell it the address of the visitor, as below.
-- The flow does not say which way was taken. After a refused or taken email address, and after
-  "Use another email", the person is on the form with the password, also where they had asked for
-  no password.
+- The flow does not say which way was taken. After a refused or taken email address, a check by
+  Turnstile that did not go through, and "Use another email", the person is on the form with the
+  password, also where they had asked for no password.
 - **Turnstile** on `registration` or `new_code` needs `turnstileSiteKey`; see "Turnstile".
 
 ### Codes by email and SMS, and the link in the email
