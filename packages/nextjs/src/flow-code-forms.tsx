@@ -10,7 +10,15 @@ import {
   type Language,
   type PhoneCountry,
 } from '@katipwork/auth-engine-core';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type SubmitEvent,
+} from 'react';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { PhoneField, phoneNumberIn } from './phone-field.js';
 
@@ -260,7 +268,10 @@ export function CodeFlowForm({
   describedBy,
   method = 'code',
   incomplete: enterCode,
+  confirm,
 }: Posted & {
+  /** The button, where it says more than "Confirm". */
+  confirm?: string | undefined;
   method?: string;
   /** What is said of a code that is not all there. */
   incomplete?: string;
@@ -326,7 +337,7 @@ export function CodeFlowForm({
           </span>
         ) : null}
       </div>
-      <FlowSubmit>{words.confirmCode}</FlowSubmit>
+      <FlowSubmit>{confirm ?? words.confirmCode}</FlowSubmit>
     </FlowForm>
   );
 }
@@ -376,9 +387,12 @@ export function NewCodeForm({
 export function WayLinks({
   flowId,
   links,
+  children,
 }: {
   flowId: string;
   links: { href: string; text: string }[];
+  /** Under the ways, what leads elsewhere. */
+  children?: ReactNode;
 }) {
   const own = useRef<HTMLDivElement>(null);
   const key = `ae-typed:${flowId}`;
@@ -425,6 +439,7 @@ export function WayLinks({
           {text}
         </a>
       ))}
+      {children}
     </div>
   );
 }

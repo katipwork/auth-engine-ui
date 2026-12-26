@@ -8,6 +8,7 @@ import type { startAuthEngine } from './docker.js';
 import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
+import { setupFlowSignUp } from './flow-sign-up.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 import { setupPasswordFlows } from './password-flows.js';
@@ -127,8 +128,6 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   const gatedOrigin = await twoPorts(local, `http://127.0.0.1:${gate.port}`);
   // And one whose server auth-engine does not trust as a proxy.
   const untrustedOrigin = await twoPorts(local, engine.untrustingUrl);
-  // Its sign-up pages are its sign-in page, to show it a step that is not drawn yet.
-  const second = await tenant();
   const noCookie = await tenant({ session_cookie: 'disabled' });
   // Set up for flows in every way but that they are not turned on.
   const off = await tenant();
@@ -142,8 +141,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   });
   await setupFlowCodes(engine, oneHost);
   await setupFlowSecondStep(engine, oneHost);
-  const secondOrigin = await oneHost(second, 'second');
-  await second.configure({ browser_sign_up_url: `${secondOrigin}/flows/login` });
+  await setupFlowSignUp(engine, oneHost);
 
   const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
   await setupConsent(engine, onStop, provider);
@@ -160,8 +158,6 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     E2E_FLOWS_GATED_URL: gatedOrigin,
     E2E_FLOWS_UNTRUSTED_URL: untrustedOrigin,
     E2E_FLOWS_GATE_URL: `http://127.0.0.1:${gate.port}`,
-    E2E_FLOWS_SECOND_URL: secondOrigin,
-    E2E_FLOWS_SECOND_TENANT: second.id,
     E2E_FLOWS_OFF_URL: await twoPorts(off, engine.url, { E2E_LOG: 'off' }),
     // A `tenantId` that has the shape of one and names no Tenant.
     E2E_FLOWS_WRONG_TENANT_URL: await twoPorts(off, engine.url, {

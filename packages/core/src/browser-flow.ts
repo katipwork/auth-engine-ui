@@ -46,6 +46,9 @@ export interface BeginFlow {
 /** The address that the browser is sent to, to begin a sign-in. */
 export const beginSignInUrl = (flow: BeginFlow): string => beginUrl('sign-in', flow);
 
+/** The address that the browser is sent to, to sign up. */
+export const beginSignUpUrl = (flow: BeginFlow): string => beginUrl('sign-up', flow);
+
 /** The address that the browser is sent to, to replace a forgotten password. */
 export const beginPasswordResetUrl = (flow: BeginFlow): string => beginUrl('password-reset', flow);
 

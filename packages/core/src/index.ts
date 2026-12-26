@@ -78,6 +78,7 @@ export type { PasswordFlowMessages } from './password-flow.js';
 export {
   beginPasswordResetUrl,
   beginSignInUrl,
+  beginSignUpUrl,
   browserFlowCookies,
   browserFlowErrorMessage,
   browserFlowMessages,
@@ -122,3 +123,4 @@ export {
   type OwnUser,
 } from './consent.js';
 export { clientFlowMessages, type ClientFlowMessages } from './client-flow-messages.js';
+export { signUpFlowError, signUpWayOf, type SignUpErrorWords } from './flow-sign-up.js';

@@ -13,6 +13,7 @@ import {
   messages,
   passwordResetMessages,
   signInError,
+  signUpMessages,
   type BrowserFlow,
   type FlowWay,
   type Language,
@@ -38,6 +39,7 @@ import {
 import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
 import { drawSecondStep } from './flow-second-steps.js';
+import { drawSignUpStep } from './flow-sign-up-steps.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
@@ -62,6 +64,8 @@ export interface Entry {
   begin: (auth: AuthEngine, look: Look) => ReactNode | Promise<ReactNode>;
   /** The heading and the line under it, for where there is no flow to draw. */
   words: (language: Language) => { heading: string; lead: string };
+  /** What is said where the page does not work. Without it, that signing in does not. */
+  notAvailable?: (language: Language) => string;
   /** For a flow that is unknown, over, or not this browser's. */
   over: (auth: AuthEngine, look: Look, language: Language) => ReactNode;
 }
@@ -140,7 +144,7 @@ export async function flowPage(
         {...look}
         {...entry.words(language)}
         language={language}
-        message={failureMessage(signInError(error), language)}
+        message={failureMessage(signInError(error), language, entry.notAvailable?.(language))}
         link={tryAgain(language)}
       />
     );
@@ -166,7 +170,7 @@ export async function beginAt(
         {...look}
         {...entry.words(language)}
         language={language}
-        message={failureMessage(error, language)}
+        message={failureMessage(error, language, entry.notAvailable?.(language))}
         link={tryAgain(language)}
       />
     );
@@ -178,7 +182,7 @@ export async function beginAt(
         {...look}
         {...entry.words(language)}
         language={language}
-        message={messages[language].notAvailable}
+        message={entry.notAvailable?.(language) ?? messages[language].notAvailable}
       />
     );
   }
@@ -187,7 +191,7 @@ export async function beginAt(
   reportOnce(
     `Sending the browser to ${url.split('?')[0]} to begin. If auth-engine answers \`not_found\` ` +
       'there, check that the Tenant’s `browser_flows` is `enabled`, that `tenantId` is its id, ' +
-      `and that the host is that of its \`${setting}\`.`,
+      `that its \`${setting}\` is set, and that the host is that of it.`,
   );
   redirect(url);
 }
@@ -210,6 +214,8 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   if (reset) return reset;
   const second = drawSecondStep(flow, look, query, defaultCountryOf(auth));
   if (second) return second;
+  const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth));
+  if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
     return <Credentials auth={auth} flow={flow} look={look} query={query} />;
   }
@@ -287,7 +293,13 @@ function Credentials({
     </div>
   ) : null;
   const read = notice ? 'flow-notice flow-message' : 'flow-message';
-  const links = <WayLinks flowId={query.id} links={otherWays(flow, way, query.id)} />;
+  // Where the page of today asks: under the password, and by SMS where there is no email.
+  const asks = way === 'password' || (way === 'phone_code' && flowWays(flow).length === 1);
+  const links = (
+    <WayLinks flowId={query.id} links={otherWays(flow, way, query.id)}>
+      {asks && flow.sign_up_url ? <NoAccount href={flow.sign_up_url} language={language} /> : null}
+    </WayLinks>
+  );
   if (way !== 'password') {
     return (
       <CodeWay
@@ -336,6 +348,18 @@ function Credentials({
       {links}
       <CancelWay flow={flow} />
     </Card>
+  );
+}
+
+function NoAccount({ href, language }: { href: string; language: Language }) {
+  const words = signUpMessages[language];
+  return (
+    <p className="ae-ask">
+      {words.noAccount}{' '}
+      <a className="ae-link" href={href}>
+        {words.signUp}
+      </a>
+    </p>
   );
 }
 

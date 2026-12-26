@@ -156,4 +156,9 @@ export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
     'identifier_held',
     'too_many_identifiers',
     'no_enrolment',
+    'identifier_taken',
+    'password_required',
+    'password_too_short',
+    'password_too_long',
+    'password_breached',
   ].includes(code);

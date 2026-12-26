@@ -3,6 +3,7 @@ import {
   AuthEngineError,
   beginPasswordResetUrl,
   beginSignInUrl,
+  beginSignUpUrl,
   type Language,
   type SessionDetails,
 } from '@katipwork/auth-engine-core';
@@ -46,6 +47,11 @@ export interface AuthEngine {
    */
   signInUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
   /**
+   * The address that begins a sign-up through a Browser Flow, with the options of `signInUrl`,
+   * for a "Sign up" link of the application.
+   */
+  signUpUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
+  /**
    * The address that begins the replacing of a forgotten password, with the options of
    * `signInUrl`. `returnTo` is where the person goes once they have signed in with the new one.
    */
@@ -73,6 +79,10 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
     signInUrl({ returnTo, language = options.language } = {}) {
       const { browserUrl } = options;
       return beginSignInUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });
+    },
+    signUpUrl({ returnTo, language = options.language } = {}) {
+      const { browserUrl } = options;
+      return beginSignUpUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });
     },
     passwordResetUrl({ returnTo, language = options.language } = {}) {
       const { browserUrl } = options;

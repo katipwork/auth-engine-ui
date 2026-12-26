@@ -15,10 +15,10 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
-`/flows` has: **signing in** (with an email address and a password, with a code sent by email or
-SMS, or with the link in that email), with **the second step** that a sign-in can go on to, **a
-forgotten password**, **an invitation**, and **signing in for and out of another application**, with
-its consent page. All can be used in one application, each on pages of its own.
+`/flows` has: **signing up**, **signing in** (with an email address and a password, with a code
+sent by email or SMS, or with the link in that email), with **the second step** that either can go
+on to, **a forgotten password**, **an invitation**, and **signing in for and out of another
+application**, with its consent page. All can be used in one application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
@@ -94,6 +94,45 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
        "browser_default_return_url": "https://app.example.com/account",
        "browser_error_url": "https://app.example.com/auth-error"}'
 ```
+
+### Signing up
+
+```tsx
+// app/signup/page.tsx: the Tenant's browser_sign_up_url
+import { SignUp, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <SignUp auth={auth} searchParams={searchParams} />;
+}
+```
+
+| The Tenant sets                                  | What it does                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| `browser_sign_up_url`, on the origin of the rest | the page; without it auth-engine answers `not_found` to a beginning |
+| `sign_up: "open"`, which it is unless set        | else the page says that sign-up is closed, and has no form          |
+| `identifier_kinds` with `email`                  | an email address with a password, which is the first form           |
+| also `email_code_sign_in: "enabled"`             | an email address without one                                        |
+| `identifier_kinds` with `phone`                  | a phone number, with no password                                    |
+
+`<SignIn />` draws "No account yet? Sign up" where its flow gives `sign_up_url`, and `<SignUp />`
+"Already have an account? Sign in". Both keep where the person was going. A link of your own uses
+`auth.signUpUrl()`, which takes what `auth.signInUrl()` takes.
+
+- **A Sender** is needed as for codes: the address or number is proved before the person is signed
+  in. Then comes the second step, where there is one.
+- **`verification_link_url` is not needed**: the link in the email of a flow goes to auth-engine,
+  which sends the browser on to `browser_sign_up_url`.
+- **Traits are not collected.** A Traits Schema that requires one refuses every registration, and
+  your server's log says so. auth-engine names the Trait only where the User manages it.
+- **An address that has an account** looks like a new one, and is sent no code. Only a Tenant that
+  set `enumeration_protection` to `disabled` is told that it has one.
+- **Limits.** auth-engine counts registrations and SMS by client address. The browser posts to
+  auth-engine, so your proxy has to tell it the address of the visitor, as below.
+- The flow does not say which way an answer is about. A refused email address or a taken one is
+  shown on the form with the password, also when no password was asked for.
+- **Turnstile** is not shown yet. A Tenant that guards `registration` with it cannot sign people up
+  from this page.
 
 ### Codes by email and SMS, and the link in the email
 
@@ -206,9 +245,9 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
 
 For a Tenant that is an OAuth2 provider (`oauth2_provider`): people sign in to another application
 at your pages, and that application needs only an OpenID Connect library, such as Auth.js.
-auth-engine's own documentation says how to register it. **The sign-in page needs nothing for this.** Where a flow is
-for an application, it says "to continue to …" with the name of the application under the heading
-of the first step, and offers "Cancel" on the steps that auth-engine lists it on, which tells the
+auth-engine's own documentation says how to register it. **The sign-in and sign-up pages need
+nothing for this.** Where a flow is for an application, it says "to continue to …" with the name of
+the application under the heading of the first step, and offers "Cancel" on the steps that auth-engine lists it on, which tells the
 application `access_denied`.
 
 The consent page is the one that `oauth2_consent_url` names, with `<Consent />` on it:
@@ -440,10 +479,10 @@ server.
 
 ### Not drawn yet
 
-A flow can offer ways and ask for steps that `/flows` cannot draw so far: a provider and signing
-up. A way that is not drawn is left out. A step that is
-not drawn says so to the person, and your server's log names it. Do not turn Browser Flows on for a
-Tenant whose people need one of them.
+A flow can offer what `/flows` cannot draw so far: a provider, and a way that is guarded with
+Turnstile. Such a way is left out, and your server's log names it. A step that is not drawn says so
+to the person, and the log names it too. Do not turn Browser Flows on for a Tenant whose people
+need one of them.
 
 ## How it works
 

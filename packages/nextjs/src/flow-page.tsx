@@ -52,8 +52,12 @@ export function drawnWays({ methods }: BrowserFlow, drawn: string[]) {
   return ways;
 }
 
-export const failureMessage = (error: SignInError | undefined, language: Language) =>
-  error?.kind === 'unreachable' ? messages[language].unreachable : messages[language].notAvailable;
+export const failureMessage = (
+  error: SignInError | undefined,
+  language: Language,
+  /** In the words of the page. */
+  notAvailable = messages[language].notAvailable,
+) => (error?.kind === 'unreachable' ? messages[language].unreachable : notAvailable);
 
 /**
  * A card with words and one way on, and no form. The focus is put on the heading, with the words

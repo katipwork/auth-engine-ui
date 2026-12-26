@@ -35,6 +35,21 @@ describe('the address that begins a sign-in', () => {
   });
 });
 
+describe('the address that begins a sign-up', () => {
+  it('takes what that of a sign-in takes', () => {
+    const auth = createAuthEngine({ ...options, language: 'th' });
+
+    expect(auth.signUpUrl()).toBe('/v1/tenants/tnt_abc/browser/sign-up?language=th');
+    expect(auth.signUpUrl({ returnTo: 'http://localhost:3000/cart', language: 'en' })).toBe(
+      '/v1/tenants/tnt_abc/browser/sign-up' +
+        '?return_to=http%3A%2F%2Flocalhost%3A3000%2Fcart&language=en',
+    );
+    expect(() => createAuthEngine({ ...options, tenantId: undefined }).signUpUrl()).toThrow(
+      '`tenantId` is missing',
+    );
+  });
+});
+
 describe('the address that begins a reset', () => {
   it('takes what that of a sign-in takes', () => {
     const auth = createAuthEngine({ ...options, language: 'th' });

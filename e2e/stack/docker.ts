@@ -100,6 +100,7 @@ export async function startAuthEngine() {
         ...['--network', name, '-p', `127.0.0.1:${published}:8080`, ...environment],
         ...(publicPort ? ['-e', `AUTH_ENGINE_PUBLIC_URL=http://127.0.0.1:${publicPort}`] : []),
         ...['--add-host', `receiver.test:${gatewayAddress}`],
+        ...['-e', `AUTH_ENGINE_PWNED_PASSWORDS_URL=http://receiver.test:${receiver!.port}`],
         ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
       );
       const port = (await docker('port', id, '8080/tcp')).split(':').at(-1);

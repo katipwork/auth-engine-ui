@@ -128,7 +128,21 @@ function saidOf(flow: BrowserFlow, notAvailable: string) {
 }
 
 /** The step `code`: the code that was sent, another one, and another address. */
-export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWords; look: Look }) {
+export function CodeStep({
+  flow,
+  text,
+  look,
+  confirm,
+  children,
+}: {
+  flow: BrowserFlow;
+  text: CodeWords;
+  look: Look;
+  /** The button that sends the code, where it says more than "Confirm". */
+  confirm?: string;
+  /** Under the rest of the card. */
+  children?: ReactNode;
+}) {
   const { language, action, csrf_token: csrfToken, error, sent_to: to = '' } = flow;
   const words = messages[language];
   const ways = drawnWays(flow, ['code', 'new_code', 'start_over', 'cancel']);
@@ -162,6 +176,7 @@ export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWo
           csrfToken={csrfToken}
           error={said?.field === 'code' ? said.message : undefined}
           describedBy={message ? 'flow-message' : undefined}
+          confirm={confirm}
         />
       ) : null}
       <div className="ae-who">
@@ -181,6 +196,7 @@ export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWo
           </FlowForm>
         ) : null}
       </div>
+      {children}
       <CancelWay flow={flow} />
     </Card>
   );
@@ -200,7 +216,18 @@ export interface LinkWords {
 }
 
 /** The step `link`: nothing is used until the button is pressed. */
-export function LinkStep({ flow, text, look }: { flow: BrowserFlow; text: LinkWords; look: Look }) {
+export function LinkStep({
+  flow,
+  text,
+  look,
+  signIn,
+}: {
+  flow: BrowserFlow;
+  text: LinkWords;
+  look: Look;
+  /** A way to sign in, offered once the link does not do what it was for. */
+  signIn?: { href: string; text: string } | undefined;
+}) {
   const { language, action, csrf_token: csrfToken, error, signed_in: signedIn } = flow;
   const ways = drawnWays(flow, ['continue', 'start_over', 'cancel']);
   reportFlowError(flow);
@@ -231,10 +258,15 @@ export function LinkStep({ flow, text, look }: { flow: BrowserFlow; text: LinkWo
           <FlowSubmit>{text.confirm}</FlowSubmit>
         </FlowForm>
       ) : null}
-      {/* One button at first. The other way is offered once there is a reason to take it. */}
+      {/* One button at first. Other ways are offered once there is a reason to take them. */}
+      {signIn && (!kept || error) ? (
+        <a className={kept ? 'ae-link' : 'ae-submit'} href={signIn.href}>
+          {signIn.text}
+        </a>
+      ) : null}
       {ways.has('start_over') && (!kept || error) ? (
         <FlowForm action={action} csrfToken={csrfToken} method="start_over">
-          <FlowSubmit className={kept ? 'ae-link' : 'ae-submit'}>{text.back}</FlowSubmit>
+          <FlowSubmit className={kept || signIn ? 'ae-link' : 'ae-submit'}>{text.back}</FlowSubmit>
         </FlowForm>
       ) : null}
       <CancelWay flow={flow} />
