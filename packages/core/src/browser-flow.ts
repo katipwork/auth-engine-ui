@@ -44,13 +44,18 @@ export interface BeginFlow {
 }
 
 /** The address that the browser is sent to, to begin a sign-in. */
-export function beginSignInUrl({ browserUrl, tenantId, returnTo, language }: BeginFlow): string {
+export const beginSignInUrl = (flow: BeginFlow): string => beginUrl('sign-in', flow);
+
+/** The address that the browser is sent to, to replace a forgotten password. */
+export const beginPasswordResetUrl = (flow: BeginFlow): string => beginUrl('password-reset', flow);
+
+function beginUrl(what: string, { browserUrl, tenantId, returnTo, language }: BeginFlow): string {
   const written = Object.entries({ return_to: returnTo, language })
     .flatMap(([name, value]) =>
       value === undefined ? [] : [`${name}=${encodeURIComponent(value)}`],
     )
     .join('&');
-  const path = `/v1/tenants/${encodeURIComponent(tenantId)}/browser/sign-in`;
+  const path = `/v1/tenants/${encodeURIComponent(tenantId)}/browser/${what}`;
   return `${browserUrl?.replace(/\/+$/, '') ?? ''}${path}${written ? `?${written}` : ''}`;
 }
 

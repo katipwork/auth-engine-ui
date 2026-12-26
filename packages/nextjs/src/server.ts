@@ -1,6 +1,7 @@
 import 'server-only';
 import {
   AuthEngineError,
+  beginPasswordResetUrl,
   beginSignInUrl,
   type Language,
   type SessionDetails,
@@ -43,6 +44,14 @@ export interface AuthEngine {
    * `browser_default_return_url`. `language` is that of the options unless given here.
    */
   signInUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
+  /**
+   * The address that begins the replacing of a forgotten password, with the options of
+   * `signInUrl`. `returnTo` is where the person goes once they have signed in with the new one.
+   */
+  passwordResetUrl(options?: {
+    returnTo?: string | undefined;
+    language?: Language | undefined;
+  }): string;
   [internals]: Internals;
 }
 
@@ -63,6 +72,11 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
     signInUrl({ returnTo, language = options.language } = {}) {
       const { browserUrl } = options;
       return beginSignInUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });
+    },
+    passwordResetUrl({ returnTo, language = options.language } = {}) {
+      const { browserUrl } = options;
+      const tenantId = tenantIdOf(options);
+      return beginPasswordResetUrl({ browserUrl, tenantId, returnTo, language });
     },
     async getSession() {
       const { value } = await token();

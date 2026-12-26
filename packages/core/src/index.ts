@@ -73,7 +73,10 @@ export {
 } from './password-reset.js';
 export { passwordResetMessages, type PasswordResetMessages } from './password-reset-messages.js';
 export { resetTokenOf, withoutResetToken } from './reset-link.js';
+export { passwordFlowMessages, resetFlowErrorMessage } from './password-flow.js';
+export type { PasswordFlowMessages } from './password-flow.js';
 export {
+  beginPasswordResetUrl,
   beginSignInUrl,
   browserFlowCookies,
   browserFlowErrorMessage,

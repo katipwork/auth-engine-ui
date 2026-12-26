@@ -2,9 +2,10 @@
 
 // It works before and without its script, which only shows the password, says what is missing
 // and, as every form of a flow does, holds back a second press.
-import { messages, type Language } from '@katipwork/auth-engine-core';
+import { messages, passwordResetMessages, type Language } from '@katipwork/auth-engine-core';
 import { useId, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { FlowForm, FlowSubmit } from './flow-form.js';
+import { PageLink } from './page-link.js';
 
 const never = () => () => {};
 
@@ -14,14 +15,17 @@ export function PasswordFlowForm({
   csrfToken,
   email,
   describedBy,
+  forgotPasswordUrl,
 }: {
   language: Language;
   /** The `action` of the flow, and nothing else. */
   action: string;
   csrfToken: string;
   email: string;
-  /** The id of what was wrong the last time. */
+  /** The id of what was wrong the last time, or of why the person is here. */
   describedBy: string | undefined;
+  /** The `password_reset_url` of the flow, as it gives it. */
+  forgotPasswordUrl: string | undefined;
 }) {
   const ready = useSyncExternalStore(
     never,
@@ -91,7 +95,12 @@ export function PasswordFlowForm({
         {fieldError('email', words.enterEmail)}
       </div>
       <div className="ae-field">
-        <label htmlFor={`${id}password`}>{words.password}</label>
+        {/* The link stands beside the label and not in it, which would name the field. */}
+        <div className="ae-label-row">
+          <label htmlFor={`${id}password`}>{words.password}</label>
+          {/* A plain link: one that is fetched ahead would begin flows. */}
+          <PageLink href={forgotPasswordUrl}>{passwordResetMessages[language].forgotLink}</PageLink>
+        </div>
         <div className="ae-password">
           <input
             id={`${id}password`}

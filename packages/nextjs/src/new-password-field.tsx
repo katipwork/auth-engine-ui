@@ -27,6 +27,8 @@ export function NewPasswordField({
   refusal,
   inputRef,
   onChange,
+  canShow = true,
+  autoFocus,
 }: {
   words: Messages;
   label: string;
@@ -36,6 +38,9 @@ export function NewPasswordField({
   refusal?: PasswordRefusal | undefined;
   inputRef?: Ref<HTMLInputElement>;
   onChange?: () => void;
+  /** `false` before there is a script, where "Show" could do nothing. */
+  canShow?: boolean;
+  autoFocus?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const id = useId();
@@ -58,19 +63,22 @@ export function NewPasswordField({
           autoCapitalize="none"
           spellCheck={false}
           required
+          autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}hint ${id}error` : `${id}hint`}
           onChange={onChange}
         />
-        <button
-          type="button"
-          className="ae-show"
-          aria-label={shown ? words.hidePassword : words.showPassword}
-          aria-controls={id}
-          onClick={() => setShown(!shown)}
-        >
-          {shown ? words.hide : words.show}
-        </button>
+        {canShow ? (
+          <button
+            type="button"
+            className="ae-show"
+            aria-label={shown ? words.hidePassword : words.showPassword}
+            aria-controls={id}
+            onClick={() => setShown(!shown)}
+          >
+            {shown ? words.hide : words.show}
+          </button>
+        ) : null}
       </div>
       <FieldError id={`${id}error`}>{error}</FieldError>
     </div>

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
+import { setupPasswordFlows } from './password-flows.js';
 
 export const password = 'correct horse battery staple';
 /** The projects of Playwright that run the tests of flows. Each has Users of its own. */
@@ -95,7 +96,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   });
   const local = await tenant();
-  const localOrigin = await twoPorts(local, engine.url);
+  const localOrigin = await twoPorts(local, engine.url, { E2E_LOG: 'local' });
   await flowsOn(local, localOrigin);
   // The same Tenant, in an application whose server can be cut off from auth-engine.
   const gate = await startGate(enginePort);
@@ -108,6 +109,13 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   const noCookie = await tenant({ session_cookie: 'disabled' });
   // Set up for flows in every way but that they are not turned on.
   const off = await tenant();
+
+  await setupPasswordFlows({
+    engine,
+    tenant,
+    oneHost,
+    local: { tenant: local, origin: localOrigin },
+  });
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

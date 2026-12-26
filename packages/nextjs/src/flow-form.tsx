@@ -80,10 +80,17 @@ export function FlowForm({
 }
 
 /** The button that sends a `FlowForm`. */
-export function FlowSubmit({ children }: { children: ReactNode }) {
+export function FlowSubmit({
+  children,
+  className = 'ae-submit',
+}: {
+  children: ReactNode;
+  /** `ae-link` where it is not the main thing to do on the screen. */
+  className?: 'ae-submit' | 'ae-link';
+}) {
   // Not disabled while it sends, which would take the focus away from it.
   return (
-    <button type="submit" className="ae-submit" aria-disabled={useContext(Sent) || undefined}>
+    <button type="submit" className={className} aria-disabled={useContext(Sent) || undefined}>
       {children}
     </button>
   );
