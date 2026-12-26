@@ -1,0 +1,462 @@
+// Signing in with a code, by email and by SMS, and with the link of the email, through a Browser
+// Flow and against a released auth-engine. Every test runs with a script and without one.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { codeNumbers } from '../../stack/flow-codes.js';
+import { alert, env, expectNoToken, message, record, targetSize } from '../support.js';
+import { expectLogged, hasScript, password } from './support.js';
+
+const sessionCookie = '__Host-auth_engine_session';
+const wrongCode =
+  'That code does not work. Check the latest one you received, or ask for a new one';
+const brokenLink = 'This link no longer works. Ask for a new code to sign in';
+const signedInAlready =
+  'Somebody is signed in already in this browser. Continuing takes the place of that';
+
+const addressOf = (name: string, info: TestInfo) => `${name}-${info.project.name}@example.com`;
+const numbersOf = (info: TestInfo) => codeNumbers[info.project.name as keyof typeof codeNumbers];
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
+const codeField = (page: Page) => page.getByLabel('6-digit code');
+const emailField = (page: Page) => page.getByLabel('Email');
+const phoneField = (page: Page) => page.getByLabel('Phone number');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const session = async (page: Page) =>
+  (await page.context().cookies()).find(({ name }) => name === sessionCookie);
+const otherCode = (code: string) => (code === '000000' ? '111111' : '000000');
+
+/** A form that the script has taken over says for itself what is missing in it. */
+async function ready(page: Page, info: TestInfo) {
+  if (hasScript(info)) await expect(page.locator('form[novalidate]')).toBeVisible();
+}
+
+async function begin(page: Page, info: TestInfo, origin = env('E2E_FLOWS_CODES_URL')) {
+  await page.goto(`${origin}/flows/login`);
+  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await ready(page, info);
+}
+
+/** Goes to another way of the first step, by the link there is for it. */
+async function choose(page: Page, info: TestInfo, way: string, name: string) {
+  await link(page, way).click();
+  await expect(heading(page, name)).toBeFocused();
+  await ready(page, info);
+}
+
+const chooseEmail = (page: Page, info: TestInfo) =>
+  choose(page, info, 'Get a code by email instead', 'Get a code by email');
+const choosePhone = (page: Page, info: TestInfo) =>
+  choose(page, info, 'Use a phone number instead', 'Sign in with your phone');
+
+async function atCodeStep(page: Page, info: TestInfo) {
+  await expect(heading(page, 'Enter the 6-digit code')).toBeVisible();
+  await ready(page, info);
+}
+
+async function askByEmail(page: Page, info: TestInfo, email: string) {
+  await begin(page, info);
+  await chooseEmail(page, info);
+  await emailField(page).fill(email);
+  await button(page, 'Send code').click();
+  await atCodeStep(page, info);
+}
+
+async function confirm(page: Page, code: string) {
+  await codeField(page).fill(code);
+  await button(page, 'Confirm').click();
+}
+
+async function signedIn(page: Page, origin = env('E2E_FLOWS_CODES_URL')) {
+  await expect(page).toHaveURL(`${origin}/flows/account`);
+  expect(await session(page)).toMatchObject({ httpOnly: true, secure: true });
+}
+
+/** What was posted to auth-engine, as the forms of it were sent. */
+function posted(page: Page) {
+  const bodies: URLSearchParams[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/browser/flows/') && request.method() === 'POST') {
+      bodies.push(new URLSearchParams(request.postData() ?? ''));
+    }
+  });
+  return bodies;
+}
+
+test('a person signs in with a code sent by email', async ({ page }, info) => {
+  const email = addressOf('code', info);
+  const received = record(page);
+  const addresses: string[] = [];
+  page.on('request', (request) => addresses.push(request.url()));
+  await begin(page, info);
+  await emailField(page).fill(email);
+
+  await chooseEmail(page, info);
+  // What was typed goes along where there is a script to take it, and into no address.
+  await expect(emailField(page)).toHaveValue(hasScript(info) ? email : '');
+  await emailField(page).fill(email);
+  await button(page, 'Send code').click();
+
+  await atCodeStep(page, info);
+  await expect(heading(page, 'Enter the 6-digit code')).toBeFocused();
+  await expect(
+    page.getByText(`If an account uses this address, we sent a code to ${email}`),
+  ).toBeVisible();
+  await expect(page.getByText('You can also open the link in the email')).toBeVisible();
+  await expect(codeField(page)).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(codeField(page)).toHaveAttribute('inputmode', 'numeric');
+  await expect(button(page, 'Use another email')).toBeVisible();
+  const { code } = await message(email);
+  await confirm(page, code!);
+
+  await signedIn(page);
+  await expectNoToken(page, await received());
+  expect(addresses.join(' ')).not.toMatch(/example\.com|%40/);
+});
+
+test('a wrong code is said at its field, and the right one then works', async ({ page }, info) => {
+  const email = addressOf('again', info);
+  await askByEmail(page, info, email);
+  const { code } = await message(email);
+  await confirm(page, otherCode(code!));
+
+  await expect(codeField(page)).toHaveAccessibleDescription(wrongCode);
+  await expect(codeField(page)).toBeFocused();
+  await expect(codeField(page)).toHaveValue('');
+  await confirm(page, code!);
+  await signedIn(page);
+});
+
+test('a code pasted with a space in it uses up no try', async ({ page }, info) => {
+  const email = addressOf('spaced', info);
+  await askByEmail(page, info, email);
+  const posts = posted(page);
+  const { code } = await message(email);
+  const spaced = `${code!.slice(0, 3)} ${code!.slice(3)}`;
+
+  if (hasScript(info)) {
+    await codeField(page).fill(code!.slice(0, 3));
+    await button(page, 'Confirm').click();
+    await expect(codeField(page)).toHaveAccessibleDescription('Enter the 6 digits of the code');
+    expect(posts).toHaveLength(0);
+    await confirm(page, spaced);
+    expect(posts.map((body) => body.get('code'))).toEqual([code]);
+  } else {
+    // auth-engine takes six digits and nothing else, so the browser is asked to hold it back.
+    await confirm(page, spaced);
+    await expect(codeField(page)).toHaveValue(spaced);
+    expect(await codeField(page).evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(
+      false,
+    );
+    expect(posts).toHaveLength(0);
+    await confirm(page, `${code!.slice(0, 3)}-${code!.slice(3)}`);
+    expect(posts).toHaveLength(0);
+    await confirm(page, code!);
+  }
+  await signedIn(page);
+});
+
+test('another code is asked for, at once or when the countdown is over', async ({ page }, info) => {
+  const email = addressOf('dark', info);
+  if (hasScript(info)) await page.clock.install();
+  await askByEmail(page, info, email);
+  const posts = posted(page);
+
+  if (hasScript(info)) {
+    await expect(
+      page.getByText(/^You can send again in (60 seconds|\d+ seconds|1 minute)$/),
+    ).toBeVisible();
+    await expect(button(page, 'Send again')).toHaveCount(0);
+    await page.clock.fastForward(61_000);
+  }
+  await button(page, 'Send again').click();
+
+  // auth-engine has not seen a minute go by, and says how long is left.
+  await expect(alert(page)).toContainText('Too many tries. You can try again in');
+  expect(posts.map((body) => body.get('method'))).toEqual(['new_code']);
+  await ready(page, info);
+  // The code in hand works.
+  await confirm(page, (await message(email)).code!);
+  await signedIn(page);
+});
+
+test('another address can be used, with the first one given back', async ({ page }, info) => {
+  const email = addressOf('other', info);
+  await askByEmail(page, info, email);
+
+  await button(page, 'Use another email').click();
+
+  await expect(heading(page, 'Get a code by email')).toBeVisible();
+  await expect(emailField(page)).toHaveValue(email);
+  await ready(page, info);
+  // And the way to the password keeps it too.
+  await choose(page, info, 'Use a password instead', 'Sign in');
+  await expect(emailField(page)).toHaveValue(email);
+});
+
+test('an address with no account is shown as one that has an account', async ({ page }, info) => {
+  const card = async (email: string) => {
+    await page.context().clearCookies();
+    await askByEmail(page, info, email);
+    // The countdown is a matter of the clock.
+    const text = await page.locator('.ae-card').innerText();
+    return text.replace(email, 'the address').replace(/\d+ (seconds?|minute)/, 'a while');
+  };
+
+  const known = await card(addressOf('same', info));
+  const unknown = await card(addressOf('nobody', info));
+
+  expect(unknown).toBe(known);
+  await confirm(page, '000000');
+  await expect(codeField(page)).toHaveAccessibleDescription(wrongCode);
+});
+
+test('a number typed as it is written in the default country gets a code by SMS', async ({
+  page,
+}, info) => {
+  const number = numbersOf(info).sms;
+  await begin(page, info);
+  await choosePhone(page, info);
+  await expect(phoneField(page)).toHaveAttribute('type', 'tel');
+  await expect(phoneField(page)).toHaveAccessibleDescription(
+    hasScript(info)
+      ? 'For a number in another country, start with + and the country code'
+      : 'Start with + and the country code, such as +66812345678',
+  );
+  const posts = posted(page);
+  // Without a script nothing reads the number, which is typed with its country code.
+  await phoneField(page).fill(
+    hasScript(info) ? `0${number.slice(3, 5)} ${number.slice(5, 8)} ${number.slice(8)}` : number,
+  );
+  if (hasScript(info)) await expect(phoneField(page)).toHaveValue('081 234 5678');
+  await button(page, 'Send code').click();
+
+  await atCodeStep(page, info);
+  expect(posts.map((body) => body.get('phone'))).toEqual([number]);
+  await expect(
+    page.getByText(`If an account uses this number, we sent a code to ${number}`),
+  ).toBeVisible();
+  // An SMS has no link.
+  await expect(page.getByText('open the link')).toHaveCount(0);
+  await expect(button(page, 'Use another number')).toBeVisible();
+  await confirm(page, (await message(number)).code!);
+  await signedIn(page);
+});
+
+test('a number that is none, or is not sent to, is said under its field', async ({
+  page,
+}, info) => {
+  await begin(page, info);
+  await choosePhone(page, info);
+  const posts = posted(page);
+  const refused = async (typed: string, said: string) => {
+    await phoneField(page).fill(typed);
+    await button(page, 'Send code').click();
+    await expect(phoneField(page)).toHaveAccessibleDescription(new RegExp(`${said}$`));
+    await expect(phoneField(page)).toBeFocused();
+    await ready(page, info);
+    // What the person typed, and not what was posted for them.
+    await expect(phoneField(page)).toHaveValue(typed);
+  };
+
+  await refused('081 234', 'That number is not right. Check it and try again');
+  // With a script nothing is posted for it.
+  expect(posts).toHaveLength(hasScript(info) ? 0 : 1);
+  await refused(
+    hasScript(info) ? '+1 213 373 4253' : '+12133734253',
+    'We cannot send a code to this number',
+  );
+  expect(posts.at(-1)!.get('phone')).toBe('+12133734253');
+  await expect(heading(page, 'Sign in with your phone')).toBeVisible();
+});
+
+test('a number typed on one way is there on coming back to it', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'Without a script nothing can take it there.');
+  await begin(page, info);
+  await choosePhone(page, info);
+  await phoneField(page).fill('081 999');
+
+  await choose(page, info, 'Use email instead', 'Sign in');
+  await choosePhone(page, info);
+
+  await expect(phoneField(page)).toHaveValue('081 999');
+});
+
+test('a second press while the numbering rules are fetched posts once', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'Only a script fetches them.');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let asked = false;
+  await page.route('**/*.js', async (route) => {
+    const response = await route.fetch();
+    // A key of the data of libphonenumber-js.
+    if ((await response.text()).includes('country_calling_codes')) {
+      asked = true;
+      await held;
+    }
+    await route.fulfill({ response });
+  });
+  let posts = 0;
+  await page.route('**/browser/flows/**', (route) => {
+    posts += 1;
+    return route.fulfill({ status: 204 });
+  });
+  await begin(page, info);
+  await choosePhone(page, info);
+  await expect.poll(() => asked).toBe(true);
+  await phoneField(page).fill(numbersOf(info).typed);
+
+  await button(page, 'Send code').click();
+  await button(page, 'Send code').click();
+  await phoneField(page).press('Enter');
+  expect(posts).toBe(0);
+  release();
+
+  await expect.poll(() => posts).toBe(1);
+  await expect(button(page, 'Send code')).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Send code').click({ force: true });
+  expect(posts).toBe(1);
+});
+
+for (const [where, name] of [
+  ['the browser that asked', 'link'],
+  ['another browser', 'elsewhere'],
+] as const) {
+  test(`the link opened in ${where} signs nobody in until the button is pressed`, async ({
+    page,
+    browser,
+    javaScriptEnabled,
+  }, info) => {
+    const email = addressOf(name, info);
+    await askByEmail(page, info, email);
+    const mailed = (await message(email)).link!;
+    // Of the pages, and of auth-engine there, with no setting of the Tenant for it.
+    expect(mailed).toContain(`${env('E2E_FLOWS_CODES_URL')}/v1/tenants/`);
+    const context =
+      name === 'link'
+        ? undefined
+        : await browser.newContext({ javaScriptEnabled: !!javaScriptEnabled });
+    const opened = context ? await context.newPage() : page;
+
+    await opened.goto(mailed);
+
+    await expect(opened).toHaveURL(/\/flows\/login\?flow=flw_/);
+    await expect(heading(opened, 'Continue signing in')).toBeVisible();
+    await expect(opened.getByRole('button')).toHaveCount(1);
+    await expect(opened.getByText(signedInAlready)).toHaveCount(0);
+    expect(await session(opened)).toBeUndefined();
+    await button(opened, 'Sign in').click();
+    await signedIn(opened);
+    await context?.close();
+  });
+}
+
+test('the link says that somebody is signed in already', async ({ page }, info) => {
+  const email = addressOf('here', info);
+  await askByEmail(page, info, email);
+  const mailed = (await message(email)).link!;
+  await confirm(page, (await message(email)).code!);
+  await signedIn(page);
+  const first = (await session(page))!.value;
+
+  await page.goto(mailed);
+
+  await expect(page.getByText(signedInAlready)).toBeVisible();
+  await expect(heading(page, 'Continue signing in')).toHaveAccessibleDescription(
+    new RegExp(signedInAlready),
+  );
+  expect((await session(page))!.value).toBe(first);
+});
+
+test('after a press that failed there is only the way back', async ({ page, browser }, info) => {
+  const email = addressOf('used', info);
+  await askByEmail(page, info, email);
+  const { link: mailed, code } = await message(email);
+  await confirm(page, code!);
+  await signedIn(page);
+  await page.context().clearCookies();
+
+  // Opened like any other: nothing is judged until the press.
+  await page.goto(mailed!);
+  await button(page, 'Sign in').click();
+
+  await expect(alert(page)).toHaveText(brokenLink);
+  await expect(button(page, 'Sign in')).toHaveCount(0);
+  expect(await session(page)).toBeUndefined();
+  await button(page, 'Back to sign in').click();
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+});
+
+test('a way that cannot send is not available, and its form is the one shown', async ({
+  page,
+}, info) => {
+  await begin(page, info, env('E2E_FLOWS_UNSENT_URL'));
+  await chooseEmail(page, info);
+  await emailField(page).fill('ada@example.com');
+  await button(page, 'Send code').click();
+
+  await expect(alert(page)).toHaveText('Signing in is not available');
+  await expect(heading(page, 'Get a code by email')).toBeVisible();
+  await expect(emailField(page)).toHaveValue('ada@example.com');
+  await expect(emailField(page)).toBeFocused();
+  await expectLogged('unsent', 'A sign_in flow was answered with "smtp_sender_not_configured".');
+  // Another way says nothing of this one.
+  await choose(page, info, 'Use a password instead', 'Sign in');
+  await expect(alert(page)).toBeEmpty();
+});
+
+test('a wrong password is still said on the form of the password', async ({ page }, info) => {
+  await begin(page, info);
+  await emailField(page).fill(addressOf('same', info));
+  await page.getByLabel('Password', { exact: true }).fill(`not ${password}`);
+  await button(page, 'Sign in').click();
+
+  await expect(alert(page)).toHaveText('The email or password is not right');
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+});
+
+test('a Tenant of phone numbers only starts with the phone', async ({ page }, info) => {
+  await begin(page, info, env('E2E_FLOWS_PHONE_URL'));
+
+  await expect(heading(page, 'Sign in with your phone')).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await expect(phoneField(page)).toHaveAccessibleDescription(
+    'Start with + and the country code, such as +66812345678',
+  );
+});
+
+test.describe('with a script', () => {
+  test.skip(({ javaScriptEnabled }) => javaScriptEnabled === false);
+
+  // axe is a script, and the page without one has the same elements.
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the screens of codes pass the accessibility check in ${theme}`, async ({
+      page,
+    }, info) => {
+      const email = addressOf(theme === 'light' ? 'light' : 'nobody-dark', info);
+      const violations = async () => {
+        await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
+        return (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze())
+          .violations;
+      };
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+      await begin(page, info);
+      await choosePhone(page, info);
+      expect(await violations()).toEqual([]);
+      await choose(page, info, 'Use email instead', 'Sign in');
+      await chooseEmail(page, info);
+      expect(await violations()).toEqual([]);
+      await emailField(page).fill(email);
+      await button(page, 'Send code').click();
+      await atCodeStep(page, info);
+      expect(await violations()).toEqual([]);
+      await confirm(page, '000000');
+      await expect(codeField(page)).toHaveAccessibleDescription(wrongCode);
+      expect(await violations()).toEqual([]);
+      if (theme !== 'light') return;
+      await page.goto((await message(email)).link!);
+      await expect(heading(page, 'Continue signing in')).toBeVisible();
+      expect(await violations()).toEqual([]);
+    });
+  }
+});

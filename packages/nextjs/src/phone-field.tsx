@@ -27,6 +27,7 @@ export function PhoneField({
   defaultValue,
   inputRef,
   describedBy,
+  autoFocus,
   onChange,
 }: {
   words: Messages;
@@ -37,6 +38,8 @@ export function PhoneField({
   inputRef?: Ref<HTMLInputElement>;
   /** An explanation elsewhere that is to be read with the field. */
   describedBy?: string | undefined;
+  /** For a page that has loaded with something wrong in this field. */
+  autoFocus?: boolean;
   onChange?: () => void;
 }) {
   const id = useId();
@@ -58,6 +61,7 @@ export function PhoneField({
         type="tel"
         autoComplete="tel"
         required
+        autoFocus={autoFocus}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
         aria-describedby={[describedBy, `${id}hint`, error && `${id}error`]

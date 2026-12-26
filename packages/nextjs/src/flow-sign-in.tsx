@@ -1,14 +1,18 @@
 import {
   AuthEngineError,
   browserFlowCookies,
-  browserFlowErrorMessage,
   browserFlowMessages,
+  codeFlowError,
   flowCookieName,
+  flowWayOf,
+  flowWays,
   isFlowId,
+  isPhoneCountry,
   messages,
   passwordResetMessages,
   signInError,
   type BrowserFlow,
+  type FlowWay,
   type Language,
 } from '@katipwork/auth-engine-core';
 import { headers } from 'next/headers.js';
@@ -17,6 +21,8 @@ import { connection } from 'next/server.js';
 import type { ReactNode } from 'react';
 import { Card, type Layout, type Look } from './card.js';
 import { tenantIdOf } from './config.js';
+import { WayLinks } from './flow-code-forms.js';
+import { CodeStep, CodeWay, LinkStep, reportFlowError } from './flow-code-steps.js';
 import {
   failureMessage,
   FlowNotice,
@@ -90,7 +96,7 @@ export async function flowPage(
   await connection();
   const { options, client } = auth[internals];
   const tenantId = tenantIdOf(options);
-  const { flow: id } = await queryOf(entry.component, searchParams);
+  const { flow: id, way } = await queryOf(entry.component, searchParams);
   const look: Look = {
     layout,
     ...(options.appName ? { appName: options.appName } : {}),
@@ -134,7 +140,7 @@ export async function flowPage(
       />
     );
   }
-  return draw(auth, flow, look);
+  return draw(auth, flow, look, { id, way });
 }
 
 // Without `?flow=`. It is the only time that the browser is sent on by itself, so that nothing
@@ -181,13 +187,37 @@ export async function beginAt(
   redirect(url);
 }
 
+/** The `?flow=` of the page, and the `?way=` that a link between the ways adds to it. */
+interface Query {
+  id: string;
+  way: string | string[] | undefined;
+}
+
 // Chosen by the `kind` and the `step` of the flow. A later step is added here.
-function draw(auth: AuthEngine, flow: BrowserFlow, look: Look) {
+function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const { language } = flow;
   const reset = drawPasswordStep(flow, look);
   if (reset) return reset;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
-    return <Credentials auth={auth} flow={flow} look={look} />;
+    return <Credentials auth={auth} flow={flow} look={look} query={query} />;
+  }
+  if (flow.kind === 'sign_in' && flow.step === 'code') {
+    return <CodeStep flow={flow} look={look} />;
+  }
+  if (flow.kind === 'sign_in' && flow.step === 'link') {
+    const words = messages[language];
+    return (
+      <LinkStep
+        flow={flow}
+        look={look}
+        text={{
+          heading: words.linkHeading,
+          lead: words.linkLead,
+          confirm: words.signIn,
+          back: words.backToSignIn,
+        }}
+      />
+    );
   }
   report(`The step "${flow.step}" of a ${flow.kind} flow cannot be drawn yet.`);
   return (
@@ -203,13 +233,26 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look) {
   );
 }
 
-function Credentials({ auth, flow, look }: { auth: AuthEngine; flow: BrowserFlow; look: Look }) {
-  const { language, error, values, notice } = flow;
+function Credentials({
+  auth,
+  flow,
+  look,
+  query,
+}: {
+  auth: AuthEngine;
+  flow: BrowserFlow;
+  look: Look;
+  query: Query;
+}) {
+  const { language, values, notice } = flow;
   const reset = passwordResetMessages[language];
   for (const { method } of flow.methods) {
-    if (method !== 'password') reportOnce(`The way "${method}" of a flow is not drawn yet.`);
+    if (!['password', 'email_code', 'phone_code'].includes(method)) {
+      reportOnce(`The way "${method}" of a flow is not drawn yet.`);
+    }
   }
-  if (!flow.methods.some(({ method }) => method === 'password')) {
+  const { way, error } = flowWayOf(flow, query.way);
+  if (!way) {
     return (
       <FlowNotice
         {...look}
@@ -219,8 +262,26 @@ function Credentials({ auth, flow, look }: { auth: AuthEngine; flow: BrowserFlow
       />
     );
   }
-  if (error && !['invalid_credentials', 'rate_limited'].includes(error.code)) {
-    report(`A sign-in was answered with "${error.code.replace(/[^\w]/g, '')}".`);
+  reportFlowError(flow);
+  // Chosen since the answer, so that the person is taken to the top of a new screen.
+  const chosen = query.way === way;
+  const links = <WayLinks flowId={query.id} links={otherWays(flow, way, query.id)} />;
+  if (way !== 'password') {
+    const { defaultCountry } = auth[internals].options;
+    return (
+      <CodeWay
+        way={way}
+        flow={flow}
+        flowId={query.id}
+        error={error}
+        focusHeading={chosen}
+        defaultCountry={
+          defaultCountry && isPhoneCountry(defaultCountry) ? defaultCountry : undefined
+        }
+        links={links}
+        look={look}
+      />
+    );
   }
   // Only what the form holds goes to the browser, and never the flow as a whole.
   return (
@@ -228,8 +289,10 @@ function Credentials({ auth, flow, look }: { auth: AuthEngine; flow: BrowserFlow
       language={language}
       heading={messages[language].signIn}
       lead={messages[language].signInLead}
+      {...(chosen ? { focusOn: 'flow-message' } : {})}
       {...look}
     >
+      {/* There from the start, so that the field with the focus can be described by it. */}
       {/* Why the person is here, after a password was set. The field with the focus is described
           by it, so that it is read out, until there is something wrong to say instead. */}
       {notice ? (
@@ -239,7 +302,7 @@ function Credentials({ auth, flow, look }: { auth: AuthEngine; flow: BrowserFlow
       ) : null}
       {/* There from the start, so that the field with the focus can be described by it. */}
       <div className="ae-alert" role="alert" id="flow-message">
-        {error ? browserFlowErrorMessage(error, language) : null}
+        {error ? codeFlowError(error, flow.step, language).message : null}
       </div>
       <PasswordFlowForm
         key={flow.action}
@@ -250,6 +313,23 @@ function Credentials({ auth, flow, look }: { auth: AuthEngine; flow: BrowserFlow
         describedBy={error ? 'flow-message' : notice ? 'flow-notice' : undefined}
         forgotPasswordUrl={flow.password_reset_url}
       />
+      {links}
     </Card>
   );
+}
+
+// The links under a way, as the pages of today have them.
+function otherWays(flow: BrowserFlow, way: FlowWay, flowId: string) {
+  const words = messages[flow.language];
+  const ways = flowWays(flow);
+  const to = (other: FlowWay, text: string) =>
+    ways.includes(other) ? [{ href: `?flow=${flowId}&way=${other}`, text }] : [];
+  switch (way) {
+    case 'password':
+      return [...to('email_code', words.useCode), ...to('phone_code', words.usePhone)];
+    case 'email_code':
+      return [...to('password', words.usePassword), ...to('phone_code', words.usePhone)];
+    case 'phone_code':
+      return to('password', words.useEmail);
+  }
 }

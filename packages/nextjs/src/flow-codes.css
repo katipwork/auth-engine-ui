@@ -1,0 +1,14 @@
+/* The screens of a code in a Browser Flow. A way that stands as a link does is a form there. */
+.ae-sign-in .ae-who > .ae-form {
+  display: contents;
+}
+
+.ae-sign-in a.ae-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ae-sign-in .ae-card > .ae-hint {
+  margin: 0;
+  text-align: center;
+}

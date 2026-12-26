@@ -1,0 +1,137 @@
+// The ways of a Browser Flow that send a code, and the steps that follow them. Nothing here
+// says what kind of flow it is.
+import {
+  browserFlowErrorMessage,
+  type BrowserFlow,
+  type BrowserFlowError,
+} from './browser-flow.js';
+import { messages, type Language } from './messages.js';
+
+/** A way of the step `credentials` that a page draws a form for. */
+export type FlowWay = 'password' | 'email_code' | 'phone_code';
+
+/** The field that a way has where its Tenant guards it with Turnstile. */
+export const isGuarded = ({ fields }: BrowserFlow['methods'][number]): boolean =>
+  fields.some(({ name }) => name === 'cf-turnstile-response');
+
+/**
+ * The ways that can be drawn, in the order a page offers them. A code that is guarded with
+ * Turnstile cannot be asked for by a form without it, and is left out. A password that is guarded
+ * stays, as the only form that some Tenants have.
+ */
+export function flowWays(flow: BrowserFlow): FlowWay[] {
+  return (['password', 'email_code', 'phone_code'] as const).filter((way) =>
+    flow.methods.some(
+      (method) => method.method === way && (way === 'password' || !isGuarded(method)),
+    ),
+  );
+}
+
+/** The way that an answer is about. The flow does not say it, so it is read from the rest. */
+function triedWay({ error, values, client, notice }: BrowserFlow): FlowWay | undefined {
+  if (values['phone'] !== undefined || error?.field === 'phone') return 'phone_code';
+  switch (error?.code) {
+    case undefined:
+      // An address given back with nothing wrong is that of a code that was left, unless the
+      // flow came with it: from a login request, or after a password was set.
+      return values['email'] !== undefined && !client && !notice ? 'email_code' : undefined;
+    case 'sms_limit_reached':
+      return 'phone_code';
+    case 'invalid_email':
+    case 'code_sign_in_disabled':
+    case 'smtp_sender_not_configured':
+    case 'http_sender_not_configured':
+      return 'email_code';
+    default:
+      // A wrong password, and also a wait, which a code by email can be answered with too.
+      return 'password';
+  }
+}
+
+/**
+ * The form to draw at `credentials`, and what was wrong where it is to be said there. `asked` is
+ * the way that the person chose since the answer, whose form is shown as new.
+ */
+export function flowWayOf(
+  flow: BrowserFlow,
+  asked: unknown,
+): { way: FlowWay | undefined; error: BrowserFlowError | undefined } {
+  const ways = flowWays(flow);
+  const chosen = ways.find((way) => way === asked);
+  if (chosen) return { way: chosen, error: undefined };
+  const tried = triedWay(flow);
+  return { way: ways.find((way) => way === tried) ?? ways[0], error: flow.error };
+}
+
+/** What a step of a code or a link says beyond the words of the pages of today. */
+export const flowCodeMessages: Record<
+  Language,
+  {
+    /** Under where the code was sent, for a message that has a link too. */
+    hasLink: string;
+    /** At the link of a message, in a browser where somebody is signed in. */
+    signedInAlready: string;
+  }
+> = {
+  en: {
+    hasLink: 'You can also open the link in the email',
+    signedInAlready:
+      'Somebody is signed in already in this browser. Continuing takes the place of that',
+  },
+  th: {
+    hasLink: 'หรือเปิดลิงก์ในอีเมลก็ได้',
+    signedInAlready: 'มีคนเข้าสู่ระบบในเบราว์เซอร์นี้อยู่แล้ว ถ้าทำต่อจะเข้าสู่ระบบแทนที่',
+  },
+};
+
+/** Where the words for what was wrong stand: under a field, or above the form. */
+export interface FlowErrorWords {
+  field?: 'email' | 'phone' | 'code';
+  message: string;
+}
+
+export function codeFlowError(
+  error: BrowserFlowError,
+  step: BrowserFlow['step'],
+  language: Language,
+): FlowErrorWords {
+  const words = messages[language];
+  switch (error.code) {
+    case 'invalid_credentials':
+    case 'invalid_code':
+      if (step === 'code') return { field: 'code', message: words.wrongCode };
+      if (step === 'link') return { message: words.brokenLink };
+      break;
+    case 'invalid_email':
+      return { field: 'email', message: words.enterEmail };
+    case 'invalid_phone':
+      return { field: 'phone', message: words.invalidPhone };
+    case 'phone_not_allowed':
+      return { field: 'phone', message: words.phoneNotAllowed };
+    case 'sms_limit_reached':
+      return { message: words.smsLimit(error.retry_after_seconds) };
+    // The Tenant's set-up, which the person can do nothing about.
+    case 'code_sign_in_disabled':
+    case 'identifier_kind_not_enabled':
+    case 'smtp_sender_not_configured':
+    case 'http_sender_not_configured':
+    case 'captcha_required':
+    case 'captcha_failed':
+    case 'captcha_secret_rejected':
+    case 'captcha_unavailable':
+      return { message: words.notAvailable };
+  }
+  return { message: browserFlowErrorMessage(error, language) };
+}
+
+/** Whether an error is one that a person can cause, and so of no interest to a log. */
+export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
+  [
+    'invalid_credentials',
+    'invalid_code',
+    'invalid_email',
+    'invalid_phone',
+    'phone_not_allowed',
+    'rate_limited',
+    'sms_limit_reached',
+  ].includes(code);

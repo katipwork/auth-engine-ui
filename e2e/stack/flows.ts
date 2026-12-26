@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
+import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 import { setupPasswordFlows } from './password-flows.js';
@@ -44,7 +45,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   type Tenant = Awaited<ReturnType<typeof tenant>>;
 
   const example = async (
-    created: Tenant,
+    created: Omit<Tenant, 'users'>,
     url: string,
     env: Record<string, string> = {},
     command?: 'dev',
@@ -66,7 +67,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
 
   // `browser_sign_in_url` and the rest name the application, so flows are turned on once its
   // address is known.
-  const flowsOn = (created: Tenant, origin: string) =>
+  const flowsOn = (created: Omit<Tenant, 'users'>, origin: string) =>
     created.configure({
       browser_flows: 'enabled',
       browser_sign_in_url: `${origin}/flows/login`,
@@ -75,8 +76,12 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     });
 
   /** As in production: the pages and `/v1/` on one host, divided by a proxy. */
-  const oneHost = async (created: Tenant, log: string) => {
-    const port = await example(created, engine.url, { E2E_LOG: log });
+  const oneHost = async (
+    created: Omit<Tenant, 'users'>,
+    log: string,
+    env: Record<string, string> = {},
+  ) => {
+    const port = await example(created, engine.url, { E2E_LOG: log, ...env });
     const proxy = await startProxy(port, enginePort);
     onStop(proxy.stop);
     const origin = `http://localhost:${proxy.port}`;
@@ -103,12 +108,13 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     return origin;
   };
 
-  // With a second way, which is not drawn yet.
+  // With a second way, and a provider, which is not drawn yet.
   const main = await tenant({
     email_code_sign_in: 'enabled',
     email_sender: 'http',
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   });
+  await addProvider(engine.url, main.secretKey);
   const local = await tenant();
   const localOrigin = await twoPorts(local, engine.url, { E2E_LOG: 'local' });
   await flowsOn(local, localOrigin);
@@ -131,6 +137,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     devRewrite,
     local: { tenant: local, origin: localOrigin },
   });
+  await setupFlowCodes(engine, oneHost);
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

@@ -212,7 +212,7 @@ test('a way that is not drawn yet is left out, and the developer is told', async
   await begin(page, info);
 
   await expect(page.locator('form')).toHaveCount(1);
-  await expectLogged('main', 'The way "email_code" of a flow is not drawn yet.');
+  await expectLogged('main', 'The way "provider" of a flow is not drawn yet.');
 });
 
 for (const [setup, origin, log] of [
