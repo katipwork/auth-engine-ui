@@ -76,7 +76,7 @@ export function SignOutForm({
       <div className="ae-alert" role="alert">
         {said(answered, language)}
       </div>
-      <div className="ae-two">
+      <div className="ae-choices">
         {buttons.map(({ answer, text }, at) => (
           <button
             key={answer}

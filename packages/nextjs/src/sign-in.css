@@ -240,7 +240,7 @@
   cursor: progress;
 }
 
-.ae-sign-in .ae-two {
+.ae-sign-in .ae-choices {
   display: grid;
   gap: var(--ae-role-space-stack);
 }
