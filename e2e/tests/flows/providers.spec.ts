@@ -114,6 +114,9 @@ test('one form has a button for each provider, above the other ways', async ({ p
     await expect(form.locator(`button[name=provider][value=${name}]`)).toHaveCount(1);
   }
   await expect(form.locator('svg')).toHaveCount(2);
+  // The ids that Google's mark is drawn with are once on the page.
+  const ids = await page.locator('[id]').evaluateAll((all) => all.map((element) => element.id));
+  expect(new Set(ids).size).toBe(ids.length);
   await expect(form.locator('img')).toHaveAttribute('src', '/logo.svg');
   await expect(page.locator('.ae-or')).toHaveText('or');
   const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;

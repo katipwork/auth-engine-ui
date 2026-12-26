@@ -120,7 +120,7 @@ function checkProviders(providers: unknown) {
     if (name === 'google' || name === 'github') {
       throw new Error(
         `createAuthEngine: \`providers.${name}.icon\` cannot be given: the mark of this provider ` +
-          'is drawn as its company asks.',
+          'is its company’s own.',
       );
     }
     if (typeof icon !== 'string' || !isImage(icon)) {
