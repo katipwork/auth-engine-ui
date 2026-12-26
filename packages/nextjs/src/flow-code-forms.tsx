@@ -166,13 +166,20 @@ export function PhoneCodeForm({
     converting.current = true;
     setUnloaded(false);
     const typed = input.value;
+    // A link that is pressed meanwhile takes the person elsewhere, and no SMS is to be sent.
+    let left = false;
+    const card = form.closest('.ae-card');
+    const leave = (event: Event) => {
+      if ((event.target as Element).closest('a')) left = true;
+    };
+    card?.addEventListener('click', leave);
     const number = await phoneNumberIn(input, defaultCountry);
     // A task of its own: rules that were loaded already answer while the browser is still
     // telling of the first submit, and then it takes no second one.
     await new Promise((resolve) => setTimeout(resolve));
     converting.current = false;
-    // The person may have left the page meanwhile.
-    if (!input.isConnected) return;
+    card?.removeEventListener('click', leave);
+    if (left || !input.isConnected) return;
     if (number === null) return setUnloaded(true);
     setInvalid(!number);
     if (!number) return input.focus();

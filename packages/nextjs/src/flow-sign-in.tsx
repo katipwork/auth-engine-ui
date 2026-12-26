@@ -22,7 +22,7 @@ import type { ReactNode } from 'react';
 import { Card, type Layout, type Look } from './card.js';
 import { tenantIdOf } from './config.js';
 import { WayLinks } from './flow-code-forms.js';
-import { CodeStep, CodeWay, LinkStep, reportFlowError } from './flow-code-steps.js';
+import { CodeStep, CodeWay, drawnWays, LinkStep, reportFlowError } from './flow-code-steps.js';
 import {
   failureMessage,
   FlowNotice,
@@ -202,7 +202,7 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
     return <Credentials auth={auth} flow={flow} look={look} query={query} />;
   }
   if (flow.kind === 'sign_in' && flow.step === 'code') {
-    return <CodeStep flow={flow} look={look} />;
+    return <CodeStep flow={flow} text={messages[language]} look={look} />;
   }
   if (flow.kind === 'sign_in' && flow.step === 'link') {
     const words = messages[language];
@@ -215,6 +215,8 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
           lead: words.linkLead,
           confirm: words.signIn,
           back: words.backToSignIn,
+          broken: words.brokenLink,
+          notAvailable: words.notAvailable,
         }}
       />
     );
@@ -246,11 +248,8 @@ function Credentials({
 }) {
   const { language, values, notice } = flow;
   const reset = passwordResetMessages[language];
-  for (const { method } of flow.methods) {
-    if (!['password', 'email_code', 'phone_code'].includes(method)) {
-      reportOnce(`The way "${method}" of a flow is not drawn yet.`);
-    }
-  }
+  // Only for what it writes to the log: which of them are shown is for `flowWayOf` to say.
+  drawnWays(flow, ['password', 'email_code', 'phone_code']);
   const { way, error } = flowWayOf(flow, query.way);
   if (!way) {
     return (

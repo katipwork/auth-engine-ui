@@ -231,7 +231,8 @@ The page offers what the Tenant has turned on: a code by email where `identifier
 phone numbers only has no password form. Each way is a form of its own, which a link leads to with
 `?way=` added to the address of the flow.
 
-The Tenant needs a sender (SMTP, or the HTTP Sender), and `sms_allowed_prefixes` for SMS.
+The Tenant needs a sender for its email (SMTP, or the HTTP Sender). SMS always goes through the
+HTTP Sender, to the numbers that `sms_allowed_prefixes` allows.
 **`sign_in_link_url` is not needed**, and has no part in a flow: the link in the email of a flow
 goes to auth-engine at `/v1/` on the origin of your pages, which sends the browser on to
 `browser_sign_in_url`. So the link works only where one host serves both, behind a proxy. On
@@ -245,8 +246,7 @@ example with the country code.
 address typed on one way is typed again on the next; and the browser holds back a code that is not
 six digits, as auth-engine takes no space or dash in it.
 
-A way that the Tenant guards with CAPTCHA is left out, and the log says so. A guarded password
-form stays, and its posts are refused.
+A way to a code that the Tenant guards with CAPTCHA is left out, and the log says so.
 
 The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
 was sent is shown on the password form, also when it was a code that was asked for.

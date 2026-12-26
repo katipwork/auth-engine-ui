@@ -72,16 +72,16 @@ describe('the form that a flow is drawn with', () => {
     });
   });
 
-  it('leaves out a code that Turnstile guards', () => {
+  it('leaves out a way that Turnstile guards', () => {
     const fields = [{ name: 'cf-turnstile-response', required: true }];
     const guarded = flow({
       methods: [
-        { method: 'password', fields },
+        { method: 'password', fields: [] },
         { method: 'email_code', fields },
-        { method: 'phone_code', fields: [] },
+        { method: 'phone_code', fields },
       ],
     });
-    expect(flowWays(guarded)).toEqual(['password', 'phone_code']);
+    expect(flowWays(guarded)).toEqual(['password']);
   });
 });
 

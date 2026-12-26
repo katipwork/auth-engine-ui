@@ -315,6 +315,67 @@ test('a second press while the numbering rules are fetched posts once', async ({
   await expect(button(page, 'Send code')).toHaveAttribute('aria-disabled', 'true');
   await button(page, 'Send code').click({ force: true });
   expect(posts).toBe(1);
+  // A script that is still on its way when the test ends is nobody's concern.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('a way that is pressed while the rules are fetched sends no SMS', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'Only a script fetches them.');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let asked = false;
+  await page.route('**/*.js', async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes('country_calling_codes')) {
+      asked = true;
+      await held;
+    }
+    await route.fulfill({ response });
+  });
+  let posts = 0;
+  await page.route('**/browser/flows/**', (route) => {
+    posts += 1;
+    return route.fulfill({ status: 204 });
+  });
+  await begin(page, info);
+  await choosePhone(page, info);
+  await expect.poll(() => asked).toBe(true);
+  // The page of the other way is slow to come, so that this one is still there.
+  let arrive = () => {};
+  const slow = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route(/way=password/, async (route) => {
+    await slow;
+    await route.continue();
+  });
+  await phoneField(page).fill(numbersOf(info).typed);
+  await button(page, 'Send code').click();
+  await link(page, 'Use email instead').click({ noWaitAfter: true });
+  const fetched = page.waitForEvent('requestfinished', (request) => request.url().endsWith('.js'));
+  release();
+  await fetched;
+  // The rules are there, and whatever would be posted has been.
+  // Not asked of the page, which answers nothing while it waits for the next one.
+  await page.waitForTimeout(500);
+  expect(posts).toBe(0);
+  arrive();
+
+  await expect(heading(page, 'Sign in')).toBeVisible();
+  expect(posts).toBe(0);
+  // A script that is still on its way when the test ends is nobody's concern.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('a way that Turnstile guards is left out, and the developer is told', async ({
+  page,
+}, info) => {
+  await begin(page, info, env('E2E_FLOWS_GUARDED_URL'));
+
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+  await expect(link(page, 'Get a code by email instead')).toHaveCount(0);
+  await expectLogged(
+    'guarded',
+    'The way "email_code" of a flow is guarded with Turnstile, which is not shown yet.',
+  );
 });
 
 for (const [where, name] of [

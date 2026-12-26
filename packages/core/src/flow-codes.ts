@@ -16,15 +16,12 @@ export const isGuarded = ({ fields }: BrowserFlow['methods'][number]): boolean =
   fields.some(({ name }) => name === 'cf-turnstile-response');
 
 /**
- * The ways that can be drawn, in the order a page offers them. A code that is guarded with
- * Turnstile cannot be asked for by a form without it, and is left out. A password that is guarded
- * stays, as the only form that some Tenants have.
+ * The ways that can be drawn, in the order a page offers them. A way that is guarded with
+ * Turnstile cannot be posted by a form without it, and is left out.
  */
 export function flowWays(flow: BrowserFlow): FlowWay[] {
   return (['password', 'email_code', 'phone_code'] as const).filter((way) =>
-    flow.methods.some(
-      (method) => method.method === way && (way === 'password' || !isGuarded(method)),
-    ),
+    flow.methods.some((method) => method.method === way && !isGuarded(method)),
   );
 }
 

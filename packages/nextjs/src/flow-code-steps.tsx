@@ -8,6 +8,7 @@ import {
   messages,
   type BrowserFlow,
   type FlowWay,
+  type Messages,
   type PhoneCountry,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
@@ -20,12 +21,19 @@ import { report } from './upstream.js';
 
 /** Writes down what was wrong where it is not of the person's doing. */
 export function reportFlowError({ error, kind }: BrowserFlow) {
+  if (error?.code === 'phone_not_allowed') {
+    // A person causes it, and so does a Tenant that is not set up to send any.
+    reportOnce(
+      'A number was answered with "phone_not_allowed". If every number is, check the Tenant’s ' +
+        '`sms_allowed_prefixes` and its HTTP Sender.',
+    );
+  }
   if (!error || isPersonsError(error)) return;
   report(`A ${kind} flow was answered with "${error.code.replace(/[^\w]/g, '')}".`);
 }
 
 /** The ways of a step that can be drawn. The rest are written to the log. */
-function drawnWays({ methods }: BrowserFlow, drawn: string[]) {
+export function drawnWays({ methods }: BrowserFlow, drawn: string[]) {
   const ways = new Set<string>();
   for (const method of methods) {
     if (!drawn.includes(method.method)) {
@@ -112,28 +120,33 @@ export function CodeWay({
   );
 }
 
+/** What the step of a code says, which depends on what the code does. */
+export type CodeWords = Pick<Messages, 'codeSentEmail' | 'codeSentPhone' | 'notAvailable'>;
+
+// What `codeFlowError` says of a set-up that does not work is in the words of signing in.
+function saidOf(flow: BrowserFlow, notAvailable: string) {
+  const { error, language } = flow;
+  const said = error && codeFlowError(error, flow.step, language);
+  return said?.message === messages[language].notAvailable
+    ? { ...said, message: notAvailable }
+    : said;
+}
+
 /** The step `code`: the code that was sent, another one, and another address. */
-export function CodeStep({
-  flow,
-  look,
-  heading,
-}: {
-  flow: BrowserFlow;
-  look: Look;
-  heading?: string;
-}) {
+export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWords; look: Look }) {
   const { language, action, csrf_token: csrfToken, error, sent_to: to = '' } = flow;
   const words = messages[language];
   const ways = drawnWays(flow, ['code', 'new_code', 'start_over']);
   reportFlowError(flow);
-  const said = error && codeFlowError(error, flow.step, language);
-  const byPhone = to.startsWith('+');
+  const said = saidOf(flow, text.notAvailable);
+  // An address can begin with "+" too.
+  const byPhone = /^\+\d+$/.test(to);
   const message = said && !said.field ? said.message : undefined;
   return (
     <Card
       language={language}
-      heading={heading ?? words.codeHeading}
-      lead={byPhone ? words.codeSentPhone(to) : words.codeSentEmail(to)}
+      heading={words.codeHeading}
+      lead={byPhone ? text.codeSentPhone(to) : text.codeSentEmail(to)}
       // The field takes the focus where something is wrong, and the heading otherwise.
       {...(error ? {} : { focusOn: flow.has_link ? 'flow-has-link' : 'flow-message' })}
       {...look}
@@ -185,6 +198,9 @@ export interface LinkWords {
   confirm: string;
   /** The button for where the link can be used no more. */
   back: string;
+  /** Said where the link can be used no more. */
+  broken: string;
+  notAvailable: string;
 }
 
 /** The step `link`: nothing is used until the button is pressed. */
@@ -194,9 +210,7 @@ export function LinkStep({ flow, text, look }: { flow: BrowserFlow; text: LinkWo
   reportFlowError(flow);
   const kept = ways.has('continue');
   // A link that is kept no more is said to be of no use, whatever was wrong with it.
-  const message = !kept
-    ? messages[language].brokenLink
-    : error && codeFlowError(error, flow.step, language).message;
+  const message = !kept ? text.broken : saidOf(flow, text.notAvailable)?.message;
   const focusOn = [message && 'flow-message', kept && signedIn && 'flow-signed-in']
     .filter(Boolean)
     .join(' ');

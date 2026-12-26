@@ -71,7 +71,14 @@ export async function setupFlowCodes(
   // Offers codes by email and has nothing to send them with.
   const unsent = await tenant({ email_code_sign_in: 'enabled' });
 
+  // Guards asking for a code with Turnstile, whose widget no page shows yet.
+  const guarded = await tenant({ email_code_sign_in: 'enabled', ...sender });
+  await guarded.configure({
+    captcha: { secret_key: 'browser-tests', operations: ['sign_in_code'] },
+  });
+
   Object.assign(process.env, {
+    E2E_FLOWS_GUARDED_URL: await oneHost(guarded, 'guarded'),
     E2E_FLOWS_CODES_URL: await oneHost(codes, 'codes', { EXAMPLE_DEFAULT_COUNTRY: 'TH' }),
     E2E_FLOWS_PHONE_URL: await oneHost(phoneOnly, 'phone'),
     E2E_FLOWS_UNSENT_URL: await oneHost(unsent, 'unsent'),
