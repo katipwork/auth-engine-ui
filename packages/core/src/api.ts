@@ -1,21 +1,5 @@
 // Written from openapi/auth-engine.json: do not edit. `pnpm nx test @katipwork/auth-engine-core -u` writes it.
 export interface paths {
-    "/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["signIn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/session": {
         parameters: {
             query?: never;
@@ -42,198 +26,6 @@ export interface paths {
         get: operations["getSignInOptions"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sign-in-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestSignInCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/user/second-factor": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["startSecondFactorEnrolment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/user/second-factor/confirmation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["confirmSecondFactorEnrolment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/user/identifiers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addOwnIdentifier"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/user/identifiers/{identifier_id}/verification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["verifyOwnIdentifier"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["registerUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/email-verifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["verifyEmail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/email-verification-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestNewEmailCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/phone-verifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["verifyPhone"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/phone-verification-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestNewPhoneCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-reset-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestPasswordReset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-resets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["resetPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -372,34 +164,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SignInRequest: {
-            pending_sign_in_token?: string;
-            totp_code?: string;
-            recovery_code?: string;
-            email?: string;
-            phone?: string;
-            challenge_id?: string;
-            password?: string;
-            code?: string;
-            completion_token?: string;
-            code_verifier?: string;
-            provider?: string;
-            id_token?: string;
-            nonce?: string;
-        };
-        PendingSignIn: {
-            pending_sign_in_token: string;
-            /** Format: date-time */
-            expires_at: string;
-            /** @enum {string} */
-            requires: "second_factor" | "enrolment" | "identifier";
-            missing_identifier_kinds?: components["schemas"]["IdentifierKind"][];
-        };
-        /** @enum {string} */
-        IdentifierKind: "email" | "phone";
-        SignedIn: {
-            session_token?: string;
+        SessionDetails: {
             user_id: string;
+            /** Format: date-time */
+            authenticated_at: string;
+            methods: string[];
         };
         ErrorEnvelope: {
             error: components["schemas"]["Error"];
@@ -412,12 +181,6 @@ export interface components {
         TraitViolation: {
             pointer: string;
             reason: string;
-        };
-        SessionDetails: {
-            user_id: string;
-            /** Format: date-time */
-            authenticated_at: string;
-            methods: string[];
         };
         SignInOptions: {
             sign_up: components["schemas"]["SignUpMode"];
@@ -436,6 +199,8 @@ export interface components {
         /** @enum {string} */
         EmailCodeSignInMode: "disabled" | "enabled";
         /** @enum {string} */
+        IdentifierKind: "email" | "phone";
+        /** @enum {string} */
         SecondFactorPolicy: "off" | "optional" | "required";
         /** @enum {string} */
         Language: "en" | "th";
@@ -452,104 +217,6 @@ export interface components {
         };
         /** @enum {string} */
         CaptchaOperation: "registration" | "new_code" | "sign_in_code" | "reset_request";
-        SignInCodeRequest: {
-            email?: string;
-            phone?: string;
-            /** @enum {string} */
-            language?: "en" | "th";
-        };
-        StartSecondFactorEnrolmentRequest: {
-            pending_sign_in_token?: string;
-        } & {
-            [key: string]: unknown;
-        };
-        SecondFactorEnrolment: {
-            secret: string;
-            otpauth_url: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        ConfirmSecondFactorEnrolmentRequest: {
-            pending_sign_in_token?: string;
-            totp_code?: string;
-            language?: components["schemas"]["Language"];
-        } & {
-            [key: string]: unknown;
-        };
-        RecoveryCodes: {
-            recovery_codes: string[];
-        };
-        EnrolledAndSignedInOrPending: components["schemas"]["EnrolledAndSignedIn"] | components["schemas"]["EnrolledAndPending"];
-        EnrolledAndSignedIn: {
-            session_token?: string;
-            user_id: string;
-            recovery_codes: string[];
-        };
-        EnrolledAndPending: {
-            pending_sign_in_token: string;
-            /** Format: date-time */
-            expires_at: string;
-            /** @enum {string} */
-            requires: "identifier";
-            missing_identifier_kinds: components["schemas"]["IdentifierKind"][];
-            recovery_codes: string[];
-        };
-        AddIdentifierRequest: {
-            pending_sign_in_token?: string;
-            email?: string;
-            phone?: string;
-            /** @enum {string} */
-            language?: "en" | "th";
-        };
-        IdentifierAdded: {
-            identifier_id: string;
-        };
-        VerifyIdentifierRequest: {
-            pending_sign_in_token?: string;
-            code: string;
-            /** @enum {string} */
-            language?: "en" | "th";
-        };
-        VerifiedIdentifierOrPending: components["schemas"]["UserIdentifier"] | components["schemas"]["PendingSignIn"];
-        UserIdentifier: {
-            id: string;
-            kind: components["schemas"]["IdentifierKind"];
-            value: string;
-            verified: boolean;
-            primary: boolean;
-        };
-        RegisterRequest: {
-            email?: string;
-            phone?: string;
-            password?: string | null;
-            /** @enum {string} */
-            language?: "en" | "th";
-            traits?: Record<string, never> | null;
-        };
-        Registration: {
-            challenge_id: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        VerifyEmailRequest: {
-            challenge_id: string;
-            code: string;
-        };
-        SignedInOrPending: components["schemas"]["SignedIn"] | components["schemas"]["PendingSignIn"];
-        NewEmailCodeRequest: {
-            challenge_id: string;
-            /** @enum {string} */
-            language?: "en" | "th";
-        };
-        PasswordResetRequest: {
-            email: string;
-            /** @enum {string} */
-            language?: "en" | "th";
-        };
-        ResetPasswordRequest: {
-            token: string;
-            password: string;
-        };
         BrowserFlow: {
             /** @enum {string} */
             kind: "sign_in" | "sign_up" | "password_reset" | "invitation";
@@ -651,6 +318,13 @@ export interface components {
             second_factor: components["schemas"]["SecondFactor"];
             traits: Record<string, never>;
         };
+        UserIdentifier: {
+            id: string;
+            kind: components["schemas"]["IdentifierKind"];
+            value: string;
+            verified: boolean;
+            primary: boolean;
+        };
         OwnExternalIdentity: {
             id: string;
             provider: string;
@@ -670,15 +344,6 @@ export interface components {
         };
     };
     responses: {
-        RateLimited: {
-            headers: {
-                "Retry-After": number;
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ErrorEnvelope"];
-            };
-        };
         Failure: {
             headers: {
                 [name: string]: unknown;
@@ -687,9 +352,9 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
-        RateLimitedOrSmsLimitReached: {
+        RateLimited: {
             headers: {
-                "Retry-After"?: number;
+                "Retry-After": number;
                 [name: string]: unknown;
             };
             content: {
@@ -704,39 +369,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    signIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignInRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PendingSignIn"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignedIn"];
-                };
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
     getSession: {
         parameters: {
             query?: never;
@@ -792,314 +424,6 @@ export interface operations {
                     "application/json": components["schemas"]["SignInOptions"];
                 };
             };
-            default: components["responses"]["Failure"];
-        };
-    };
-    requestSignInCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignInCodeRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["RateLimitedOrSmsLimitReached"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    startSecondFactorEnrolment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["StartSecondFactorEnrolmentRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SecondFactorEnrolment"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    confirmSecondFactorEnrolment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmSecondFactorEnrolmentRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecoveryCodes"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnrolledAndSignedInOrPending"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    addOwnIdentifier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddIdentifierRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentifierAdded"];
-                };
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    verifyOwnIdentifier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                identifier_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyIdentifierRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VerifiedIdentifierOrPending"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignedIn"];
-                };
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    registerUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Registration"];
-                };
-            };
-            409: components["responses"]["Failure"];
-            429: components["responses"]["RateLimitedOrSmsLimitReached"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    verifyEmail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyEmailRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignedInOrPending"];
-                };
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    requestNewEmailCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewEmailCodeRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    verifyPhone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyEmailRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignedInOrPending"];
-                };
-            };
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    requestNewPhoneCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewEmailCodeRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["RateLimitedOrSmsLimitReached"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    requestPasswordReset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordResetRequest"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["Failure"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Failure"];
-        };
-    };
-    resetPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetPasswordRequest"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["RateLimited"];
             default: components["responses"]["Failure"];
         };
     };

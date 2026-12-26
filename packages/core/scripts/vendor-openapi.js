@@ -12,22 +12,9 @@ import { parse } from 'yaml';
 
 /** What the library calls. A ticket that calls something else adds it here. */
 const operations = [
-  ['post', '/sessions'],
   ['get', '/session'],
   ['delete', '/session'],
   ['get', '/sign-in-options'],
-  ['post', '/sign-in-codes'],
-  ['post', '/user/second-factor'],
-  ['post', '/user/second-factor/confirmation'],
-  ['post', '/user/identifiers'],
-  ['post', '/user/identifiers/{identifier_id}/verification'],
-  ['post', '/users'],
-  ['post', '/email-verifications'],
-  ['post', '/email-verification-codes'],
-  ['post', '/phone-verifications'],
-  ['post', '/phone-verification-codes'],
-  ['post', '/password-reset-requests'],
-  ['post', '/password-resets'],
   ['get', '/tenants/{tenant_id}/browser/flows/{flow}'],
   ['get', '/oauth2/logout-requests/{challenge}'],
   ['post', '/oauth2/logout-requests/{challenge}/accept'],
