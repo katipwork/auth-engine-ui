@@ -509,6 +509,10 @@ test('every way says that the password was set, after a reset', async ({ page },
   const email = addressOf('reset', info);
   const notice = page.locator('.ae-notice');
   await begin(page, info);
+  // Typed on another way, and left in this flow when the person asks for a new password.
+  await choosePhone(page, info);
+  await phoneField(page).fill('081 999');
+  await choose(page, info, 'Use email instead', 'Sign in');
   await link(page, 'Forgot password?').click();
   await emailField(page).fill(email);
   await button(page, 'Send link').click();
@@ -539,6 +543,22 @@ test('every way says that the password was set, after a reset', async ({ page },
   await button(page, 'Send code').click();
   await expect(phoneField(page)).toHaveAccessibleDescription(/We cannot send a code/);
   await expect(notice).toHaveText(resetDone);
+
+  // A code that is left leads back to its own form, also after a reset.
+  await choose(page, info, 'Use email instead', 'Sign in');
+  await chooseEmail(page, info);
+  await emailField(page).fill(email);
+  await button(page, 'Send code').click();
+  await expect(heading(page, 'Enter the 6-digit code')).toBeVisible();
+  await button(page, 'Use another email').click();
+  await expect(heading(page, 'Get a code by email')).toBeVisible();
+
+  await choose(page, info, 'Use a password instead', 'Sign in');
+  await emailField(page).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('a password chosen anew');
+  await button(page, 'Sign in').click();
+  await signedIn(page);
+  expect(await kept(page)).toEqual([]);
 });
 
 test('a Tenant of phone numbers only starts with the phone', async ({ page }, info) => {

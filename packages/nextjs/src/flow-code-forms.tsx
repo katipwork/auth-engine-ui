@@ -106,6 +106,20 @@ const sentAs = (flowId: string) => `ae-phone:${flowId}`;
 // The id of a flow is the last part of the path of its `action`.
 const flowIdOf = (action: string) => action.slice(action.lastIndexOf('/') + 1);
 
+/**
+ * Drops what the tab keeps of this flow and of those that were left for another, as for a new
+ * password. The number as it was typed stays for the form that is now being posted.
+ */
+function dropKept(flowId: string) {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (/^ae-(typed|phone):/.test(key) && key !== sentAs(flowId)) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 /** What the tab keeps of a flow. A browser may refuse, and then nothing is kept. */
 function kept(key: string): Record<string, string> {
   try {
@@ -373,11 +387,11 @@ export function WayLinks({
     // Once a form of this step is really posted, what was typed on another has served. The
     // window hears of a submit after the form has had its say, which may have been to hold it.
     const drop = (event: Event) => {
-      if (!event.defaultPrevented) keep(key, {});
+      if (!event.defaultPrevented) dropKept(flowId);
     };
     window.addEventListener('submit', drop);
     return () => window.removeEventListener('submit', drop);
-  }, [key]);
+  }, [flowId]);
 
   const take = () => {
     const values = kept(key);
