@@ -15,8 +15,10 @@ test('a way that a step does not draw is named in the log once', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
   drawPasswordStep(flow('link_sent', 'start_over', 'cancel'), look);
-  drawPasswordStep(flow('new_password', 'password', 'cancel'), look);
+  drawPasswordStep(flow('new_password', 'password', 'provider'), look);
 
-  expect(warn.mock.calls).toEqual([['[auth-engine] The way "cancel" of a flow is not drawn yet.']]);
+  expect(warn.mock.calls).toEqual([
+    ['[auth-engine] The way "provider" of a flow is not drawn yet.'],
+  ]);
   warn.mockRestore();
 });

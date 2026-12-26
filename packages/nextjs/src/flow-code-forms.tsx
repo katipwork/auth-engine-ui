@@ -188,11 +188,13 @@ export function PhoneCodeForm({
     converting.current = true;
     setUnloaded(false);
     const typed = input.value;
-    // A link that is pressed meanwhile takes the person elsewhere, and no SMS is to be sent.
+    // A link or the button of another form that is pressed meanwhile, as "Cancel" is, takes the
+    // person elsewhere, and no SMS is to be sent.
     let left = false;
     const card = form.closest('.ae-card');
     const leave = (event: Event) => {
-      if ((event.target as Element).closest('a')) left = true;
+      const pressed = (event.target as Element).closest('a, button[type="submit"]');
+      if (pressed && !form.contains(pressed)) left = true;
     };
     card?.addEventListener('click', leave);
     const number = await phoneNumberIn(input, defaultCountry);

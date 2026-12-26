@@ -8,6 +8,7 @@ import {
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
+import { CancelWay } from './flow-cancel.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { drawnWays, reportOnce } from './flow-page.js';
 import { ForgotPasswordFlowForm, NewPasswordFlowForm } from './flow-password-step-forms.js';
@@ -23,18 +24,18 @@ interface Step {
 
 /** The methods that the screen of each step draws. */
 const drawn: Partial<Record<BrowserFlow['step'], string[]>> = {
-  password_reset: ['email'],
-  link_sent: ['start_over'],
-  new_password: ['password'],
-  link_over: ['start_over'],
-  closed: [],
+  password_reset: ['email', 'cancel'],
+  link_sent: ['start_over', 'cancel'],
+  new_password: ['password', 'cancel'],
+  link_over: ['start_over', 'cancel'],
+  closed: ['cancel'],
 };
 
 /** The screen of a step of a password, or nothing where the flow is at another step. */
 export function drawPasswordStep(flow: BrowserFlow, look: Look): ReactNode {
   const { kind, step } = flow;
   if (kind !== 'password_reset' && kind !== 'invitation') return null;
-  // Such as `cancel`, which a later step of this library draws.
+  // Says in the log which of them are not drawn.
   if (drawn[step]) drawnWays(flow, drawn[step]);
   switch (step) {
     case 'password_reset':
@@ -117,6 +118,7 @@ function Ask({ flow, look }: Step) {
         describedBy={overForm ? 'flow-message' : undefined}
       />
       <BackToSignIn flow={flow} />
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -147,6 +149,7 @@ function Sent({ flow, look }: Step) {
         </div>
         <BackToSignIn flow={flow} />
       </div>
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -180,6 +183,7 @@ function Choose({ flow, look }: Step) {
         fieldError={underField}
         describedBy={overForm ? 'flow-message' : undefined}
       />
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -206,6 +210,7 @@ function Over({ flow, look }: Step) {
         ) : null}
         <BackToSignIn flow={flow} />
       </div>
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -223,6 +228,7 @@ function Closed({ flow, look }: Step) {
       {...look}
     >
       <BackToSignIn flow={flow} />
+      <CancelWay flow={flow} />
     </Card>
   );
 }

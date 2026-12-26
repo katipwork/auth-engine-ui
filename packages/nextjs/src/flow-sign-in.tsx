@@ -2,6 +2,7 @@ import {
   AuthEngineError,
   browserFlowCookies,
   browserFlowMessages,
+  clientFlowMessages,
   codeFlowError,
   flowCodeMessages,
   flowCookieName,
@@ -22,6 +23,7 @@ import { connection } from 'next/server.js';
 import type { ReactNode } from 'react';
 import { Card, type Layout, type Look } from './card.js';
 import { tenantIdOf } from './config.js';
+import { CancelWay } from './flow-cancel.js';
 import { WayLinks } from './flow-code-forms.js';
 import { CodeStep, CodeWay, LinkStep, reportFlowError } from './flow-code-steps.js';
 import {
@@ -241,7 +243,9 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
         href: auth.signInUrl({ language }),
         text: messages[language].backToSignIn,
       }}
-    />
+    >
+      <CancelWay flow={flow} />
+    </FlowNotice>
   );
 }
 
@@ -259,7 +263,7 @@ function Credentials({
   const { language, values, notice } = flow;
   const reset = passwordResetMessages[language];
   // Only for what it writes to the log: which of them are shown is for `flowWayOf` to say.
-  drawnWays(flow, ['password', 'email_code', 'phone_code']);
+  drawnWays(flow, ['password', 'email_code', 'phone_code', 'cancel']);
   const { way, error } = flowWayOf(flow, query.way);
   if (!way) {
     return (
@@ -268,7 +272,9 @@ function Credentials({
         language={language}
         message={messages[language].unsupportedStep}
         link={{ href: auth.signInUrl({ language }), text: messages[language].backToSignIn }}
-      />
+      >
+        <CancelWay flow={flow} />
+      </FlowNotice>
     );
   }
   reportFlowError(flow);
@@ -303,7 +309,11 @@ function Credentials({
     <Card
       language={language}
       heading={messages[language].signIn}
-      lead={messages[language].signInLead}
+      lead={
+        flow.client
+          ? clientFlowMessages[language].continueTo(flow.client.client_name)
+          : messages[language].signInLead
+      }
       {...(chosen ? { focusOn: read } : {})}
       {...look}
     >
@@ -324,6 +334,7 @@ function Credentials({
         forgotPasswordUrl={flow.password_reset_url}
       />
       {links}
+      <CancelWay flow={flow} />
     </Card>
   );
 }

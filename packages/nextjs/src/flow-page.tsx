@@ -7,6 +7,7 @@ import {
   type Language,
   type SignInError,
 } from '@katipwork/auth-engine-core';
+import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
 import './code-sign-in.css';
 
@@ -64,6 +65,7 @@ export function FlowNotice({
   lead,
   message,
   link,
+  children,
   ...look
 }: Look & {
   language: Language;
@@ -71,6 +73,8 @@ export function FlowNotice({
   lead?: string;
   message: string;
   link?: { href: string; text: string } | undefined;
+  /** What stands under the way on. */
+  children?: ReactNode;
 }) {
   return (
     <Card
@@ -89,6 +93,7 @@ export function FlowNotice({
           {link.text}
         </a>
       ) : null}
+      {children}
     </Card>
   );
 }

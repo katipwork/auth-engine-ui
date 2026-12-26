@@ -1,6 +1,7 @@
 // The screens of a code and of a link, server side. The steps `code` and `link` are of a flow of
 // any kind: what differs from one kind to another is handed in.
 import {
+  clientFlowMessages,
   codeFlowError,
   flowCodeMessages,
   isPersonsError,
@@ -12,6 +13,7 @@ import {
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
+import { CancelWay } from './flow-cancel.js';
 import { CodeFlowForm, EmailCodeForm, NewCodeForm, PhoneCodeForm } from './flow-code-forms.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { drawnWays, reportOnce } from './flow-page.js';
@@ -66,7 +68,13 @@ export function CodeWay({
     <Card
       language={language}
       heading={byEmail ? words.askCodeHeading : words.phoneHeading}
-      lead={byEmail ? words.askCodeLead : words.phoneLead}
+      lead={
+        flow.client
+          ? clientFlowMessages[language].continueTo(flow.client.client_name)
+          : byEmail
+            ? words.askCodeLead
+            : words.phoneLead
+      }
       {...(focusOn ? { focusOn } : {})}
       {...look}
     >
@@ -102,6 +110,7 @@ export function CodeWay({
         />
       )}
       {links}
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -122,7 +131,7 @@ function saidOf(flow: BrowserFlow, notAvailable: string) {
 export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWords; look: Look }) {
   const { language, action, csrf_token: csrfToken, error, sent_to: to = '' } = flow;
   const words = messages[language];
-  const ways = drawnWays(flow, ['code', 'new_code', 'start_over']);
+  const ways = drawnWays(flow, ['code', 'new_code', 'start_over', 'cancel']);
   reportFlowError(flow);
   const said = saidOf(flow, text.notAvailable);
   // An address can begin with "+" too.
@@ -172,6 +181,7 @@ export function CodeStep({ flow, text, look }: { flow: BrowserFlow; text: CodeWo
           </FlowForm>
         ) : null}
       </div>
+      <CancelWay flow={flow} />
     </Card>
   );
 }
@@ -192,7 +202,7 @@ export interface LinkWords {
 /** The step `link`: nothing is used until the button is pressed. */
 export function LinkStep({ flow, text, look }: { flow: BrowserFlow; text: LinkWords; look: Look }) {
   const { language, action, csrf_token: csrfToken, error, signed_in: signedIn } = flow;
-  const ways = drawnWays(flow, ['continue', 'start_over']);
+  const ways = drawnWays(flow, ['continue', 'start_over', 'cancel']);
   reportFlowError(flow);
   const kept = ways.has('continue');
   // A link that is kept no more is said to be of no use, whatever was wrong with it.
@@ -227,6 +237,7 @@ export function LinkStep({ flow, text, look }: { flow: BrowserFlow; text: LinkWo
           <FlowSubmit className={kept ? 'ae-link' : 'ae-submit'}>{text.back}</FlowSubmit>
         </FlowForm>
       ) : null}
+      <CancelWay flow={flow} />
     </Card>
   );
 }
