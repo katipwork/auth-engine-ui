@@ -19,7 +19,7 @@ import {
 import { brandName } from '../../stack/flows.js';
 import type { Tenant } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
-import { expectLogged, hasScript, password, submit, test } from './support.js';
+import { expectLogged, hasScript, password, submit, test, userOf } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
 const ended = 'This sign-in has ended. Sign in again';
@@ -184,6 +184,23 @@ test('an Enrolment shows a QR code and its key, and confirms them', async ({ pag
     expect(addresses.join(' ')).not.toContain(text);
     expect(after).not.toContain(text);
   }
+});
+
+test('the Session of somebody else in the browser is in nobody’s way', async ({ page }, info) => {
+  // Signed in to another application of the same host: a cookie is of a host, whatever the port.
+  await page.goto(`${env('E2E_FLOWS_URL')}/login`);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
+  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+  await submit(page, userOf('ada', info));
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
+
+  const { email, id } = await newUser('FLOW_SECOND');
+  await signInTo(page, info, 'FLOW_SECOND', email);
+  await enrol(page, info);
+  await goOn(page);
+
+  await signedIn(page, 'FLOW_SECOND');
+  await expect(page.getByText(`Signed in as ${id}`)).toBeVisible();
 });
 
 test('the Recovery Codes are shown until the person goes on', async ({ page }, info) => {

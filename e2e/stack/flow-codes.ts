@@ -19,6 +19,7 @@ const codeUsers = [
   'resend',
   'keyboard',
   'guesses',
+  'linked',
 ];
 /** The numbers of each project that has an account. */
 export const codeNumbers = {

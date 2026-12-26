@@ -398,6 +398,40 @@ test('the screens of a code fit in 320px', async ({ page }, info) => {
   await fits();
 });
 
+test('the screen of a link fits in 320px, reads in dark, and works by keyboard', async ({
+  page,
+}, info) => {
+  const email = addressOf('linked', info);
+  await begin(page, info);
+  await chooseEmail(page, info);
+  await emailField(page).fill(email);
+  await button(page, 'Send code').click();
+  await atCodeStep(page, info);
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  await page.goto((await message(email)).link!);
+
+  await expect(heading(page, 'Continue signing in')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  if (hasScript(info)) {
+    await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
+    const results = await new AxeBuilder({ page })
+      .options(targetSize)
+      .include('.ae-root')
+      .analyze();
+    expect(results.violations).toEqual([]);
+  }
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Sign in')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/account$/);
+});
+
 test('the whole way by code works with the keyboard alone', async ({ page }, info) => {
   const email = addressOf('keyboard', info);
   await begin(page, info);

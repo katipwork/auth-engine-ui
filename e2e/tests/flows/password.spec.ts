@@ -139,6 +139,39 @@ test('a forgotten password is replaced, from asking to signing in', async ({
   await expect(page).toHaveURL(`${origin()}/account`);
 });
 
+test('the person signed in on this browser is signed out by their reset', async ({
+  page,
+}, info) => {
+  const person = await user();
+  await page.goto(`${origin()}/login`);
+  await submit(page, person.email);
+  await expect(page).toHaveURL(`${origin()}/account`);
+
+  await ask(page, person.email);
+  await open(page, info, await linkTo(person.email));
+  await save(page, chosen);
+
+  await signedInPage(page);
+  expect(await sessions(person.id)).toBe(0);
+  await page.goto(`${origin()}/account`);
+  await signedInPage(page);
+});
+
+test('somebody else signed in on this browser stays so', async ({ page }, info) => {
+  const [here, other] = [await user(), await user()];
+  await page.goto(`${origin()}/login`);
+  await submit(page, here.email);
+  await expect(page).toHaveURL(`${origin()}/account`);
+
+  await ask(page, other.email);
+  await open(page, info, await linkTo(other.email));
+  await save(page, chosen);
+  await signedInPage(page);
+
+  await page.goto(`${origin()}/account`);
+  await expect(page.getByText(`Signed in as ${here.id}`)).toBeVisible();
+});
+
 test('an invited person chooses a first password, and signs in with it', async ({ page }, info) => {
   const person = await user({ invite: true });
 
