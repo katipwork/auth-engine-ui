@@ -29,6 +29,9 @@ const operations = [
   ['post', '/password-reset-requests'],
   ['post', '/password-resets'],
   ['get', '/tenants/{tenant_id}/browser/flows/{flow}'],
+  ['get', '/oauth2/logout-requests/{challenge}'],
+  ['post', '/oauth2/logout-requests/{challenge}/accept'],
+  ['post', '/oauth2/logout-requests/{challenge}/reject'],
 ];
 
 const [source, release] = process.argv.slice(2);

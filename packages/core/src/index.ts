@@ -101,3 +101,14 @@ export {
   type FlowErrorWords,
   type FlowWay,
 } from './flow-codes.js';
+export {
+  isLogoutChallenge,
+  isSignOutSetting,
+  languageOfUiLocales,
+  signOutMessages,
+  signOutModeOf,
+  type LogoutRequest,
+  type SignOutMessages,
+  type SignOutMode,
+  type SignOutSetting,
+} from './sign-out.js';

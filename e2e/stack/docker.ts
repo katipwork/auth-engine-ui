@@ -94,9 +94,11 @@ export async function startAuthEngine() {
     ].flatMap((value) => ['-e', value]);
     await docker('run', '--rm', '--network', name, ...environment, image, 'migrate');
 
-    const serve = async (trustedProxies: string) => {
+    const serve = async (trustedProxies: string, publicPort?: number) => {
+      const published = publicPort ?? '';
       const id = await start(
-        ...['--network', name, '-p', '127.0.0.1::8080', ...environment],
+        ...['--network', name, '-p', `127.0.0.1:${published}:8080`, ...environment],
+        ...(publicPort ? ['-e', `AUTH_ENGINE_PUBLIC_URL=http://127.0.0.1:${publicPort}`] : []),
         ...['--add-host', `receiver.test:${gatewayAddress}`],
         ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
       );
@@ -111,9 +113,12 @@ export async function startAuthEngine() {
       return url;
     };
 
+    const trusted = gateway.trim().split(/\s+/).join(',');
     return {
       /** Trusts this machine as a proxy. */
-      url: await serve(gateway.trim().split(/\s+/).join(',')),
+      url: await serve(trusted),
+      /** One more with a public URL, which the OAuth2 provider needs. It has the same database. */
+      servePublic: (port: number) => serve(trusted, port),
       /** Trusts no proxy. It has the same database. */
       untrustingUrl: await serve(''),
       instanceCredential,

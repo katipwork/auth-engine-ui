@@ -10,7 +10,8 @@ in with a password, with a code by email or SMS, or with the link in the email, 
 password, accept an invitation, and go on to a Second Factor, an Enrolment or a missing email
 address or phone number where the account needs one; the other ways in are not built, and nothing is
 published to npm. The first pages that go through auth-engine's Browser Flows (signing in with a
-password, a code or the link in the email, a forgotten password and an invitation) are in `@katipwork/auth-engine-nextjs/flows`; they
+password, a code or the link in the email, a forgotten password, an invitation, and signing out of
+another application) are in `@katipwork/auth-engine-nextjs/flows`; they
 will replace the forwarding route. Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 

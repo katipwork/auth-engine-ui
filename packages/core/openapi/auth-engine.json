@@ -661,6 +661,117 @@
           }
         }
       }
+    },
+    "/oauth2/logout-requests/{challenge}": {
+      "get": {
+        "operationId": "getOAuth2LogoutRequest",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2LogoutRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/oauth2/logout-requests/{challenge}/accept": {
+      "post": {
+        "operationId": "acceptOAuth2LogoutRequest",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2RedirectTo"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/oauth2/logout-requests/{challenge}/reject": {
+      "post": {
+        "operationId": "rejectOAuth2LogoutRequest",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2RedirectTo"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1534,6 +1645,65 @@
           "retry_after_seconds": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "OAuth2LogoutRequest": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "subject",
+          "client",
+          "rp_initiated",
+          "expires_at"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "client": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "client_id",
+              "client_name"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string"
+              },
+              "client_name": {
+                "type": "string"
+              }
+            }
+          },
+          "rp_initiated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "ui_locales": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuth2RedirectTo": {
+        "type": "object",
+        "required": [
+          "redirect_to"
+        ],
+        "properties": {
+          "redirect_to": {
+            "type": "string"
           }
         }
       }

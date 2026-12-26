@@ -20,6 +20,7 @@ import { isToken, serverClient, sessionCookie } from './upstream.js';
 
 export { AuthEngineError };
 export type { AuthEngineOptions, Pages };
+export type { SignOutMode, SignOutSetting } from '@katipwork/auth-engine-core';
 export type { RouteHandler } from './route.js';
 /** Who is signed in, as auth-engine tells it. */
 export type Session = SessionDetails;

@@ -9,6 +9,7 @@ import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 import { setupPasswordFlows } from './password-flows.js';
+import { setupSignOut } from './sign-out.js';
 
 export const password = 'correct horse battery staple';
 /** The projects of Playwright that run the tests of flows. Each has Users of its own. */
@@ -138,6 +139,8 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     local: { tenant: local, origin: localOrigin },
   });
   await setupFlowCodes(engine, oneHost);
+
+  await setupSignOut(engine, onStop);
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

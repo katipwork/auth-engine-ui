@@ -1,5 +1,8 @@
 // The one place for the configuration, on the server only.
-import { createAuthEngine } from '@katipwork/auth-engine-nextjs/server';
+import { createAuthEngine, type SignOutSetting } from '@katipwork/auth-engine-nextjs/server';
+
+// Such as `application`, or the JSON of `{ "clients": { "oac_…": "application" } }`.
+const signOut = process.env['EXAMPLE_SIGN_OUT'];
 
 export const auth = createAuthEngine({
   url: process.env['AUTH_ENGINE_URL'],
@@ -17,6 +20,8 @@ export const auth = createAuthEngine({
   logo: process.env['EXAMPLE_LOGO'],
   // Such as TH, so that a phone number can be typed as people write it there.
   defaultCountry: process.env['EXAMPLE_DEFAULT_COUNTRY'],
+  // For `/flows/logout`, where another application sends a person who signs out there.
+  signOut: signOut?.startsWith('{') ? JSON.parse(signOut) : (signOut as SignOutSetting | undefined),
   // Only where a proxy in front writes X-Forwarded-For itself.
   trustForwardedFor: process.env['AUTH_ENGINE_TRUST_FORWARDED_FOR'] === 'true',
 });

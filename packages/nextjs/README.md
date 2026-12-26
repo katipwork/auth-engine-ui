@@ -16,8 +16,8 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 **This is the way the library is going.** The forwarding route and the pages that need it, which
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
 `/flows` has: **signing in** (with an email address and a password, with a code sent by email or
-SMS, or with the link in that email), **a forgotten password** and **an invitation**. Both can be
-used in one application, each on pages of its own.
+SMS, or with the link in that email), **a forgotten password**, **an invitation** and **signing out
+of another application**. All can be used in one application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
@@ -168,6 +168,68 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
   from this page.
 - A link is sent to an address at most once in five minutes. A flow does not tell when the next
   may be asked for, so the page says the rule and counts nothing down.
+
+### Signing out of another application
+
+For a Tenant that is an OAuth2 provider: another application sends a person who signs out there to
+the page that `oauth2_logout_url` names, with `<SignOut />` on it.
+
+```tsx
+// app/logout/page.tsx: the Tenant's oauth2_logout_url
+import { SignOut, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <SignOut auth={auth} searchParams={searchParams} />;
+}
+```
+
+```sh
+curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"oauth2_logout_url": "https://app.example.com/logout"}'
+```
+
+There is no route to add. The buttons are a Server Action of the library, so the page needs the
+server of Next.js, as the other pages do, and works with JavaScript off.
+
+What signing out there signs a person out of is one setting of `createAuthEngine`:
+
+| `signOut`                | The page                                                              | What ends                                                                                                             | For                         |
+| ------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `'everything'` (default) | asks: "Sign out" or "Stay signed in"                                  | on "Sign out", the Session of this site, and of the applications the person entered with this account in this browser | your own applications       |
+| `'application'`          | says that the person is still signed in here, and has one button back | nothing: the application that asked has ended its own session already                                                 | somebody else's application |
+
+Choose `'everything'` where the applications are yours and a person takes them for one place:
+"sign out" then means all of them. Choose `'application'` for an application of somebody else,
+where signing out of it should not sign the person out of your site. It can be chosen for one
+application at a time, by its client id:
+
+```ts
+signOut: { default: 'everything', clients: { oac_…: 'application' } },
+```
+
+- **Nothing happens because the page was opened.** Only a press answers, and a post that does not
+  come from the page's own host is refused.
+- **Register `post_logout_redirect_uris` for each Client**, and have the application send
+  `post_logout_redirect_uri` with `id_token_hint`. The person then ends up back there. Without it
+  the person ends on the sign-out page itself, also after a button that says "Back to …".
+- **"You are still signed in"** is said only where this browser has a Session here.
+  `?logged_out=true`, which anybody can type, changes nothing, and the page does not say "Signed
+  out" while there is a Session here.
+- **The language** is the first of `ui_locales` that the pages have, and otherwise as on the other
+  pages.
+- **Behind a proxy**, set `trustForwardedFor: true`, so that auth-engine counts answers by the
+  person's address and not by your server's.
+- **Content Security Policy.** Where the page has a `form-action`, it has to list every origin
+  that the redirects reach, or Chrome stops them for a browser with no script: `'self'`, the
+  origin of auth-engine's public URL (`AUTH_ENGINE_PUBLIC_URL`), and the origin of each
+  `post_logout_redirect_uris`. Such as
+  `form-action 'self' https://id.example.com https://forum.example.com`.
+- **Framing.** Do not let another site frame this page: send
+  `Content-Security-Policy: frame-ancestors 'none'`. The library cannot set a header.
+- The page sets `<meta name="referrer" content="same-origin">` for itself, since Next.js refuses a
+  form whose `Origin` a `no-referrer` policy has hidden.
 
 ### One host, behind a proxy
 
@@ -564,6 +626,7 @@ The cookie is `Secure`, so the pages need HTTPS. Browsers make an exception for
 | `appName`           | the name of your application, shown above the heading as given, not translated          |
 | `logo`              | an image shown above the name: a path of your application, or an http or https address  |
 | `defaultCountry`    | the country a phone number without `+` belongs to, such as `'TH'`; see above            |
+| `signOut`           | what `<SignOut />` of `/flows` signs a person out of; see "Browser Flows"               |
 
 Each way in has a page of its own, and you place one component on each. `pages` names those
 paths, once. `pages` and each path in it may be left out: a link to a page that is not named is not

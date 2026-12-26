@@ -225,3 +225,26 @@
   outline: var(--ae-role-focus-width) solid var(--ae-role-color-focus);
   outline-offset: var(--ae-role-focus-offset);
 }
+
+/* A second button, which is not the main thing to do, and the two one under the other. */
+.ae-sign-in .ae-second {
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+}
+
+.ae-sign-in .ae-second:hover {
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-second[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.ae-sign-in .ae-two {
+  display: grid;
+  gap: var(--ae-role-space-stack);
+}
+
+.ae-sign-in .ae-text {
+  margin: 0;
+}

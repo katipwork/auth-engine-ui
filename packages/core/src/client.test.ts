@@ -135,3 +135,31 @@ test('an empty 202 is not a success of any other call', async () => {
 
   expect((await failure(client.signIn(credentials))).code).toBe('unexpected_response');
 });
+
+test('a logout request is read and answered by its challenge', async () => {
+  const request = { challenge: 'ogc_1', subject: null, client: null, rp_initiated: true };
+  const read = answering(200, request);
+  expect(await read.client.getLogoutRequest('ogc_1')).toEqual(request);
+  expect(read.sent[0]).toMatchObject({
+    url: 'https://auth.test/v1/oauth2/logout-requests/ogc_1',
+    method: 'GET',
+  });
+
+  for (const [answer, path] of [
+    ['acceptLogoutRequest', 'accept'],
+    ['rejectLogoutRequest', 'reject'],
+  ] as const) {
+    const { client, sent } = answering(200, { redirect_to: 'https://app.test/out?a=%2F' });
+    expect(await client[answer]('ogc_1')).toBe('https://app.test/out?a=%2F');
+    expect(sent[0]).toMatchObject({
+      url: `https://auth.test/v1/oauth2/logout-requests/ogc_1/${path}`,
+      method: 'POST',
+      body: undefined,
+    });
+  }
+});
+
+test('an answer to a logout request that names no address is not one', async () => {
+  const { client } = answering(200, {});
+  expect((await failure(client.acceptLogoutRequest('ogc_1'))).code).toBe('unexpected_response');
+});

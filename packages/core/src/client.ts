@@ -1,6 +1,7 @@
 import type { components } from './api.js';
 import type { BrowserFlow } from './browser-flow.js';
 import type { Language } from './messages.js';
+import type { LogoutRequest } from './sign-out.js';
 
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type PendingSignIn = components['schemas']['PendingSignIn'];
@@ -90,6 +91,14 @@ const resultOf = (answer: Record<string, unknown>): SignInResult => {
   }
   if (typeof answer['user_id'] === 'string') return { status: 'signed_in' };
   throw new AuthEngineError('unexpected_response');
+};
+
+const logoutPath = (challenge: string) =>
+  `/oauth2/logout-requests/${encodeURIComponent(challenge)}`;
+
+const redirectOf = ({ redirect_to: to }: Record<string, unknown>) => {
+  if (typeof to !== 'string' || !to) throw new AuthEngineError('unexpected_response');
+  return to;
 };
 
 export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
@@ -237,6 +246,22 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
         throw new AuthEngineError('unexpected_response');
       }
       return answer as unknown as BrowserFlow;
+    },
+    async getLogoutRequest(challenge: string): Promise<LogoutRequest> {
+      const answer = await request('GET', logoutPath(challenge));
+      const { client } = answer;
+      if (client !== null && typeof (client as { client_id?: unknown })?.client_id !== 'string') {
+        throw new AuthEngineError('unexpected_response');
+      }
+      return answer as unknown as LogoutRequest;
+    },
+    /** Signs the person out of the browser. The address is where the browser is to be sent. */
+    async acceptLogoutRequest(challenge: string): Promise<string> {
+      return redirectOf(await request('POST', `${logoutPath(challenge)}/accept`));
+    },
+    /** Ends nothing. The address is where the browser is to be sent. */
+    async rejectLogoutRequest(challenge: string): Promise<string> {
+      return redirectOf(await request('POST', `${logoutPath(challenge)}/reject`));
     },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;

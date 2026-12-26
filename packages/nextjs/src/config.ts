@@ -1,4 +1,10 @@
-import { isPhoneCountry, isTenantId, type Language } from '@katipwork/auth-engine-core';
+import {
+  isPhoneCountry,
+  isSignOutSetting,
+  isTenantId,
+  type Language,
+  type SignOutSetting,
+} from '@katipwork/auth-engine-core';
 
 /**
  * The paths of the pages of the application, one for each way in. A link to a page that is not
@@ -39,6 +45,11 @@ export interface AuthEngineOptions {
    * that country. Without it a number has to start with `+`, and nothing is guessed.
    */
   defaultCountry?: string | undefined;
+  /**
+   * What signing out of another application signs a person out of, on the `<SignOut />` page:
+   * `'everything'` (when left out), `'application'`, or one of them for each client id.
+   */
+  signOut?: SignOutSetting | undefined;
   /**
    * `true` says that a proxy stands in front of this application and writes `X-Forwarded-For`
    * itself. Only then is that header passed to auth-engine: without such a proxy a client writes
@@ -111,6 +122,12 @@ export function checkOptions(options: AuthEngineOptions): void {
     throw new Error(
       'createAuthEngine: `logo` has to be a path of the application, such as "/logo.svg", ' +
         'or an http or https address, with no user or password.',
+    );
+  }
+  if (options.signOut !== undefined && !isSignOutSetting(options.signOut)) {
+    throw new Error(
+      "createAuthEngine: `signOut` has to be 'everything', 'application', or " +
+        '`{ default?, clients: { oac_…: … } }` with one of the two for each client id.',
     );
   }
   const { defaultCountry } = options;

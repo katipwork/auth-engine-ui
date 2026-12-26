@@ -39,6 +39,9 @@ test('the vendored document holds the operations of the library, and no prose', 
     'post /password-reset-requests',
     'post /password-resets',
     'get /tenants/{tenant_id}/browser/flows/{flow}',
+    'get /oauth2/logout-requests/{challenge}',
+    'post /oauth2/logout-requests/{challenge}/accept',
+    'post /oauth2/logout-requests/{challenge}/reject',
   ]);
   expect(text).not.toMatch(/"description": "[^"]|"summary"|"x-(?!auth-engine-release)/);
 });

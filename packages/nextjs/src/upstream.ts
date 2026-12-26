@@ -19,10 +19,13 @@ export const upstreamFetch = (
     signal: AbortSignal.timeout(10_000),
   });
 
-export const serverClient = ({ url, publishableKey }: Connection) =>
+export const serverClient = (
+  { url, publishableKey }: Connection,
+  headers: Record<string, string> = {},
+) =>
   createClient({
     baseUrl: `${url}/v1`,
-    headers: { 'X-Auth-Engine-Key': publishableKey },
+    headers: { ...headers, 'X-Auth-Engine-Key': publishableKey },
     fetch: upstreamFetch satisfies Fetch,
   });
 

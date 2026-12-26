@@ -68,3 +68,20 @@ describe('the options of Browser Flows', () => {
     }
   });
 });
+
+describe('the setting of the sign-out page', () => {
+  it.each([undefined, 'application', { clients: { oac_1: 'application' } }] as const)(
+    'takes %j',
+    (signOut) => {
+      expect(() => createAuthEngine({ ...options, signOut })).not.toThrow();
+    },
+  );
+
+  it.each(['all', { clients: { forum: 'application' } }, { default: 'everything' }])(
+    'refuses %j',
+    (signOut) => {
+      const wrong = signOut as AuthEngineOptions['signOut'];
+      expect(() => createAuthEngine({ ...options, signOut: wrong })).toThrow('`signOut`');
+    },
+  );
+});

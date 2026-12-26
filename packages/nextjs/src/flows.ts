@@ -3,4 +3,5 @@
 export { SignIn } from './flow-sign-in.js';
 export { AcceptInvitation, ForgotPassword } from './flow-password-pages.js';
 export { FlowError } from './flow-error.js';
+export { SignOut } from './flow-sign-out.js';
 export type { SearchParams } from './flow-page.js';
