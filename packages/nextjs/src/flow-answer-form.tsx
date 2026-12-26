@@ -1,22 +1,27 @@
 'use client';
 
-// The form of the sign-out page, which is answered by the application's own server with a Server
-// Action. It is not a `FlowForm`: a flow has no part in it. Without a script the browser posts it
+// The form of a page that is answered by the application's own server with a Server Action: that
+// of sign-out, and that of consent. It is not a `FlowForm`: a flow has no part in it. Without a script the browser posts it
 // and is redirected. With one, the address comes back here and the tab is sent there, so that
 // what auth-engine is asked for is a navigation from this page.
 import { browserFlowMessages, messages, type Language } from '@katipwork/auth-engine-core';
 import { useActionState, useEffect, useRef, useState, type SubmitEvent } from 'react';
-import type { Answered } from './flow-sign-out-answer.js';
+import type { Answered } from './flow-answer.js';
 
 /** How long a second press is held back, as on the forms of a flow. */
 const held = 10_000;
 
-const said = ({ failed, retryAfter }: Answered, language: Language) => {
+/** The page is loaded again, and says so itself. */
+const toldByThePage = ({ failed }: Answered) => failed === 'over' || failed === 'session';
+
+const said = (answered: Answered, language: Language, unavailable: string | undefined) => {
+  const { failed, retryAfter } = answered;
+  if (toldByThePage(answered)) return null;
   switch (failed) {
-    // Nothing yet, or a request that is over: the page is loaded again, and says so.
     case undefined:
-    case 'over':
       return null;
+    case 'unavailable':
+      return unavailable ?? browserFlowMessages[language].failed;
     case 'unreachable':
       return messages[language].unreachable;
     case 'rate_limited':
@@ -28,18 +33,26 @@ const said = ({ failed, retryAfter }: Answered, language: Language) => {
   }
 };
 
-export function SignOutForm({
+export function AnswerForm({
   action,
   language,
   buttons,
+  remember,
+  unavailable,
 }: {
   action: (previous: Answered, form: FormData) => Promise<Answered>;
   language: Language;
   /** The first is the main thing to do. */
   buttons: { answer: 'accept' | 'reject'; text: string }[];
+  /** The words of a box "remember", ticked to begin with. No box without them. */
+  remember?: string;
+  /** Said where the set-up does not allow the answer. */
+  unavailable?: string;
 }) {
   const [answered, post] = useActionState(action, {});
   const [sent, setSent] = useState(false);
+  // React clears a form that an action has answered, back to what it draws by default.
+  const [choice, setChoice] = useState<boolean>();
   // Set at once, where the state is that of the next drawing.
   const sending = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -60,7 +73,7 @@ export function SignOutForm({
   useEffect(() => {
     // Exactly as it is given.
     if (answered.redirectTo) window.location.assign(answered.redirectTo);
-    else if (answered.failed === 'over') window.location.reload();
+    else if (toldByThePage(answered)) window.location.reload();
     else if (answered.failed) release();
   }, [answered]);
 
@@ -74,8 +87,20 @@ export function SignOutForm({
     <form className="ae-form" action={post} onSubmit={submit}>
       {/* There from the start, so that a screen reader watches it. */}
       <div className="ae-alert" role="alert">
-        {said(answered, language)}
+        {said(answered, language, unavailable)}
       </div>
+      {remember ? (
+        <label className="ae-check">
+          <input
+            type="checkbox"
+            name="remember"
+            // Where there is no script, the answer to the post says how it was.
+            defaultChecked={choice ?? answered.remember ?? true}
+            onChange={(event) => setChoice(event.target.checked)}
+          />
+          {remember}
+        </label>
+      ) : null}
       <div className="ae-choices">
         {buttons.map(({ answer, text }, at) => (
           <button

@@ -7,3 +7,8 @@
 .ae-sign-in .ae-links + .ae-cancel {
   margin-block-start: calc(var(--ae-role-space-label) - var(--ae-role-space-section));
 }
+
+/* The name of an application, under a heading, can be one long word. */
+.ae-sign-in .ae-header {
+  overflow-wrap: anywhere;
+}

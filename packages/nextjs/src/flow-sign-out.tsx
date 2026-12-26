@@ -9,20 +9,19 @@ import {
   type LogoutRequest,
   type SignOutSetting,
 } from '@katipwork/auth-engine-core';
-import { headers } from 'next/headers.js';
-import { redirect } from 'next/navigation.js';
 import { connection } from 'next/server.js';
 import { Card, type Look } from './card.js';
 import { connectionOf, tenantIdOf, type Connection } from './config.js';
 import { FlowNotice, queryOf, tryAgain } from './flow-page.js';
+import { answerHere } from './flow-answer-action.js';
+import { AnswerForm } from './flow-answer-form.js';
+import type { Answered } from './flow-answer.js';
 import type { FlowPageProps } from './flow-sign-in.js';
-import { answerSignOut, type Answered } from './flow-sign-out-answer.js';
-import { SignOutForm } from './flow-sign-out-form.js';
+import { answerSignOut } from './flow-sign-out-answer.js';
 import { internals } from './internals.js';
-import { warnUndecided } from './route.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
-import { report, serverClient } from './upstream.js';
+import { report } from './upstream.js';
 
 /**
  * The page that `oauth2_logout_url` names, where another application sends a person who signs out
@@ -156,7 +155,7 @@ async function requestPage(
           // Only what is known to be so.
           lead={session === 'here' ? words.stillSignedIn(look.appName) : words.goBackNow}
         >
-          <SignOutForm
+          <AnswerForm
             key={challenge}
             action={action}
             language={language}
@@ -176,7 +175,7 @@ async function requestPage(
         lead={words.asked(name)}
       >
         <p className="ae-text">{words.everything(look.appName)}</p>
-        <SignOutForm
+        <AnswerForm
           key={challenge}
           action={action}
           language={language}
@@ -208,20 +207,14 @@ function answering(
 ) {
   return async function answerLogoutRequest(_: Answered, form: FormData): Promise<Answered> {
     'use server';
-    const incoming = await headers();
-    // auth-engine counts answers by the person's address.
-    warnUndecided({ trustForwardedFor });
-    const forwardedFor = trustForwardedFor ? incoming.get('x-forwarded-for') : null;
-    const answered = await answerSignOut({
-      api: serverClient(engine, forwardedFor ? { 'X-Forwarded-For': forwardedFor } : {}),
-      setting,
-      challenge,
-      answer: form.get('answer'),
-      headers: incoming,
-    });
-    // A post of the browser itself, with no script: it is redirected. A script is given the
-    // address, since Next.js would follow a redirect to this host from its own server.
-    if (answered.redirectTo && !incoming.has('next-action')) redirect(answered.redirectTo);
-    return answered;
+    return answerHere(engine, { trustForwardedFor }, (api, incoming) =>
+      answerSignOut({
+        api,
+        setting,
+        challenge,
+        answer: form.get('answer'),
+        headers: incoming,
+      }),
+    );
   };
 }

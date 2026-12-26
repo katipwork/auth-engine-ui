@@ -1,0 +1,39 @@
+/* What an application asks for, and the box under it. */
+.ae-sign-in .ae-wants {
+  display: grid;
+  gap: var(--ae-role-space-stack);
+  margin: 0;
+  padding: var(--ae-role-space-field);
+  list-style: none;
+  background: var(--ae-role-color-sunken);
+  border-radius: var(--ae-role-radius);
+  /* A scope or an address can be one long word. */
+  overflow-wrap: anywhere;
+}
+
+.ae-sign-in .ae-wants b {
+  font-weight: var(--ae-role-font-weight-strong);
+}
+
+.ae-sign-in .ae-wants small {
+  display: block;
+  color: var(--ae-role-color-text-muted);
+  font-size: var(--ae-role-font-size-small);
+}
+
+.ae-sign-in .ae-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  font-weight: var(--ae-role-font-weight-text);
+}
+
+.ae-sign-in .ae-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--ae-role-color-primary);
+}

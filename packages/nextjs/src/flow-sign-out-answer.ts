@@ -6,16 +6,8 @@ import {
   type Client,
   type SignOutSetting,
 } from '@katipwork/auth-engine-core';
+import { failureOf, refused, type Answered } from './flow-answer.js';
 import { isFromThisOrigin } from './same-origin.js';
-import { report } from './upstream.js';
-
-/** What the page is told of a post. Nothing at all before the first. */
-export interface Answered {
-  /** Where the browser is to be sent, exactly as auth-engine gave it. */
-  redirectTo?: string;
-  failed?: 'refused' | 'over' | 'unreachable' | 'rate_limited' | 'failed';
-  retryAfter?: number | undefined;
-}
 
 export async function answerSignOut({
   api,
@@ -32,13 +24,7 @@ export async function answerSignOut({
   /** Those of the post. */
   headers: Pick<Headers, 'get'>;
 }): Promise<Answered> {
-  if (!isFromThisOrigin(headers)) {
-    report(
-      'Refused to answer a logout request: the post does not say that it comes from this host. ' +
-        'A proxy in front has to keep Host or set X-Forwarded-Host.',
-    );
-    return { failed: 'refused' };
-  }
+  if (!isFromThisOrigin(headers)) return refused('logout request');
   try {
     const { client } = await api.getLogoutRequest(challenge);
     // One button there, which rejects. Nothing that the form says makes it accept.
@@ -51,10 +37,6 @@ export async function answerSignOut({
   } catch (error) {
     const code = error instanceof AuthEngineError ? error.code : undefined;
     if (code === 'logout_request_not_found') return { failed: 'over' };
-    report(`Could not answer a logout request: ${String(error)}`);
-    if (error instanceof AuthEngineError && code === 'rate_limited') {
-      return { failed: 'rate_limited', retryAfter: error.retryAfter };
-    }
-    return { failed: code === 'unreachable' ? 'unreachable' : 'failed' };
+    return failureOf(error, 'logout request');
   }
 }
