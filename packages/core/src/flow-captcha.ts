@@ -3,7 +3,7 @@ import type { BrowserFlow } from './browser-flow.js';
 import type { Language } from './messages.js';
 
 /** The field that says a way is guarded. Turnstile's widget adds the input of this name itself. */
-export const captchaField = 'cf-turnstile-response';
+const captchaField = 'cf-turnstile-response';
 
 /** The field that a way has where its Tenant guards it with Turnstile. */
 export const isGuarded = ({ fields }: BrowserFlow['methods'][number]): boolean =>

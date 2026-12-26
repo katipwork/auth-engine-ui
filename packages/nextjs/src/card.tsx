@@ -2,10 +2,10 @@ import '@katipwork/auth-engine-tokens/tokens.css';
 import './sign-in.css';
 import type { Language } from '@katipwork/auth-engine-core';
 import { rootClass } from '@katipwork/auth-engine-tokens';
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode } from 'react';
 
 /** What the application calls itself on every page. */
-export interface Brand {
+interface Brand {
   appName?: string;
   logo?: string;
 }
@@ -28,15 +28,12 @@ export function Card({
   appName,
   logo,
   heading,
-  headingRef,
   focusOn,
   lead,
   children,
 }: Look & {
   language: Language;
   heading: string;
-  /** For giving the heading the focus when what is in the card changes. */
-  headingRef?: Ref<HTMLHeadingElement>;
   /**
    * The id of what the heading is read with, where it takes the focus as the page loads. Empty
    * where the line under it is all there is to read.
@@ -60,7 +57,6 @@ export function Card({
         {/* Described by the line under it, so that both are read when it is given the focus. */}
         <h1
           className="ae-heading"
-          ref={headingRef}
           tabIndex={-1}
           autoFocus={focusOn !== undefined}
           // Not the attribute of `autoFocus`, which React leaves out where it draws in the browser.

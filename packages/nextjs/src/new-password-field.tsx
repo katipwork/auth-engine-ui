@@ -2,7 +2,7 @@
 
 import './code-sign-in.css';
 import type { Messages, PasswordRefusal } from '@katipwork/auth-engine-core';
-import { useId, useState, type Ref } from 'react';
+import { useId, useState } from 'react';
 import { FieldError } from './field-error.js';
 
 const refusalOf = (words: Messages, minLength: number, refusal: PasswordRefusal) => {
@@ -25,7 +25,6 @@ export function NewPasswordField({
   label,
   minLength,
   refusal,
-  inputRef,
   onChange,
   canShow = true,
   autoFocus,
@@ -37,7 +36,6 @@ export function NewPasswordField({
   minLength: number;
   /** Why the password cannot be used, or nothing. */
   refusal?: PasswordRefusal | undefined;
-  inputRef?: Ref<HTMLInputElement>;
   onChange?: () => void;
   /** `false` before there is a script, where "Show" could do nothing. */
   canShow?: boolean;
@@ -58,7 +56,6 @@ export function NewPasswordField({
         {/* No minLength or maxLength: they count otherwise than auth-engine, and the second
               would cut a pasted password short. */}
         <input
-          ref={inputRef}
           id={id}
           name="password"
           type={shown ? 'text' : 'password'}

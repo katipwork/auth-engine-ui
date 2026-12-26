@@ -5,7 +5,7 @@ import type { FlowProvider } from '@katipwork/auth-engine-core';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { githubMark, googleMark } from './flow-provider-marks.js';
 
-export interface ProviderButton {
+interface ProviderButton {
   name: string;
   kind: FlowProvider['kind'];
   text: string;

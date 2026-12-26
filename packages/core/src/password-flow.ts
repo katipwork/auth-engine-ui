@@ -3,7 +3,6 @@ import { browserFlowErrorMessage, type BrowserFlowError } from './browser-flow.j
 import { captchaFlowError } from './flow-captcha.js';
 import { messages, type Language } from './messages.js';
 import { passwordResetMessages } from './password-reset-messages.js';
-import { secondsBetweenResetLinks } from './password-reset.js';
 
 export interface PasswordFlowMessages {
   /** Under the screen of a sent link, which cannot know whether this asking sent one. */
@@ -12,7 +11,8 @@ export interface PasswordFlowMessages {
   invitationOverLead: string;
 }
 
-const minutes = secondsBetweenResetLinks / 60;
+// auth-engine sends one link to an address in this time, and does not say so in the flow.
+const minutes = 5;
 
 export const passwordFlowMessages: Record<Language, PasswordFlowMessages> = {
   en: {

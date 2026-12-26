@@ -5,7 +5,6 @@ const options: AuthEngineOptions = {
   url: 'http://auth-engine:8080',
   publishableKey: 'pk_1',
   tenantId: 'tnt_abc',
-  afterSignIn: '/account',
 };
 const withProviders = (providers: unknown) => () =>
   createAuthEngine({ ...options, providers } as AuthEngineOptions);

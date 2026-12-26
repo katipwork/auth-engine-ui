@@ -25,7 +25,6 @@ export async function tenantPage(auth: AuthEngine) {
     /** Why the options of the Tenant could not be read. */
     error,
     options,
-    pages: options.pages ?? {},
     language: options.language ?? tenant?.default_language ?? 'en',
     brand: {
       ...(options.appName ? { appName: options.appName } : {}),

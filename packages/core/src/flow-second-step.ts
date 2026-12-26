@@ -4,7 +4,7 @@ import { codeFlowError, flowCodeMessages, type FlowErrorWords } from './flow-cod
 import { messages, type Language } from './messages.js';
 import { secondStepMessages } from './second-step-messages.js';
 
-/** What the second step of a flow says beyond the words of the pages of today. */
+/** What the second step of a flow says beyond the words in `secondStepMessages`. */
 export const flowSecondStepMessages: Record<
   Language,
   {

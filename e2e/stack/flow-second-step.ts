@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { brandName } from './flows.js';
 import { createTenant } from './tenants.js';
 
-export const thaiTenantName = 'ร้านใบชาคัดมือจากดอยสูง';
+const thaiTenantName = 'ร้านใบชาคัดมือจากดอยสูง';
 
 type Created = Awaited<ReturnType<typeof createTenant>>;
 

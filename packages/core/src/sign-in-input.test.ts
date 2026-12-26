@@ -3,8 +3,6 @@ import { expect, test } from 'vitest';
 import { readCode } from './one-time-code.js';
 import { phoneCountries } from './phone-countries.js';
 import { isPhoneCountry, toPhoneNumber } from './phone.js';
-import { signInLinkOf, withoutSignInLink } from './sign-in-link.js';
-import { signInWays } from './sign-in-ways.js';
 
 test.each([
   ['123456', '123456'],
@@ -87,47 +85,4 @@ test('the countries that can be configured are those of the numbering data', () 
   expect([...phoneCountries].sort()).toEqual([...getCountries()].sort());
   expect(['TH', 'US'].every(isPhoneCountry)).toBe(true);
   expect(['th', 'THA', 'ZZ', '', 'TH,US'].some(isPhoneCountry)).toBe(false);
-});
-
-const linkOf = (search: string) => signInLinkOf(new URLSearchParams(search));
-
-test('a link has one of each value', () => {
-  expect(linkOf('a=1&challenge_id=chl_1&code=123456')).toEqual({
-    challengeId: 'chl_1',
-    code: '123456',
-  });
-});
-
-test.each([
-  'challenge_id=chl_1',
-  'code=123456',
-  'challenge_id=&code=123456',
-  'challenge_id=chl_1&code=',
-  'challenge_id=chl_1&challenge_id=chl_2&code=123456',
-  'challenge_id=chl_1&code=123456&code=123456',
-  `challenge_id=${'a'.repeat(257)}&code=123456`,
-  `challenge_id=chl_1&code=${'1'.repeat(257)}`,
-])('%j is not a link', (search) => {
-  expect(linkOf(search)).toBeUndefined();
-});
-
-test.each([
-  ['?challenge_id=chl_1&code=123456', ''],
-  ['?next=%2Fa%20b&code=1&x&challenge_id=chl&y=a+b', '?next=%2Fa%20b&x&y=a+b'],
-  ['?challenge%5Fid=chl&code=1&codes=2', '?codes=2'],
-])('the two values leave %j, and nothing else changes', (search, left) => {
-  expect(withoutSignInLink(search)).toBe(left);
-});
-
-const options = (kinds: ('email' | 'phone')[], codes: 'enabled' | 'disabled') =>
-  ({ identifier_kinds: kinds, email_code_sign_in: codes }) as never;
-
-test.each([
-  [options(['email'], 'disabled'), { email: true, emailCode: false, phone: false }],
-  [options(['email'], 'enabled'), { email: true, emailCode: true, phone: false }],
-  [options(['email', 'phone'], 'disabled'), { email: true, emailCode: false, phone: true }],
-  [options(['phone'], 'enabled'), { email: false, emailCode: false, phone: true }],
-  [undefined, { email: true, emailCode: false, phone: false }],
-])('the ways in of %j', (of, ways) => {
-  expect(signInWays(of)).toEqual(ways);
 });

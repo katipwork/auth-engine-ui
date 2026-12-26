@@ -8,27 +8,17 @@ import {
   type SessionDetails,
 } from '@katipwork/auth-engine-core';
 import { cookies } from 'next/headers.js';
-import {
-  checkOptions,
-  connectionOf,
-  tenantIdOf,
-  type AuthEngineOptions,
-  type Pages,
-} from './config.js';
+import { checkOptions, connectionOf, tenantIdOf, type AuthEngineOptions } from './config.js';
 import { internals, type Internals } from './internals.js';
-import { createHandlers } from './route.js';
 import { isToken, serverClient, sessionCookie } from './upstream.js';
 
 export { AuthEngineError };
-export type { AuthEngineOptions, Pages };
+export type { AuthEngineOptions };
 export type { SignOutMode, SignOutSetting } from '@katipwork/auth-engine-core';
-export type { RouteHandler } from './route.js';
 /** Who is signed in, as auth-engine tells it. */
 export type Session = SessionDetails;
 
 export interface AuthEngine {
-  /** For the route `app/auth-engine/[...path]/route.ts`. */
-  handlers: ReturnType<typeof createHandlers>;
   /**
    * Who is signed in, for a server component or a route handler. `null` when nobody is. Throws
    * `AuthEngineError` when auth-engine cannot say.
@@ -75,7 +65,6 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
   };
 
   return {
-    handlers: createHandlers(options),
     signInUrl({ returnTo, language = options.language } = {}) {
       const { browserUrl } = options;
       return beginSignInUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });

@@ -7,19 +7,6 @@ import {
   type SignOutSetting,
 } from '@katipwork/auth-engine-core';
 
-/**
- * The paths of the pages of the application, one for each way in. A link to a page that is not
- * named is not drawn.
- */
-export interface Pages {
-  /** Where `<SignIn />` is. */
-  signIn?: string | undefined;
-  /** Where `<SignUp />` is. */
-  signUp?: string | undefined;
-  /** Where the page for a forgotten password is. */
-  forgotPassword?: string | undefined;
-}
-
 export interface AuthEngineOptions {
   /** The address of auth-engine, as this server reaches it. */
   url: string | undefined;
@@ -32,9 +19,6 @@ export interface AuthEngineOptions {
    * where that is not the host of the page, as with two ports of `localhost`.
    */
   browserUrl?: string | undefined;
-  /** The path of the application to go to after signing in. */
-  afterSignIn: string;
-  pages?: Pages | undefined;
   /** The language of the pages. Without it, the default language of the Tenant. */
   language?: Language;
   /**
@@ -67,8 +51,9 @@ export interface AuthEngineOptions {
   signOut?: SignOutSetting | undefined;
   /**
    * `true` says that a proxy stands in front of this application and writes `X-Forwarded-For`
-   * itself. Only then is that header passed to auth-engine: without such a proxy a client writes
-   * it, and could choose the address its wrong passwords are counted by.
+   * itself. Only then is that header passed to auth-engine with what this server sends for a
+   * visitor: without such a proxy a client writes it, and could choose the address it is counted
+   * by.
    */
   trustForwardedFor?: boolean;
 }
@@ -171,18 +156,6 @@ export function checkOptions(options: AuthEngineOptions): void {
       'createAuthEngine: `browserUrl` has to be an http or https origin with no path, such as ' +
         '"http://localhost:8080". Leave it out where the pages and `/v1/` are on one host.',
     );
-  }
-  if (!isPath(options.afterSignIn)) {
-    throw new Error(
-      'createAuthEngine: `afterSignIn` has to be a path of the application, such as "/account".',
-    );
-  }
-  for (const [name, path] of Object.entries(options.pages ?? {})) {
-    if (path !== undefined && !isPath(path)) {
-      throw new Error(
-        `createAuthEngine: \`pages.${name}\` has to be a path of the application, such as "/login".`,
-      );
-    }
   }
   if (options.appName !== undefined && !options.appName.trim()) {
     throw new Error('createAuthEngine: `appName` is blank. Give a name or leave it out.');

@@ -70,7 +70,7 @@ function load(): Promise<Api> {
   }));
 }
 
-export interface TurnstileSettings {
+interface TurnstileSettings {
   siteKey: string;
   language: Language;
   /** The ways of the flow that are guarded. */

@@ -27,8 +27,6 @@ const answering = (status: number, body?: unknown, headers: Record<string, strin
   return { client, sent };
 };
 
-const credentials = { email: 'ada@example.com', password: 'secret' };
-
 const failure = (promise: Promise<unknown>) =>
   promise.then(
     () => {
@@ -37,47 +35,18 @@ const failure = (promise: Promise<unknown>) =>
     (error: unknown) => error as AuthEngineError,
   );
 
-test('a Session, as a page in cookie mode is told of it', async () => {
-  const { client, sent } = answering(201, { user_id: 'usr_1' });
-
-  expect(await client.signIn(credentials)).toEqual({ status: 'signed_in' });
-  expect(sent).toEqual([
-    {
-      url: 'https://auth.test/v1/sessions',
-      method: 'POST',
-      headers: { 'X-Key': 'k', 'Content-Type': 'application/json' },
-      body: JSON.stringify(credentials),
-    },
-  ]);
-});
-
-test('a Pending Sign-in is told by its token, and is not a Session', async () => {
-  const pending = {
-    pending_sign_in_token: 'psi_1',
-    expires_at: '2026-01-01T00:00:00Z',
-    requires: 'second_factor',
-  };
-  const { client } = answering(200, pending);
-
-  expect(await client.signIn(credentials)).toEqual({ status: 'pending', pending });
-});
-
 test('a refusal carries the code of the error envelope', async () => {
-  const { client } = answering(401, { error: { code: 'invalid_credentials', message: 'No.' } });
+  const { client } = answering(401, { error: { code: 'invalid_session', message: 'No.' } });
 
-  const error = await failure(client.signIn(credentials));
+  const error = await failure(client.getSession('st_1'));
   expect(error).toBeInstanceOf(AuthEngineError);
-  expect([error.status, error.code, error.retryAfter]).toEqual([
-    401,
-    'invalid_credentials',
-    undefined,
-  ]);
+  expect([error.status, error.code, error.retryAfter]).toEqual([401, 'invalid_session', undefined]);
 });
 
 test('a wait carries Retry-After in seconds', async () => {
   const { client } = answering(429, { error: { code: 'rate_limited' } }, { 'retry-after': '120' });
 
-  expect((await failure(client.signIn(credentials))).retryAfter).toBe(120);
+  expect((await failure(client.getSignInOptions())).retryAfter).toBe(120);
 });
 
 test('no answer at all is unreachable', async () => {
@@ -118,22 +87,10 @@ test('a Session is checked and ended with its token in Authorization', async () 
   ]);
 });
 
-test('a request for a code is accepted with 202 and nothing in the body', async () => {
-  const { client, sent } = answering(202);
-
-  await client.requestSignInCode({ phone: '+66812345678', language: 'th' });
-
-  expect(sent[0]).toMatchObject({
-    url: 'https://auth.test/v1/sign-in-codes',
-    method: 'POST',
-    body: '{"phone":"+66812345678","language":"th"}',
-  });
-});
-
-test('an empty 202 is not a success of any other call', async () => {
+test('an answer with nothing in it is a success of no call that reads', async () => {
   const { client } = answering(202);
 
-  expect((await failure(client.signIn(credentials))).code).toBe('unexpected_response');
+  expect((await failure(client.getSignInOptions())).code).toBe('unexpected_response');
 });
 
 test('a logout request is read and answered by its challenge', async () => {

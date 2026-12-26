@@ -21,7 +21,7 @@ export const brandName = 'Tea <b>House</b> & Co';
 export const longBrandName = 'Extraordinarily'.repeat(6);
 /** The projects of Playwright that run the tests of flows. Each has Users of its own. */
 export const flowProjects = ['flows', 'flows-no-js'];
-export const flowUsers = ['ada', 'wrong', 'wait', 'keyboard'];
+const flowUsers = ['ada', 'wrong', 'wait', 'keyboard'];
 
 type Engine = Awaited<ReturnType<typeof startAuthEngine>>;
 type Stop = () => Promise<unknown>;
@@ -187,7 +187,6 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     E2E_FLOWS_SECRET_KEY: main.secretKey,
     E2E_PROVIDERS_UNSTARTED_URL: await oneHost(unstarted, 'unstarted'),
     E2E_FLOWS_LOCAL_URL: localOrigin,
-    E2E_FLOWS_LOCAL_TENANT: local.id,
     E2E_FLOWS_LOCAL_USERS: JSON.stringify(local.users),
     E2E_FLOWS_GATED_URL: gatedOrigin,
     E2E_FLOWS_UNTRUSTED_URL: untrustedOrigin,

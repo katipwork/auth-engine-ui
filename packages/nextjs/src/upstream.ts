@@ -8,7 +8,7 @@ export const isToken = (value: string | undefined): value is string =>
   value !== undefined && /^[A-Za-z0-9_-]+$/.test(value);
 
 /** Every request to auth-engine: nothing about a person is cached, and no redirect is followed. */
-export const upstreamFetch = (
+const upstreamFetch = (
   url: string,
   init: { method: string; headers: Record<string, string>; body?: string },
 ) =>

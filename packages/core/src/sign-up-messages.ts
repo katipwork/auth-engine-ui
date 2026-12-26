@@ -27,9 +27,6 @@ export interface SignUpMessages {
   /** With the name of the application, or words that need none. */
   closedLead: (appName: string | undefined) => string;
   notAvailable: string;
-  /** For an account that is made and whose second step ended before it was done. */
-  finishHeading: string;
-  finishLead: string;
 }
 
 export const signUpMessages: Record<Language, SignUpMessages> = {
@@ -61,8 +58,6 @@ export const signUpMessages: Record<Language, SignUpMessages> = {
         ? 'New accounts are not being taken here. If you have one, sign in as usual'
         : `${appName} is not taking new accounts here. If you have one, sign in as usual`,
     notAvailable: 'Signing up is not available',
-    finishHeading: 'Sign in to finish',
-    finishLead: 'Your account is made. Sign in to finish setting it up',
   },
   th: {
     noAccount: 'ยังไม่มีบัญชี?',
@@ -90,7 +85,5 @@ export const signUpMessages: Record<Language, SignUpMessages> = {
         ? 'ตอนนี้ยังไม่เปิดให้สมัครเอง ถ้ามีบัญชีอยู่แล้ว เข้าสู่ระบบได้ตามปกติ'
         : `ตอนนี้ ${appName} ไม่ได้เปิดให้สมัครเอง ถ้ามีบัญชีอยู่แล้ว เข้าสู่ระบบได้ตามปกติ`,
     notAvailable: 'ขณะนี้ยังสมัครสมาชิกไม่ได้',
-    finishHeading: 'เข้าสู่ระบบเพื่อทำต่อ',
-    finishLead: 'สร้างบัญชีแล้ว เข้าสู่ระบบเพื่อตั้งค่าให้เสร็จ',
   },
 };

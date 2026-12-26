@@ -58,7 +58,7 @@ export async function setupConsent(
   // One whose `allowed_urls` do not list the origin of its pages.
   const unlisted = await tenant();
   await register(unlisted, 'Unlisted', { scope: ['openid'], skip_consent: false });
-  const unlistedOrigin = await site(unlisted, 'everything');
+  await site(unlisted, 'everything');
   await unlisted.configure({ allowed_urls: ['https://elsewhere.example'] });
 
   Object.assign(process.env, {
@@ -70,7 +70,6 @@ export async function setupConsent(
     E2E_CONSENT_AUTHJS_URL: authjs.origin,
     E2E_CONSENT_SECOND_URL: secondOrigin,
     E2E_CONSENT_SECOND_SECRET_KEY: second.secretKey,
-    E2E_CONSENT_UNLISTED_URL: unlistedOrigin,
     E2E_CONSENT_UNLISTED_SECRET_KEY: unlisted.secretKey,
   });
 }

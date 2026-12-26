@@ -10,12 +10,10 @@ export interface SecondStepMessages {
   factorHeading: string;
   factorLead: string;
   useRecoveryCode: string;
-  codeRefused: string;
   recoveryHeading: string;
   recoveryLead: string;
   recoveryCode: string;
   enterRecoveryCode: string;
-  recoveryCodeRefused: string;
   useApp: string;
   enrolHeading: string;
   /** With the name of the application, or words that need none. */
@@ -26,11 +24,7 @@ export interface SecondStepMessages {
   copyKey: string;
   keyCopyFailed: string;
   qrCode: string;
-  preparing: string;
   wrongCode: string;
-  enrolmentExpired: string;
-  newQrCode: string;
-  tryAgain: string;
   codesHeading: string;
   codesLead: string;
   copy: string;
@@ -58,12 +52,10 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     factorHeading: 'Confirm it is you',
     factorLead: 'Open your authenticator app and enter the 6 digits it shows',
     useRecoveryCode: 'Use a recovery code instead',
-    codeRefused: 'That code was not accepted. Wait for the next one in the app and try again',
     recoveryHeading: 'Use a recovery code',
     recoveryLead: 'Enter one of the codes you saved when you added your authenticator app',
     recoveryCode: 'Recovery code',
     enterRecoveryCode: 'Enter the whole code, such as ABCDE-23456',
-    recoveryCodeRefused: 'That recovery code was not accepted. Each works once',
     useApp: 'Use your authenticator app instead',
     enrolHeading: 'Add an authenticator app',
     enrolLead: (appName) =>
@@ -74,11 +66,7 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     copyKey: 'Copy key',
     keyCopyFailed: 'Copying did not work here. Select the key and copy it',
     qrCode: 'QR code for your authenticator app',
-    preparing: 'Preparing your QR code',
     wrongCode: 'That code is not right. Wait for the next one in the app and try again',
-    enrolmentExpired: 'This QR code has run out. Get a new one and scan it in the app',
-    newQrCode: 'Show a new QR code',
-    tryAgain: 'Try again',
     codesHeading: 'Keep your recovery codes',
     codesLead:
       'They let you in if you lose your phone. Each works once, and this is the only time we show them',
@@ -104,12 +92,10 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     factorHeading: 'ยืนยันว่าเป็นคุณ',
     factorLead: 'เปิดแอปยืนยันตัวตน แล้วใส่รหัส 6 หลักที่แสดงอยู่',
     useRecoveryCode: 'ใช้รหัสกู้คืนแทน',
-    codeRefused: 'ใช้รหัสนี้ไม่ได้ รอรหัสใหม่ในแอปแล้วลองอีกครั้ง',
     recoveryHeading: 'ใช้รหัสกู้คืน',
     recoveryLead: 'ใส่รหัสหนึ่งชุดที่คุณเก็บไว้ตอนเพิ่มแอปยืนยันตัวตน',
     recoveryCode: 'รหัสกู้คืน',
     enterRecoveryCode: 'ใส่รหัสให้ครบ เช่น ABCDE-23456',
-    recoveryCodeRefused: 'ใช้รหัสกู้คืนนี้ไม่ได้ แต่ละรหัสใช้ได้ครั้งเดียว',
     useApp: 'ใช้แอปยืนยันตัวตนแทน',
     enrolHeading: 'เพิ่มแอปยืนยันตัวตน',
     enrolLead: (appName) =>
@@ -120,11 +106,7 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     copyKey: 'คัดลอกรหัส',
     keyCopyFailed: 'คัดลอกที่นี่ไม่ได้ เลือกรหัสแล้วคัดลอกเอง',
     qrCode: 'QR code สำหรับแอปยืนยันตัวตน',
-    preparing: 'กำลังเตรียม QR code',
     wrongCode: 'รหัสไม่ถูกต้อง รอรหัสใหม่ในแอปแล้วลองอีกครั้ง',
-    enrolmentExpired: 'QR นี้หมดอายุแล้ว ขอ QR ใหม่แล้วสแกนในแอปอีกครั้ง',
-    newQrCode: 'แสดง QR ใหม่',
-    tryAgain: 'ลองอีกครั้ง',
     codesHeading: 'เก็บรหัสกู้คืนไว้',
     codesLead: 'ใช้เข้าสู่ระบบได้เมื่อโทรศัพท์หาย แต่ละรหัสใช้ได้ครั้งเดียว และเราจะแสดงให้เห็นครั้งนี้ครั้งเดียว',
     copy: 'คัดลอก',

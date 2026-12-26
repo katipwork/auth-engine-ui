@@ -28,10 +28,6 @@ export interface CodeMessages {
   otherPhone: string;
   linkHeading: string;
   linkLead: string;
-  brokenLink: string;
-  /** For a link that failed where no new code is offered. */
-  deadLink: string;
-  askAgain: string;
   backToSignIn: string;
 }
 
@@ -91,9 +87,6 @@ export const codeMessages: { en: CodeMessages; th: CodeMessages } = {
     linkHeading: 'Continue signing in',
     linkLead:
       'Press the button to sign in with the link from your email. If you did not ask for it, close this page',
-    brokenLink: 'This link no longer works. Ask for a new code to sign in',
-    deadLink: 'This link no longer works',
-    askAgain: 'Ask for a new code',
     backToSignIn: 'Back to sign in',
   },
   th: {
@@ -128,9 +121,6 @@ export const codeMessages: { en: CodeMessages; th: CodeMessages } = {
     otherPhone: 'ใช้เบอร์อื่น',
     linkHeading: 'เข้าสู่ระบบต่อ',
     linkLead: 'กดปุ่มเพื่อเข้าสู่ระบบด้วยลิงก์จากอีเมล ถ้าคุณไม่ได้ขอลิงก์นี้ ปิดหน้านี้ได้เลย',
-    brokenLink: 'ลิงก์นี้ใช้ไม่ได้แล้ว ขอรหัสใหม่เพื่อเข้าสู่ระบบ',
-    deadLink: 'ลิงก์นี้ใช้ไม่ได้แล้ว',
-    askAgain: 'ขอรหัสใหม่',
     backToSignIn: 'กลับไปหน้าเข้าสู่ระบบ',
   },
 };

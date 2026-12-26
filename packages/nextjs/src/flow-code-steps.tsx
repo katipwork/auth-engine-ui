@@ -116,7 +116,7 @@ export function CodeWay({
 }
 
 /** What the step of a code says, which depends on what the code does. */
-export type CodeWords = Pick<Messages, 'codeSentEmail' | 'codeSentPhone' | 'notAvailable'>;
+type CodeWords = Pick<Messages, 'codeSentEmail' | 'codeSentPhone' | 'notAvailable'>;
 
 // What `codeFlowError` says of a set-up that does not work is in the words of signing in.
 function saidOf(flow: BrowserFlow, notAvailable: string) {
@@ -203,7 +203,7 @@ export function CodeStep({
 }
 
 /** What the step of a link says, which depends on what the link does. */
-export interface LinkWords {
+interface LinkWords {
   heading: string;
   lead: string;
   /** The button that uses the link. */

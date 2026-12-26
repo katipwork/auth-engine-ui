@@ -44,9 +44,6 @@ importers:
 
   apps/example:
     dependencies:
-      '@katipwork/auth-engine-core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@katipwork/auth-engine-nextjs':
         specifier: workspace:*
         version: link:../../packages/nextjs

@@ -12,7 +12,6 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc"
   },
   "dependencies": {
-    "@katipwork/auth-engine-core": "workspace:*",
     "@katipwork/auth-engine-nextjs": "workspace:*",
     "@katipwork/auth-engine-tokens": "workspace:*",
     "next": "^16.5.3",

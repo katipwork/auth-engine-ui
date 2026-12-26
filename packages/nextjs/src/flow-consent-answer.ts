@@ -5,7 +5,7 @@ import { failureOf, refused, type Answered } from './flow-answer.js';
 import { isFromThisOrigin } from './same-origin.js';
 import { report } from './upstream.js';
 
-export type ConsentApi = Pick<
+type ConsentApi = Pick<
   Client,
   'getConsentRequest' | 'acceptConsentRequest' | 'rejectConsentRequest'
 >;

@@ -412,7 +412,7 @@ function NoAccount({ href, language }: { href: string; language: Language }) {
   );
 }
 
-// The links under a way, as the pages of today have them.
+// The links under a way: to the other ways of the same flow.
 function otherWays(flow: BrowserFlow, way: FlowWay, flowId: string) {
   const words = messages[flow.language];
   const ways = flowWays(flow);

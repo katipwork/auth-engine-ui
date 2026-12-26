@@ -64,7 +64,7 @@ export function flowWayOf(
   return { way: ways.find((way) => way === tried) ?? ways[0], error: flow.error };
 }
 
-/** What a step of a code or a link says beyond the words of the pages of today. */
+/** What a step of a code or a link says beyond the words in `messages`. */
 export const flowCodeMessages: Record<
   Language,
   {
