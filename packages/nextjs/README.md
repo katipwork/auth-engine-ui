@@ -192,6 +192,9 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
 
 There is no route to add. The buttons are a Server Action of the library, so the page needs the
 server of Next.js, as the other pages do, and works with JavaScript off.
+A Server Action belongs to the build that drew it: a page left open across a new deployment fails
+on a press, and servers that are built separately need one
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` between them.
 
 What signing out there signs a person out of is one setting of `createAuthEngine`:
 
