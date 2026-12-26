@@ -148,9 +148,15 @@ test('an Enrolment shows a QR code and its key, and confirms them', async ({ pag
     ).not.toContain(text);
     expect(page.url()).not.toContain(text);
   }
-  // Nothing but the forms was sent anywhere, and no address holds either.
+  // Going on sends neither, and nor does what follows it.
+  await ready(page, info);
+  await goOn(page);
+  await signedIn(page, 'FLOW_SECOND');
+  // Nothing but the forms was sent anywhere, and no address or log holds either.
+  const after = await logOf('second-step');
   for (const text of [secret, 'otpauth', ...codes]) {
     expect(addresses.join(' ')).not.toContain(text);
+    expect(after).not.toContain(text);
   }
 });
 
