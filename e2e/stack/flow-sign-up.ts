@@ -99,8 +99,8 @@ export async function setupFlowSignUp(
       EXAMPLE_APP_NAME: 'Shop',
     });
     await created.configure({
-      browser_sign_up_url: `${origin}/flows/signup`,
-      allowed_urls: ['http://localhost', `${origin}/flows/account?from=cart`],
+      browser_sign_up_url: `${origin}/signup`,
+      allowed_urls: ['http://localhost', `${origin}/account?from=cart`],
     });
     process.env[`E2E_FLOW_SIGNUP_${name}_URL`] = origin;
     process.env[`E2E_FLOW_SIGNUP_${name}_TENANT`] = created.id;
@@ -140,7 +140,7 @@ export async function setupSignUpForApplication(
     });
     await register(created, application, { scope: ['openid', 'email'], skip_consent: false });
     const origin = await site(created, 'everything');
-    await created.configure({ browser_sign_up_url: `${origin}/flows/signup` });
+    await created.configure({ browser_sign_up_url: `${origin}/signup` });
     process.env[`E2E_FLOW_SIGNUP_${name}_URL`] = origin;
     process.env[`E2E_FLOW_SIGNUP_${name}_KEYS`] = JSON.stringify([engineUrl, created.secretKey]);
   }

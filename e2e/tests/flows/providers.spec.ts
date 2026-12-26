@@ -67,8 +67,8 @@ async function ready(page: Page, info: TestInfo) {
 }
 
 async function open(page: Page, info: TestInfo, tenant: Tenant, path = 'login') {
-  await page.goto(`${originOf(tenant)}/flows/${path}`);
-  await expect(page).toHaveURL(new RegExp(`/flows/${path}\\?flow=flw_`));
+  await page.goto(`${originOf(tenant)}/${path}`);
+  await expect(page).toHaveURL(new RegExp(`/${path}\\?flow=flw_`));
   await ready(page, info);
 }
 
@@ -232,7 +232,7 @@ test('the marks need no inline style, and stay in a forced palette', async ({ pa
     if (entry.text().includes('Content Security Policy')) refused.push(entry.text());
   });
   // As strict as the example can be for its styles and pictures. Its own scripts are inline.
-  await page.route('**/flows/login?*', async (route) => {
+  await page.route('**/login?*', async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,
@@ -286,7 +286,7 @@ test('somebody new gets an account, and is signed in by it again', async ({ page
 });
 
 for (const path of ['login', 'signup']) {
-  test(`somebody known is signed in from /flows/${path}`, async ({ page }, info) => {
+  test(`somebody known is signed in from /${path}`, async ({ page }, info) => {
     const user = await newUser('MAIN');
     await open(page, info, 'MAIN', path);
     await provider(page).click();
@@ -386,7 +386,7 @@ test('what a provider got wrong is said over the form', async ({ page }, info) =
   await expect(alert(page)).toHaveText(
     'That service cannot be reached right now. Try again later, or choose another way',
   );
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
 });
 
 test('an address that has an account and is not linked says what to do', async ({ page }, info) => {
@@ -490,7 +490,7 @@ test('a consent follows in a sign-in for an application', async ({ page }, info)
   await provider(page).click();
   await atProvider(page, someone());
 
-  await expect(page).toHaveURL(/\/flows\/consent\?consent_challenge=occ_/);
+  await expect(page).toHaveURL(/\/consent\?consent_challenge=occ_/);
   await ready(page, info);
   await button(page, 'Allow').click();
   await expect(page.getByRole('heading', { name: 'Inside' })).toBeVisible();
@@ -532,7 +532,7 @@ test('GitHub is asked at its own address', async ({ page }, info) => {
 });
 
 test('without a public URL at auth-engine, a provider is not available', async ({ page }, info) => {
-  await page.goto(`${env('E2E_PROVIDERS_UNSTARTED_URL')}/flows/login`);
+  await page.goto(`${env('E2E_PROVIDERS_UNSTARTED_URL')}/login`);
   await ready(page, info);
   await provider(page, 'Google').click();
 

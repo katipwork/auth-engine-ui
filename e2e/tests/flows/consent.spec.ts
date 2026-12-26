@@ -96,7 +96,7 @@ async function ask(page: Page, info: TestInfo, user: User, entering?: Entering) 
 }
 
 async function atConsent(page: Page, info: TestInfo) {
-  await expect(page).toHaveURL(/\/flows\/consent\?consent_challenge=occ_/);
+  await expect(page).toHaveURL(/\/consent\?consent_challenge=occ_/);
   await hydrated(page, info);
 }
 
@@ -201,7 +201,7 @@ test('a Session of somebody else shows nothing and grants nothing', async ({
   // Another person signs in here, in the browser that the first asked from.
   await context.clearCookies({ name: sessionCookie });
   const second = await context.newPage();
-  await second.goto(`${site()}/flows/login`);
+  await second.goto(`${site()}/login`);
   await signIn(second, info, await newUser(info));
   await expect(second.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
@@ -310,7 +310,7 @@ test('a request that was answered already, and one that is unknown, say so', asy
   await expect(second.getByRole('link', { name: 'Go to Tea House' })).toBeVisible();
 
   for (const challenge of ['occ_unknown', '..', 'occ_a&consent_challenge=occ_b']) {
-    await page.goto(`${site()}/flows/consent?consent_challenge=${challenge}`);
+    await page.goto(`${site()}/consent?consent_challenge=${challenge}`);
     await expect(alert(page)).toHaveText(over);
   }
 });
@@ -355,7 +355,7 @@ test('pages that `allowed_urls` do not list grant nothing', async ({ page }, inf
   await button(page, 'Allow').click();
 
   await expect(alert(page)).toHaveText('Giving access is not available');
-  await expect(page).toHaveURL(/\/flows\/consent\?/);
+  await expect(page).toHaveURL(/\/consent\?/);
   // Still as the person left it, so that another press does not remember what was declined.
   await expect(remember(page)).not.toBeChecked();
 });
@@ -443,7 +443,7 @@ test('Cancel stands at the link of an email too', async ({ page }, info) => {
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
 
   await page.goto((await message(user.email)).link!);
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await hydrated(page, info);
   await button(page, 'Cancel').click();
   await refused(page);
@@ -530,7 +530,7 @@ test('a sign-in that is cancelled leaves nothing of a phone number in the tab', 
   await refused(page);
 
   // The tab's storage is per origin, so it is read back at that of the pages.
-  await page.goto(`${env('E2E_CONSENT_SECOND_URL')}/flows/error`);
+  await page.goto(`${env('E2E_CONSENT_SECOND_URL')}/error`);
   expect(await kept(page)).toEqual([]);
 });
 
@@ -588,7 +588,7 @@ test.describe('with a script', () => {
       await signIn(page, info, await newUser(info));
       await atConsent(page, info);
       await check();
-      await page.goto(`${site()}/flows/consent?consent_challenge=occ_unknown`);
+      await page.goto(`${site()}/consent?consent_challenge=occ_unknown`);
       await check();
     });
   }

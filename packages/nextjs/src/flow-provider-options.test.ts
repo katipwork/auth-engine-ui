@@ -4,6 +4,7 @@ import { createAuthEngine, type AuthEngineOptions } from './server.js';
 const options: AuthEngineOptions = {
   url: 'http://auth-engine:8080',
   publishableKey: 'pk_1',
+  tenantId: 'tnt_abc',
   afterSignIn: '/account',
 };
 const withProviders = (providers: unknown) => () =>

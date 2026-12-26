@@ -19,8 +19,8 @@ export const submitButton = (page: Page, name = 'Sign in') =>
 
 /** Loads the sign-in page, which sends the browser to begin a flow. */
 export async function begin(page: Page, info: TestInfo, origin = env('E2E_FLOWS_URL')) {
-  await page.goto(`${origin}/flows/login`);
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await page.goto(`${origin}/login`);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await ready(page, info);
 }
 

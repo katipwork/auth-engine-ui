@@ -1,6 +1,7 @@
 // The Tenants of the tests of the second step in Browser Flows. Every test makes a User of its
 // own, with the Secret Key.
 import { randomBytes } from 'node:crypto';
+import { brandName } from './flows.js';
 import { createTenant } from './tenants.js';
 
 export const thaiTenantName = 'ร้านใบชาคัดมือจากดอยสูง';
@@ -18,8 +19,20 @@ export async function setupFlowSecondStep(
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   };
   const tenants = {
-    // A Second Factor for every account.
-    FLOW_SECOND: [{ second_factor_policy: 'required' }, 'second-step'],
+    // A Second Factor for every account, who may also be sent a code.
+    FLOW_SECOND: [
+      { second_factor_policy: 'required', email_code_sign_in: 'enabled', ...phones },
+      'second-step',
+    ],
+    // Phone numbers only, and a Second Factor.
+    FLOW_PHONE: [
+      {
+        second_factor_policy: 'required',
+        ...phones,
+        identifier_kinds: ['phone'],
+      },
+      'second-phone',
+    ],
     // And a phone number.
     FLOW_BOTH: [
       { second_factor_policy: 'required', required_identifier_kinds: ['phone'], ...phones },
@@ -54,6 +67,7 @@ export async function setupFlowSecondStep(
     process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
     process.env[`E2E_${name}_URL`] = await oneHost(created, log, {
       EXAMPLE_DEFAULT_COUNTRY: 'TH',
+      ...(name === 'FLOW_THAI' ? { EXAMPLE_APP_NAME: brandName } : {}),
     });
   }
 }

@@ -107,7 +107,7 @@ export async function setupFlowProviders(
       EXAMPLE_DEFAULT_COUNTRY: 'TH',
       ...env,
     });
-    await created.configure({ browser_sign_up_url: `${origin}/flows/signup` });
+    await created.configure({ browser_sign_up_url: `${origin}/signup` });
     process.env[`E2E_PROVIDERS_${name}_URL`] = origin;
     process.env[`E2E_PROVIDERS_${name}_KEYS`] = JSON.stringify([
       created.publishableKey,

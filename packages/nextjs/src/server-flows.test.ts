@@ -29,7 +29,7 @@ describe('the address that begins a sign-in', () => {
     );
   });
 
-  it('needs the id of the Tenant, which the other pages do without', () => {
+  it('needs the id of the Tenant', () => {
     const auth = createAuthEngine({ ...options, tenantId: undefined });
     expect(() => auth.signInUrl()).toThrow('`tenantId` is missing');
   });

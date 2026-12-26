@@ -52,14 +52,14 @@ function posted(page: Page) {
   return bodies;
 }
 
-async function begin(page: Page, path = '/flows/login', tenant = 'ALL') {
+async function begin(page: Page, path = '/login', tenant = 'ALL') {
   await page.goto(`${origin(tenant)}${path}`);
   await expect(page).toHaveURL(/\?flow=flw_/);
 }
 
 /** The way to a code at signing in, which is guarded. */
 async function byCode(page: Page, tenant = 'ALL') {
-  await begin(page, '/flows/login', tenant);
+  await begin(page, '/login', tenant);
   await link(page, 'Get a code by email instead').click();
   await expect(heading(page, 'Get a code by email')).toBeVisible();
 }
@@ -75,7 +75,7 @@ const atCodeStep = (page: Page) =>
 async function confirm(page: Page, email: string, name = 'Confirm') {
   await page.getByLabel('6-digit code').fill((await message(email)).code!);
   await button(page, name).click();
-  await expect(page).toHaveURL(/\/flows\/account/);
+  await expect(page).toHaveURL(/\/account/);
 }
 
 test.describe('with a script', () => {
@@ -144,7 +144,7 @@ test.describe('with a script', () => {
     await fakeTurnstile(page);
     await page.clock.install();
     const email = fresh();
-    await begin(page, '/flows/signup');
+    await begin(page, '/signup');
     await emailField(page).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await expect(widget(page)).toHaveValue(/^pass\./);
@@ -165,7 +165,7 @@ test.describe('with a script', () => {
   test('a person signs up without a password', async ({ page }) => {
     await fakeTurnstile(page);
     const email = fresh();
-    await begin(page, '/flows/signup');
+    await begin(page, '/signup');
     await link(page, 'Sign up without a password').click();
     await sendCode(page, email);
     await atCodeStep(page);
@@ -175,7 +175,7 @@ test.describe('with a script', () => {
   test('a person asks for a link to reset the password', async ({ page }) => {
     await fakeTurnstile(page);
     const email = await user();
-    await begin(page, '/flows/forgot-password');
+    await begin(page, '/forgot-password');
     await emailField(page).fill(email);
     await expect(widget(page)).toHaveValue(/^pass\./);
     await button(page, 'Send link').click();
@@ -390,7 +390,7 @@ test.describe('with a script', () => {
     await emailField(page).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await button(page, 'Sign in').click();
-    await expect(page).toHaveURL(/\/flows\/account/);
+    await expect(page).toHaveURL(/\/account/);
 
     await page.context().clearCookies();
     await byCode(page);
@@ -439,7 +439,7 @@ test.describe('with a script', () => {
     await fakeTurnstile(page);
     const nonce = randomBytes(16).toString('base64');
     // Scripts of the application's own host, and those with the nonce, and no other.
-    await page.route(`${origin()}/flows/login?**`, async (route) => {
+    await page.route(`${origin()}/login?**`, async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replaceAll('<script', `<script nonce="${nonce}"`);
       await route.fulfill({
@@ -463,7 +463,7 @@ test.describe('with a script', () => {
     await page.clock.install();
     const cloudflare = requestsToCloudflare(page);
     const email = fresh();
-    await begin(page, '/flows/signup', 'NEW_CODE');
+    await begin(page, '/signup', 'NEW_CODE');
     await emailField(page).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await button(page, 'Create account').click();
@@ -479,7 +479,7 @@ test.describe('with a script', () => {
 
   test('a Tenant that guards nothing has nothing of Cloudflare', async ({ page }) => {
     const cloudflare = requestsToCloudflare(page);
-    await page.goto(`${env('E2E_FLOWS_CODES_URL')}/flows/login`);
+    await page.goto(`${env('E2E_FLOWS_CODES_URL')}/login`);
     await link(page, 'Get a code by email instead').click();
     await sendCode(page, fresh());
     await atCodeStep(page);
@@ -505,13 +505,13 @@ test.describe('without a script', () => {
     await page.getByLabel('Password', { exact: true }).fill(password);
     await button(page, 'Sign in').click();
 
-    await expect(page).toHaveURL(/\/flows\/account/);
+    await expect(page).toHaveURL(/\/account/);
     expect(cloudflare).toHaveLength(0);
   });
 
   test('where only another code is guarded, the code in hand works', async ({ page }) => {
     const email = fresh();
-    await begin(page, '/flows/signup', 'NEW_CODE');
+    await begin(page, '/signup', 'NEW_CODE');
     await emailField(page).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await button(page, 'Create account').click();
@@ -523,8 +523,8 @@ test.describe('without a script', () => {
   });
 
   for (const [what, path, name] of [
-    ['signing up', '/flows/signup', 'Create account'],
-    ['a reset', '/flows/forgot-password', 'Send link'],
+    ['signing up', '/signup', 'Create account'],
+    ['a reset', '/forgot-password', 'Send link'],
   ] as const) {
     test(`${what}, where every way is guarded, says that it needs a script`, async ({ page }) => {
       await begin(page, path);
@@ -538,7 +538,7 @@ test.describe('without a script', () => {
 test('a reset that is guarded has no form without a site key, and the developer is told', async ({
   page,
 }) => {
-  await begin(page, '/flows/forgot-password', 'NO_KEY');
+  await begin(page, '/forgot-password', 'NO_KEY');
 
   await expect(alert(page)).toHaveText('We cannot send a link right now');
   await expect(emailField(page)).toHaveCount(0);

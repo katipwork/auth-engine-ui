@@ -1,3 +1,4 @@
+// The Tenant’s `browser_default_return_url`: where a person is once signed in.
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 

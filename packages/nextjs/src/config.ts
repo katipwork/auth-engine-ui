@@ -25,8 +25,8 @@ export interface AuthEngineOptions {
   url: string | undefined;
   /** The Publishable Key of the Tenant. A Secret Key is refused. */
   publishableKey: string | undefined;
-  /** The id of the Tenant (`tnt_…`). The pages of `/flows` need it. */
-  tenantId?: string | undefined;
+  /** The id of the Tenant (`tnt_…`). */
+  tenantId: string | undefined;
   /**
    * The origin at which a browser reaches auth-engine, such as `http://localhost:8080`. Only for
    * where that is not the host of the page, as with two ports of `localhost`.
@@ -38,8 +38,8 @@ export interface AuthEngineOptions {
   /** The language of the pages. Without it, the default language of the Tenant. */
   language?: Language;
   /**
-   * The site key of the Tenant's Cloudflare Turnstile widget, which is public. The pages of
-   * `/flows` show the widget on the ways that the Tenant guards. Without it those are left out.
+   * The site key of the Tenant's Cloudflare Turnstile widget, which is public. The pages
+   * show the widget on the ways that the Tenant guards. Without it those are left out.
    */
   turnstileSiteKey?: string | undefined;
   /** The name of the application, shown above the heading. Shown as given. */
@@ -52,7 +52,7 @@ export interface AuthEngineOptions {
    */
   defaultCountry?: string | undefined;
   /**
-   * How the button of a Sign-in Provider is named on the pages of `/flows`, and where it stands,
+   * How the button of a Sign-in Provider is named, and where it stands,
    * by the name of the provider: `{ google: {}, line: { label: 'LINE', icon: '/line.svg' } }`.
    * The buttons of those that are named come first, in this order, then Google, GitHub and the
    * others. Without a `label`, Google and GitHub show their names, and another the name it has at
@@ -234,12 +234,11 @@ export function connectionOf({ url, publishableKey }: AuthEngineOptions): Connec
   return { url: address.href.replace(/\/+$/, ''), publishableKey };
 }
 
-/** The id of the Tenant, which the pages of `/flows` cannot do without. */
+/** The id of the Tenant, checked when it is first needed, as the address and the key are. */
 export function tenantIdOf({ tenantId }: AuthEngineOptions): string {
   if (!tenantId) {
     throw new Error(
-      'createAuthEngine: `tenantId` is missing, which the components of ' +
-        '`@katipwork/auth-engine-nextjs/flows` need. Give the id of the Tenant (tnt_…). Is its ' +
+      'createAuthEngine: `tenantId` is missing. Give the id of the Tenant (tnt_…). Is its ' +
         'environment variable set?',
     );
   }

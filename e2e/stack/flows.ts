@@ -1,4 +1,4 @@
-// The Tenants and applications of the tests of Browser Flows. A later step of a flow adds what it
+// The Tenants and applications of the browser tests. A later step of a flow adds what it
 // needs here: a Tenant, its Users and, where it needs other options, an application.
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -17,6 +17,8 @@ import { setupPasswordFlows } from './password-flows.js';
 import { setupSignOut } from './sign-out.js';
 
 export const password = 'correct horse battery staple';
+export const brandName = 'Tea <b>House</b> & Co';
+export const longBrandName = 'Extraordinarily'.repeat(6);
 /** The projects of Playwright that run the tests of flows. Each has Users of its own. */
 export const flowProjects = ['flows', 'flows-no-js'];
 export const flowUsers = ['ada', 'wrong', 'wait', 'keyboard'];
@@ -76,9 +78,9 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   const flowsOn = (created: Omit<Tenant, 'users'>, origin: string) =>
     created.configure({
       browser_flows: 'enabled',
-      browser_sign_in_url: `${origin}/flows/login`,
-      browser_default_return_url: `${origin}/flows/account`,
-      browser_error_url: `${origin}/flows/error`,
+      browser_sign_in_url: `${origin}/login`,
+      browser_default_return_url: `${origin}/account`,
+      browser_error_url: `${origin}/error`,
     });
 
   /** As in production: the pages and `/v1/` on one host, divided by a proxy. */
@@ -133,6 +135,16 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   // And one whose server auth-engine does not trust as a proxy.
   const untrustedOrigin = await twoPorts(local, engine.untrustingUrl);
   const noCookie = await tenant({ session_cookie: 'disabled' });
+  // Two of them, one for each project: their wrong passwords are counted for one address.
+  for (const [name, variable] of [
+    ['address', 'E2E_ADDRESS_URL'],
+    ['address-no-js', 'E2E_ADDRESS_NO_JS_URL'],
+  ] as const) {
+    const created = await createTenant(engine.url, engine.instanceCredential, {
+      session_cookie: 'enabled',
+    });
+    process.env[variable] = await oneHost(created, name);
+  }
   // Set up for flows in every way but that they are not turned on.
   const off = await tenant();
 
@@ -153,9 +165,23 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupSignUpForApplication(engine, provider);
   await setupFlowProviders(engine, onStop, provider);
 
+  const mainOrigin = await oneHost(main, 'main');
   Object.assign(process.env, {
+    // For the tests of the tokens, which begin no flow.
+    E2E_URL: mainOrigin,
+    E2E_FLOWS_PUBLISHABLE_KEY: main.publishableKey,
+    // The pages of `local`, which these show with a name and a logo.
+    E2E_BRAND_URL: await twoPorts(local, engine.url, {
+      EXAMPLE_APP_NAME: brandName,
+      EXAMPLE_LOGO: '/logo.svg',
+    }),
+    // One long word, and a picture far wider than the card.
+    E2E_LONG_BRAND_URL: await twoPorts(local, engine.url, {
+      EXAMPLE_APP_NAME: longBrandName,
+      EXAMPLE_LOGO: '/logo-wide.svg',
+    }),
     E2E_FLOWS_LOGS: logs,
-    E2E_FLOWS_URL: await oneHost(main, 'main'),
+    E2E_FLOWS_URL: mainOrigin,
     E2E_FLOWS_TENANT: main.id,
     E2E_FLOWS_USERS: JSON.stringify(main.users),
     E2E_FLOWS_SECRET_KEY: main.secretKey,

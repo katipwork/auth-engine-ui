@@ -37,8 +37,8 @@ async function ready(page: Page, info: TestInfo) {
 }
 
 async function begin(page: Page, info: TestInfo, origin = env('E2E_FLOWS_CODES_URL')) {
-  await page.goto(`${origin}/flows/login`);
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await page.goto(`${origin}/login`);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await ready(page, info);
 }
 
@@ -73,7 +73,7 @@ async function confirm(page: Page, code: string) {
 }
 
 async function signedIn(page: Page, origin = env('E2E_FLOWS_CODES_URL')) {
-  await expect(page).toHaveURL(`${origin}/flows/account`);
+  await expect(page).toHaveURL(`${origin}/account`);
   expect(await session(page)).toMatchObject({ httpOnly: true, secure: true });
 }
 
@@ -299,6 +299,131 @@ test('a number that is none, or is not sent to, is said under its field', async 
   await expect(heading(page, 'Sign in with your phone')).toBeVisible();
 });
 
+/** Whether the numbering rules have been fetched, once the page has settled. */
+function numberingLoaded(page: Page) {
+  const scripts: Promise<boolean>[] = [];
+  page.on('response', (response) => {
+    if (response.request().resourceType() !== 'script') return;
+    // A key of the data of libphonenumber-js.
+    scripts.push(response.text().then((text) => text.includes('country_calling_codes')));
+  });
+  return async () => {
+    await page.waitForLoadState('networkidle');
+    return (await Promise.all(scripts)).includes(true);
+  };
+}
+
+test('the numbering data is loaded only when the phone screen is opened, with a country', async ({
+  page,
+}, info) => {
+  test.skip(!hasScript(info), 'Only a script fetches them.');
+  const loaded = numberingLoaded(page);
+  await begin(page, info);
+  await chooseEmail(page, info);
+  expect(await loaded()).toBe(false);
+
+  await choosePhone(page, info);
+  await expect.poll(loaded).toBe(true);
+});
+
+test('without a default country the phone screen loads no data and guesses nothing', async ({
+  page,
+}, info) => {
+  const loaded = numberingLoaded(page);
+  await begin(page, info, env('E2E_FLOWS_PHONE_URL'));
+  await phoneField(page).fill('081 234 0004');
+  await button(page, 'Send code').click();
+  await expect(phoneField(page)).toHaveAttribute('aria-invalid', 'true');
+  if (hasScript(info)) expect(await loaded()).toBe(false);
+});
+
+test('a number that starts with + needs no default country', async ({ page }, info) => {
+  // One number for both projects, and one code a minute.
+  test.skip(!hasScript(info), 'The same is posted with a script and without one.');
+  await begin(page, info, env('E2E_FLOWS_PHONE_URL'));
+  await phoneField(page).fill('+66 81 234 0004');
+  await button(page, 'Send code').click();
+  await atCodeStep(page, info);
+  await confirm(page, (await message('+66812340004')).code!);
+  await signedIn(page, env('E2E_FLOWS_PHONE_URL'));
+});
+
+test('when no SMS can be sent, no number of seconds is made up', async ({ page }, info) => {
+  await begin(page, info, env('E2E_FLOWS_NO_SMS_URL'));
+  await page.getByLabel('เบอร์โทรศัพท์').fill('+66812340009');
+  await button(page, 'ส่งรหัส').click();
+
+  await expect(alert(page)).toHaveText('ขณะนี้ส่ง SMS ไม่ได้ ลองใหม่ภายหลัง');
+});
+
+test('after too many wrong codes, a wait is told', async ({ page }, info) => {
+  const email = addressOf('guesses', info);
+  await askByEmail(page, info, email);
+  const { code } = await message(email);
+
+  // Five failures for an address are free.
+  for (let attempt = 1; attempt <= 7; attempt += 1) {
+    const posted = page.waitForResponse((response) => response.request().method() === 'POST');
+    await confirm(page, otherCode(code!));
+    await posted;
+    await page.waitForLoadState();
+    await ready(page, info);
+  }
+
+  // The flow does not say whether a code was asked for or typed, so the words fit both.
+  await expect(alert(page)).toContainText('Not yet. You can try again in');
+  // The right code is refused too while it lasts.
+  await confirm(page, code!);
+  await expect(alert(page)).toContainText('Not yet. You can try again in');
+});
+
+test('the screens of a code fit in 320px', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  await begin(page, info);
+  await choosePhone(page, info);
+  await fits();
+  await choose(page, info, 'Use email instead', 'Sign in');
+  await chooseEmail(page, info);
+  await fits();
+  // No account: the screen is the same, and the long address wraps.
+  await emailField(page).fill(`${'long'.repeat(12)}@example.com`);
+  await button(page, 'Send code').click();
+  await atCodeStep(page, info);
+  await fits();
+});
+
+test('the whole way by code works with the keyboard alone', async ({ page }, info) => {
+  const email = addressOf('keyboard', info);
+  await begin(page, info);
+  const offered = link(page, 'Get a code by email instead');
+  for (let press = 0; press < 8; press += 1) {
+    await page.keyboard.press('Tab');
+    if (await offered.evaluate((element) => element === document.activeElement)) break;
+  }
+  await expect(offered).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Get a code by email')).toBeFocused();
+  await ready(page, info);
+  await page.keyboard.press('Tab');
+  await expect(emailField(page)).toBeFocused();
+  await page.keyboard.type(email);
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Enter the 6-digit code')).toBeFocused();
+  await ready(page, info);
+  await page.keyboard.press('Tab');
+  await expect(codeField(page)).toBeFocused();
+  await page.keyboard.type((await message(email)).code!);
+  await page.keyboard.press('Enter');
+
+  await signedIn(page);
+});
+
 test('a number typed on one way is there on coming back to it', async ({ page }, info) => {
   test.skip(!hasScript(info), 'Without a script nothing can take it there.');
   await begin(page, info);
@@ -430,7 +555,7 @@ for (const [where, name] of [
 
     await opened.goto(mailed);
 
-    await expect(opened).toHaveURL(/\/flows\/login\?flow=flw_/);
+    await expect(opened).toHaveURL(/\/login\?flow=flw_/);
     await expect(heading(opened, 'Continue signing in')).toBeVisible();
     await expect(opened.getByRole('button')).toHaveCount(1);
     await expect(opened.getByText(signedInAlready)).toHaveCount(0);
@@ -521,7 +646,7 @@ test('every way says that the password was set, after a reset', async ({ page },
   if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
   await page.getByLabel('New password', { exact: true }).fill('a password chosen anew');
   await button(page, 'Save password').click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await ready(page, info);
   await expect(notice).toHaveText(resetDone);
   await expect(link(page, 'Forgot password?')).toBeVisible();

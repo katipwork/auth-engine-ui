@@ -28,7 +28,7 @@ async function enter(page: Page, info: TestInfo, client = 'Forum', user = 'ada')
 /** Signs out in the application, which sends the person to the page under test. */
 async function leave(page: Page, info: TestInfo, client = 'Forum', query = '') {
   await page.goto(`${other()}/leave?client=${client}${query}`);
-  await expect(page).toHaveURL(/\/flows\/logout/);
+  await expect(page).toHaveURL(/\/logout/);
   await hydrated(page, info);
 }
 
@@ -47,7 +47,7 @@ async function hydrated(page: Page, info: TestInfo) {
 }
 
 async function signedInHere(page: Page, origin = site()) {
-  await page.goto(`${origin}/flows/account`);
+  await page.goto(`${origin}/account`);
   const account = page.getByRole('heading', { name: 'Your account' });
   await expect(account.or(submitButton(page))).toBeVisible();
   return account.isVisible();
@@ -125,7 +125,7 @@ test('a Session here of somebody else than the one signing out ends too', async 
   // Another person signs in here, in the browser that the first is still signed in to the
   // provider of. Only a navigation from the page itself ends such a Session.
   await context.clearCookies({ name: '__Host-auth_engine_session' });
-  await page.goto(`${site()}/flows/login`);
+  await page.goto(`${site()}/login`);
   await submit(page, userOf('grace', info));
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
@@ -251,14 +251,14 @@ test('an application that names no address to come back to', async ({ page }, in
   await enter(page, info);
   await leave(page, info, 'Forum', '&back=no');
   await button(page, 'Stay signed in').click();
-  await expect(page).toHaveURL(`${site()}/flows/logout`);
+  await expect(page).toHaveURL(`${site()}/logout`);
   await expect(heading(page)).toHaveText('Still signed in');
   await expect(page.locator('.ae-lead')).toHaveText('You are still signed in to Tea House');
 
   await enter(page, info);
   await leave(page, info, 'Forum', '&back=no');
   await button(page, 'Sign out').click();
-  await expect(page).toHaveURL(`${site()}/flows/logout?logged_out=true`);
+  await expect(page).toHaveURL(`${site()}/logout?logged_out=true`);
   await expect(heading(page)).toHaveText('Signed out');
   await expect(page.locator('.ae-lead')).toHaveText('You can close this page');
   await page.getByRole('link', { name: 'Sign in again' }).click();
@@ -266,21 +266,21 @@ test('an application that names no address to come back to', async ({ page }, in
 });
 
 test('the address of a signed out person says so only where it is so', async ({ page }, info) => {
-  await page.goto(`${site()}/flows/logout?logged_out=true`);
+  await page.goto(`${site()}/logout?logged_out=true`);
   await expect(heading(page)).toHaveText('Signed out');
-  await page.goto(`${site()}/flows/logout`);
+  await page.goto(`${site()}/logout`);
   await expect(heading(page)).toHaveText('Sign out');
   await expect(page.locator('.ae-lead')).toHaveText('There is nothing more to do on this page');
 
   await enter(page, info);
-  await page.goto(`${site()}/flows/logout?logged_out=true`);
+  await page.goto(`${site()}/logout?logged_out=true`);
   await expect(heading(page)).toHaveText('Still signed in');
   expect(await signedInHere(page)).toBe(true);
 });
 
 test('an unknown request has words and a way on', async ({ page }) => {
   for (const challenge of ['ogc_unknown', '..', 'ogc_a&logout_challenge=ogc_b']) {
-    await page.goto(`${site()}/flows/logout?logout_challenge=${challenge}`);
+    await page.goto(`${site()}/logout?logout_challenge=${challenge}`);
     await expect(alert(page)).toHaveText(
       'This request to sign out has expired or was already used',
     );
@@ -325,7 +325,7 @@ test('the page is in the language that the application asked for', async ({ page
  * Playwright sees no request that a redirect led to, which is how the page is first reached.
  */
 async function reloadWith(page: Page, info: TestInfo, headers: Record<string, string>) {
-  await page.route('**/flows/logout?*', async (route) => {
+  await page.route('**/logout?*', async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
     await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
@@ -373,9 +373,9 @@ test.describe('with a script', () => {
       await enter(page, info);
       await leave(page, info);
       await check();
-      await page.goto(`${site()}/flows/logout?logout_challenge=ogc_unknown`);
+      await page.goto(`${site()}/logout?logout_challenge=ogc_unknown`);
       await check();
-      await page.goto(`${site()}/flows/logout`);
+      await page.goto(`${site()}/logout`);
       await check();
       await enter(page, info, 'Shop');
       await leave(page, info, 'Shop');
@@ -390,7 +390,7 @@ test.describe('with a script', () => {
     await leave(page, info);
     let posts = 0;
     // Never answered, so that the page stays as it is while it sends.
-    await page.route('**/flows/logout?*', (route) => {
+    await page.route('**/logout?*', (route) => {
       if (route.request().method() !== 'POST') return route.continue();
       posts += 1;
     });

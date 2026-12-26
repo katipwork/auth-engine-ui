@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { sessionsOf } from '../../stack/tenants.js';
 import { alert, env, expectNoToken, record, targetSize, wrongCredentials } from '../support.js';
 import {
   begin,
@@ -27,31 +28,31 @@ for (const [where, origin, users] of [
     page.on('pageerror', (error) => errors.push(error.message));
     const email = userOf('ada', info);
     const received = record(page);
-    const answered = page.waitForResponse(/\/flows\/login\?flow=/);
+    const answered = page.waitForResponse(/\/login\?flow=/);
     await begin(page, info, env(origin));
     expect((await answered).headers()['cache-control']).toContain('no-store');
 
-    const account = page.waitForResponse(/\/flows\/account$/);
+    const account = page.waitForResponse(/\/account$/);
     await submit(page, email);
 
-    await expect(page).toHaveURL(`${env(origin)}/flows/account`);
+    await expect(page).toHaveURL(`${env(origin)}/account`);
     expect((await account).headers()['cache-control']).toContain('no-store');
     await expect(page.getByText(`Signed in as ${userId(users, email)}`)).toBeVisible();
     const session = (await page.context().cookies()).find(({ name }) => name === sessionCookie);
     expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' });
     await expectNoToken(page, await received());
     // Also not in a flow page that somebody signed in loads, which reads their cookies.
-    const flowPage = await page.request.get(`${env(origin)}/flows/login?flow=flw_unknown`);
+    const flowPage = await page.request.get(`${env(origin)}/login?flow=flw_unknown`);
     expect(await flowPage.text()).not.toMatch(/st_[0-9a-f]{16}|session_token/);
 
     await page.getByRole('button', { name: 'Sign out' }).click();
 
     // Nobody is signed in, so the page sends the browser to begin again.
-    await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+    await expect(page).toHaveURL(/\/login\?flow=flw_/);
     await expect(submitButton(page)).toBeVisible();
     expect(await cookieNames(page)).not.toContain(sessionCookie);
-    await page.goto(`${env(origin)}/flows/account`);
-    await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+    await page.goto(`${env(origin)}/account`);
+    await expect(page).toHaveURL(/\/login\?flow=flw_/);
     expect(errors).toEqual([]);
   });
 }
@@ -62,17 +63,64 @@ test('a server that is no trusted proxy knows who signed in, and signs them out'
   const email = userOf('ada', info);
   await begin(page, info, env('E2E_FLOWS_LOCAL_URL'));
   await submit(page, email);
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_LOCAL_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_LOCAL_URL')}/account`);
 
   // The cookies of localhost are those of every port.
-  await page.goto(`${env('E2E_FLOWS_UNTRUSTED_URL')}/flows/account`);
+  await page.goto(`${env('E2E_FLOWS_UNTRUSTED_URL')}/account`);
   await expect(
     page.getByText(`Signed in as ${userId('E2E_FLOWS_LOCAL_USERS', email)}`),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
 
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   expect(await cookieNames(page)).not.toContain(sessionCookie);
+});
+
+test('a Session that was ended elsewhere signs the person out', async ({ page }, info) => {
+  const secretKey = env('E2E_FLOWS_SECRET_KEY');
+  // A User of this test alone: ending its Sessions is nobody else's concern.
+  const email = `ended-${info.project.name}-${Date.now()}@example.com`;
+  const created = await fetch(`${env('E2E_AUTH_ENGINE_URL')}/v1/admin/users`, {
+    method: 'POST',
+    headers: { 'X-Auth-Engine-Key': secretKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const { id } = (await created.json()) as { id: string };
+  await begin(page, info);
+  await submit(page, email);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
+
+  await (await sessionsOf(env('E2E_AUTH_ENGINE_URL'), secretKey, id)).endAll();
+  await page.reload();
+
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
+});
+
+test('the address of auth-engine and the key are not in the page', async ({ page }, info) => {
+  const received = record(page);
+  await begin(page, info);
+  const payload = await (await page.request.get(page.url(), { headers: { RSC: '1' } })).text();
+
+  for (const text of [await received(), payload]) {
+    expect(text).not.toContain(env('E2E_FLOWS_PUBLISHABLE_KEY'));
+    expect(text).not.toContain(new URL(env('E2E_AUTH_ENGINE_URL')).host);
+  }
+});
+
+test('where no other way is turned on, the page offers none', async ({ page }, info) => {
+  await begin(page, info, env('E2E_FLOWS_LOCAL_URL'));
+
+  await expect(page.getByRole('link', { name: /instead$/ })).toHaveCount(0);
+});
+
+test('an auth-engine that cannot be reached is not "signed out"', async ({ request }) => {
+  // Sent by hand: the browser takes no __Host- cookie that a test writes for http.
+  const response = await request.get(`${env('E2E_FLOWS_UNREACHABLE_URL')}/account`, {
+    headers: { cookie: `${sessionCookie}=st_1` },
+    maxRedirects: 0,
+  });
+
+  expect(response.status()).toBe(500);
 });
 
 test('the form posts to the action of the flow', async ({ page }, info) => {
@@ -99,9 +147,15 @@ test('a wrong password is said, with the address kept', async ({ page }, info) =
   await expect(secret).toBeFocused();
   await expect(secret).toHaveAccessibleDescription(wrongCredentials);
 
+  // An email that has no account is told the same.
+  await submit(page, `nobody-${info.project.name}@example.com`, 'not their password');
+  await expect(alert(page)).toHaveText(wrongCredentials);
+  await ready(page, info);
+  await page.getByLabel('Email').fill(email);
+
   await secret.fill(password);
   await submitButton(page).click();
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
 });
 
 test('after several wrong passwords the wait is said', async ({ page }, info) => {
@@ -135,7 +189,7 @@ test('a flow that is over says so and links to a new one', async ({ page }, info
   // Read out, and not ringed: there is nothing to operate.
   await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCSS('outline-style', 'none');
   await page.getByRole('link', { name: 'Start again' }).click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await expect(submitButton(page)).toBeVisible();
 });
 
@@ -146,25 +200,25 @@ test('a form that is posted after its flow is gone ends on the page for errors',
   await page.context().clearCookies();
   await submit(page, userOf('ada', info));
 
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/error?error=flow_not_found`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/error?error=flow_not_found`);
   await expect(alert(page)).toHaveText(over);
 });
 
 for (const query of ['flow=flw_unknown', 'flow=..', 'flow=flw_a&flow=flw_b', 'flow=']) {
   test(`?${query} is no flow`, async ({ page }) => {
-    await page.goto(`${env('E2E_FLOWS_URL')}/flows/login?${query}`);
+    await page.goto(`${env('E2E_FLOWS_URL')}/login?${query}`);
     await expect(alert(page)).toHaveText(over);
   });
 }
 
 test('an auth-engine that cannot be reached is said so', async ({ page }) => {
-  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/flows/login`);
+  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/login`);
 
   await expect(alert(page)).toHaveText(
     'We cannot reach the sign-in service. Try again in a moment',
   );
   await expect(page.getByRole('link', { name: 'Try again' })).toBeVisible();
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_UNREACHABLE_URL')}/flows/login`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_UNREACHABLE_URL')}/login`);
 });
 
 test('the address is kept while auth-engine cannot be reached', async ({ page }, info) => {
@@ -177,7 +231,7 @@ test('the address is kept while auth-engine cannot be reached', async ({ page },
     fetch(`${env('E2E_FLOWS_GATE_URL')}/__gate?${query}`, { method: 'POST' });
 
   await gate(`deny=${id}`);
-  await page.goto(`${env('E2E_FLOWS_GATED_URL')}/flows/login?flow=${id}`);
+  await page.goto(`${env('E2E_FLOWS_GATED_URL')}/login?flow=${id}`);
   await expect(alert(page)).toHaveText(
     'We cannot reach the sign-in service. Try again in a moment',
   );
@@ -188,10 +242,10 @@ test('the address is kept while auth-engine cannot be reached', async ({ page },
 });
 
 test('a Tenant without cookie mode is told so, and no browser is sent on', async ({ page }) => {
-  await page.goto(`${env('E2E_FLOWS_NO_COOKIE_URL')}/flows/login`);
+  await page.goto(`${env('E2E_FLOWS_NO_COOKIE_URL')}/login`);
 
   await expect(alert(page)).toHaveText('Signing in is not available');
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_NO_COOKIE_URL')}/flows/login`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_NO_COOKIE_URL')}/login`);
 });
 
 for (const [setup, origin, log] of [
@@ -201,7 +255,7 @@ for (const [setup, origin, log] of [
   test(`${setup}, the browser stops at auth-engine and the log says what to check`, async ({
     page,
   }) => {
-    const response = await page.goto(`${env(origin)}/flows/login`);
+    const response = await page.goto(`${env(origin)}/login`);
 
     // One redirect, to auth-engine, which sends the browser nowhere.
     expect(response!.status()).toBe(404);
@@ -220,7 +274,7 @@ test('the form of a second tab signs in no second time', async ({ page, context 
   await other.goto(page.url());
   await ready(other, info);
   await submit(page, email);
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
   const session = async () =>
     (await context.cookies()).find(({ name }) => name === sessionCookie)!.value;
   const first = await session();
@@ -228,21 +282,21 @@ test('the form of a second tab signs in no second time', async ({ page, context 
   // What a second press posts: the form of a flow that has signed in.
   await submit(other, email);
 
-  await expect(other).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(other).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
   expect(await session()).toBe(first);
 });
 
 test('going back after signing in leaves no dead page', async ({ page }, info) => {
   await begin(page, info);
   await submit(page, userOf('ada', info));
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
 
   await page.goBack();
 
   // The page is asked for again, and its flow is over.
   await expect(alert(page)).toHaveText(over);
   await page.getByRole('link', { name: 'Start again' }).click();
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
 });
 
 test('a form posted from another site signs nobody in', async ({ page }, info) => {
@@ -268,13 +322,13 @@ test('a form posted from another site signs nobody in', async ({ page }, info) =
   );
   await page.getByRole('button', { name: 'Win a prize' }).click();
 
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/error?error=flow_not_found`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/error?error=flow_not_found`);
   expect(await cookieNames(page)).not.toContain(sessionCookie);
   // The flow of the person is as it was.
   await page.goto(flow);
   await ready(page, info);
   await submit(page, email);
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
 });
 
 test('the language of the link that began the flow is that of the page', async ({ page }) => {
@@ -309,7 +363,7 @@ test('the flow works with the keyboard alone', async ({ page }, info) => {
   await expect(submitButton(page)).toBeFocused();
   await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
 });
 
 test.describe('with a script', () => {

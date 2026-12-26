@@ -1,13 +1,9 @@
-// The page around the card, and the font.
-import { expect, test, type Page } from '@playwright/test';
-import { env, password } from './support.js';
-
-const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in', exact: true });
-
-async function open(page: Page, path = '/login') {
-  await page.goto(path);
-  await expect(signInButton(page)).toBeEnabled();
-}
+// The page around the card, the size of the card, and the font.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { newUser } from '../second-factor.js';
+import { alert, env, targetSize } from '../support.js';
+import { begin, flowId, hasScript, submit, submitButton, userOf } from './support.js';
 
 const styleOf = (page: Page, selector: string, property: string) =>
   page
@@ -21,6 +17,13 @@ const scrolls = (page: Page) =>
     down: document.documentElement.scrollHeight > window.innerHeight,
   }));
 
+/** The same flow on the page that asks for the card only. */
+async function beginCard(page: Page, info: TestInfo) {
+  await begin(page, info);
+  await page.goto(`${env('E2E_FLOWS_URL')}/card?flow=${flowId(page)}`);
+  await expect(submitButton(page)).toBeVisible();
+}
+
 const themes = [
   { theme: 'light', scheme: 'dark' },
   { theme: 'dark', scheme: 'light' },
@@ -28,10 +31,10 @@ const themes = [
   { theme: 'system', scheme: 'dark' },
 ] as const;
 
-test('the page fills the window and has the card in its middle', async ({ page }) => {
+test('the page fills the window and has the card in its middle', async ({ page }, info) => {
   await page.setViewportSize({ width: 900, height: 860 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page);
+  await begin(page, info);
 
   const painted: string[] = [];
   for (const { theme, scheme } of themes) {
@@ -59,9 +62,9 @@ test('the page fills the window and has the card in its middle', async ({ page }
   expect(Math.abs(card.y + card.height / 2 - 430)).toBeLessThanOrEqual(1);
 });
 
-test('a card too tall for the window keeps its distance from the edges', async ({ page }) => {
+test('a card too tall for the window keeps its distance from the edges', async ({ page }, info) => {
   await page.setViewportSize({ width: 900, height: 300 });
-  await open(page);
+  await begin(page, info);
 
   const card = (await page.locator('.ae-card').boundingBox())!;
   const whole = (await page.locator('.ae-page').boundingBox())!;
@@ -70,9 +73,9 @@ test('a card too tall for the window keeps its distance from the edges', async (
   expect(await scrolls(page)).toEqual({ across: false, down: true });
 });
 
-test('on a narrow screen the card is the whole window', async ({ page }) => {
+test('on a narrow screen the card is the whole window', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 780 });
-  await open(page);
+  await begin(page, info);
 
   expect(await page.locator('.ae-card').boundingBox()).toEqual({
     x: 0,
@@ -91,9 +94,29 @@ test('on a narrow screen the card is the whole window', async ({ page }) => {
   expect(await scrolls(page)).toEqual({ across: false, down: false });
 });
 
-test('the layout "card" paints nothing around the card and leaves body alone', async ({ page }) => {
+test('the card is at most 420px wide, and fills a narrow container without a border', async ({
+  page,
+}, info) => {
+  await begin(page, info);
+  const card = page.locator('.ae-card');
+  await expect(card).toHaveCSS('border-top-width', '1px');
+  await expect(card).toHaveCSS('border-top-left-radius', '14px');
+  expect((await card.boundingBox())!.width).toBe(420);
+  await expect(page.getByLabel('Email')).toHaveCSS('height', '48px');
+
+  // The container narrows, and the window stays as wide as it was.
+  await page.locator('.ae-root').evaluate((root) => {
+    root.parentElement!.style.width = '390px';
+  });
+  await expect(card).toHaveCSS('border-top-width', '0px');
+  expect((await card.boundingBox())!.width).toBe(390);
+});
+
+test('the layout "card" paints nothing around the card and leaves body alone', async ({
+  page,
+}, info) => {
   await page.setViewportSize({ width: 900, height: 860 });
-  await open(page, '/card');
+  await beginCard(page, info);
 
   await expect(page.locator('.ae-page')).toHaveCount(0);
   expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
@@ -106,37 +129,51 @@ test('the layout "card" paints nothing around the card and leaves body alone', a
   expect(around.height).toBeCloseTo(card.height, 0);
 });
 
-test('the margin of body comes back on the page after signing in', async ({ page }) => {
-  await open(page);
+test('the second step follows the layout "card" too', async ({ page }, info) => {
+  const { email } = await newUser('FLOW_SECOND');
+  const origin = env('E2E_FLOW_SECOND_URL');
+  await begin(page, info, origin);
+  await submit(page, email);
+  await expect(page.locator('.ae-qr')).toBeVisible();
+
+  await page.goto(`${origin}/card?flow=${flowId(page)}`);
+
+  await expect(page.locator('.ae-qr')).toBeVisible();
+  await expect(page.locator('.ae-page')).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('margin-top', '8px');
+});
+
+test('the margin of body comes back on the page after signing in', async ({ page }, info) => {
+  await begin(page, info);
   expect(await styleOf(page, 'body', 'margin-top')).toBe('0px');
 
-  await page.getByLabel('Email').fill('ada@example.com');
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await signInButton(page).click();
+  await submit(page, userOf('ada', info));
 
-  await expect(page).toHaveURL(`${env('E2E_URL')}/account`);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/account`);
   expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
 });
 
-test("an application's own style for body wins", async ({ page }) => {
+test("an application's own style for body wins", async ({ page }, info) => {
   // First in the head, so that it does not win by coming last.
   const write = (css: string) =>
     page.evaluate((text) => {
       document.head.insertAdjacentHTML('afterbegin', `<style>${text}</style>`);
     }, css);
 
-  await open(page);
+  await begin(page, info);
   await write('body { margin: 24px }');
   expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
 
   // In a layer of its own, with the line that the README gives.
-  await open(page);
+  await begin(page, info);
   await write('@layer ae-page, base; @layer base { body { margin: 24px } }');
   expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
 });
 
-test('the components have a font of their own, which an application changes', async ({ page }) => {
-  await open(page);
+test('the components have a font of their own, which an application changes', async ({
+  page,
+}, info) => {
+  await begin(page, info);
 
   const own = '"Noto Sans Thai", "Noto Sans", system-ui, sans-serif';
   for (const selector of ['.ae-card h1', '.ae-card input', '.ae-submit']) {
@@ -149,4 +186,19 @@ test('the components have a font of their own, which an application changes', as
   for (const selector of ['.ae-card h1', '.ae-card input', '.ae-submit']) {
     expect(await styleOf(page, selector, 'font-family')).toBe('Georgia, serif');
   }
+});
+
+test('a page in Thai says what is wrong in Thai, and passes the check', async ({ page }, info) => {
+  const tenant = env('E2E_FLOWS_TENANT');
+  await page.goto(`${env('E2E_FLOWS_URL')}/v1/tenants/${tenant}/browser/sign-in?language=th`);
+  await expect(page.locator('.ae-root')).toHaveAttribute('lang', 'th');
+  await page.getByLabel('อีเมล').fill('nobody@example.com');
+  await page.getByLabel('รหัสผ่าน', { exact: true }).fill('wrong');
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
+
+  await expect(alert(page)).toHaveText('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+  // axe is a script, and the page without one has the same elements.
+  if (!hasScript(info)) return;
+  const results = await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze();
+  expect(results.violations).toEqual([]);
 });

@@ -17,6 +17,8 @@ export const codeUsers = [
   'used',
   'light',
   'resend',
+  'keyboard',
+  'guesses',
 ];
 /** The numbers of each project that has an account. */
 export const codeNumbers = {
@@ -71,6 +73,15 @@ export async function setupFlowCodes(
     sms_allowed_prefixes: ['+66'],
     ...sender,
   });
+  await phoneOnly.createPhoneUser('+66812340004');
+  // Also one that may send no SMS.
+  const noSms = await tenant({
+    default_language: 'th',
+    identifier_kinds: ['phone'],
+    sms_allowed_prefixes: ['+66'],
+    ...sender,
+  });
+  await noSms.limit({ sms_daily_cap: 0 });
   // Offers codes by email and has nothing to send them with.
   const unsent = await tenant({ email_code_sign_in: 'enabled' });
 
@@ -82,12 +93,13 @@ export async function setupFlowCodes(
 
   const codesOrigin = await oneHost(codes, 'codes', { EXAMPLE_DEFAULT_COUNTRY: 'TH' });
   // A forgotten password too, whose notice every way has to say.
-  await codes.configure({ browser_password_reset_url: `${codesOrigin}/flows/forgot-password` });
+  await codes.configure({ browser_password_reset_url: `${codesOrigin}/forgot-password` });
 
   Object.assign(process.env, {
     E2E_FLOWS_GUARDED_URL: await oneHost(guarded, 'guarded'),
     E2E_FLOWS_CODES_URL: codesOrigin,
     E2E_FLOWS_PHONE_URL: await oneHost(phoneOnly, 'phone'),
+    E2E_FLOWS_NO_SMS_URL: await oneHost(noSms, 'no-sms'),
     E2E_FLOWS_UNSENT_URL: await oneHost(unsent, 'unsent'),
   });
 }

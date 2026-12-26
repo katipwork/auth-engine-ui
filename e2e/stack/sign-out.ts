@@ -92,13 +92,13 @@ export async function setupSignOut(
     const origin = `http://localhost:${proxy.port}`;
     await created.configure({
       browser_flows: 'enabled',
-      browser_sign_in_url: `${origin}/flows/login`,
-      browser_default_return_url: `${origin}/flows/account`,
-      browser_error_url: `${origin}/flows/error`,
+      browser_sign_in_url: `${origin}/login`,
+      browser_default_return_url: `${origin}/account`,
+      browser_error_url: `${origin}/error`,
       oauth2_provider: 'enabled',
       // Reached by the Clients that do not skip consent.
-      oauth2_consent_url: `${origin}/flows/consent`,
-      oauth2_logout_url: `${origin}/flows/logout`,
+      oauth2_consent_url: `${origin}/consent`,
+      oauth2_logout_url: `${origin}/logout`,
     });
     return origin;
   };

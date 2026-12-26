@@ -54,8 +54,8 @@ async function scripted(page: Page, info: TestInfo) {
 }
 
 async function begin(page: Page) {
-  await page.goto(`${origin()}/flows/forgot-password`);
-  await expect(page).toHaveURL(/\/flows\/forgot-password\?flow=flw_/);
+  await page.goto(`${origin()}/forgot-password`);
+  await expect(page).toHaveURL(/\/forgot-password\?flow=flw_/);
 }
 
 async function ask(page: Page, email: string) {
@@ -67,7 +67,7 @@ async function ask(page: Page, email: string) {
 
 async function open(page: Page, info: TestInfo, address: string) {
   await page.goto(address);
-  await expect(page).toHaveURL(/\/flows\/(forgot-password|invitation)\?flow=flw_/);
+  await expect(page).toHaveURL(/\/(forgot-password|invitation)\?flow=flw_/);
   await scripted(page, info);
 }
 
@@ -76,7 +76,7 @@ async function save(page: Page, secret: string, label = 'New password', name = '
   await button(page, name).click();
 }
 
-const signedInPage = (page: Page) => expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+const signedInPage = (page: Page) => expect(page).toHaveURL(/\/login\?flow=flw_/);
 
 test('a forgotten password is replaced, from asking to signing in', async ({
   page,
@@ -84,12 +84,12 @@ test('a forgotten password is replaced, from asking to signing in', async ({
 }, info) => {
   const person = await user();
   const elsewhere = await (await browser.newContext()).newPage();
-  await elsewhere.goto(`${origin()}/flows/login`);
+  await elsewhere.goto(`${origin()}/login`);
   await submit(elsewhere, person.email);
-  await expect(elsewhere).toHaveURL(`${origin()}/flows/account`);
+  await expect(elsewhere).toHaveURL(`${origin()}/account`);
   expect(await sessions(person.id)).toBe(1);
 
-  await page.goto(`${origin()}/flows/login`);
+  await page.goto(`${origin()}/login`);
   const forgot = link(page, 'Forgot password?');
   // The address of auth-engine, as the flow gives it.
   await expect(forgot).toHaveAttribute(
@@ -136,14 +136,14 @@ test('a forgotten password is replaced, from asking to signing in', async ({
     wrongCredentials,
   );
   await submit(page, person.email, chosen);
-  await expect(page).toHaveURL(`${origin()}/flows/account`);
+  await expect(page).toHaveURL(`${origin()}/account`);
 });
 
 test('an invited person chooses a first password, and signs in with it', async ({ page }, info) => {
   const person = await user({ invite: true });
 
   await open(page, info, await linkTo(person.email));
-  await expect(page).toHaveURL(/\/flows\/invitation\?flow=/);
+  await expect(page).toHaveURL(/\/invitation\?flow=/);
   await expect(heading(page, 'Welcome')).toBeVisible();
   await expect(page.locator('.ae-lead')).toHaveText(
     'An account is ready for you. Set a password to start',
@@ -155,7 +155,7 @@ test('an invited person chooses a first password, and signs in with it', async (
   await expect(notice(page)).toHaveText(invitationDone);
   await expect(page.locator('.ae-root')).not.toContainText(/new password|every device/i);
   await submit(page, person.email, chosen);
-  await expect(page).toHaveURL(`${origin()}/flows/account`);
+  await expect(page).toHaveURL(`${origin()}/account`);
 });
 
 test('an address without an account is answered as one with', async ({ page }) => {
@@ -283,28 +283,28 @@ test('a flow that changed its kind is drawn as what it is now', async ({ page, c
   // A reload of the page that still shows the field.
   await other.reload();
 
-  await expect(other).toHaveURL(/\/flows\/forgot-password\?flow=/);
+  await expect(other).toHaveURL(/\/forgot-password\?flow=/);
   await expect(notice(other)).toHaveText(resetDone);
   await submit(other, person.email, chosen);
-  await expect(other).toHaveURL(`${origin()}/flows/account`);
+  await expect(other).toHaveURL(`${origin()}/account`);
 });
 
 test('each page draws the flow that it is given, whichever it is', async ({ page }) => {
   await begin(page);
   const reset = new URL(page.url()).searchParams.get('flow')!;
-  await page.goto(`${origin()}/flows/login?flow=${reset}`);
+  await page.goto(`${origin()}/login?flow=${reset}`);
   await expect(heading(page, 'Forgot your password')).toBeVisible();
 
-  await page.goto(`${origin()}/flows/login`);
+  await page.goto(`${origin()}/login`);
   const signIn = new URL(page.url()).searchParams.get('flow')!;
-  await page.goto(`${origin()}/flows/invitation?flow=${signIn}`);
+  await page.goto(`${origin()}/invitation?flow=${signIn}`);
   await expect(submitButton(page)).toBeVisible();
 });
 
 test('the page of an invitation has nothing to begin', async ({ page }) => {
-  await page.goto(`${origin()}/flows/invitation`);
+  await page.goto(`${origin()}/invitation`);
 
-  await expect(page).toHaveURL(`${origin()}/flows/invitation`);
+  await expect(page).toHaveURL(`${origin()}/invitation`);
   await expect(heading(page, 'This link does not work')).toBeFocused();
   await expect(page.locator('.ae-lead')).toHaveText('Open the link in your email');
   await expect(page.locator('form')).toHaveCount(0);
@@ -312,12 +312,12 @@ test('the page of an invitation has nothing to begin', async ({ page }) => {
 });
 
 test('a flow that is over says so on both pages', async ({ page }) => {
-  await page.goto(`${origin()}/flows/forgot-password?flow=flw_unknown`);
+  await page.goto(`${origin()}/forgot-password?flow=flw_unknown`);
   await expect(alert(page)).toHaveText(over);
   await link(page, 'Start again').click();
   await expect(page.getByLabel('Email')).toBeVisible();
 
-  await page.goto(`${origin()}/flows/invitation?flow=flw_unknown`);
+  await page.goto(`${origin()}/invitation?flow=flw_unknown`);
   await expect(heading(page, 'This link does not work')).toBeFocused();
   await expect(page.locator('.ae-lead')).toHaveText('Open the link in your email');
   await expect(alert(page)).toHaveCount(0);
@@ -325,7 +325,7 @@ test('a flow that is over says so on both pages', async ({ page }) => {
 });
 
 test('an invitation that cannot be read is not said to be broken', async ({ page }) => {
-  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/flows/invitation?flow=flw_x`);
+  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/invitation?flow=flw_x`);
 
   await expect(alert(page)).toHaveText(
     'We cannot reach the sign-in service. Try again in a moment',
@@ -365,11 +365,11 @@ test('a Tenant that takes no email addresses has nothing to send', async ({ page
   await expect(page.locator('.ae-lead')).toHaveText('A password cannot be reset by email here');
   await expect(page.locator('form')).toHaveCount(0);
   await link(page, 'Back to sign in').click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=/);
+  await expect(page).toHaveURL(/\/login\?flow=/);
 });
 
 test('a Tenant that cannot send is said so, and the log names why', async ({ page }) => {
-  await page.goto(`${env('E2E_FLOWS_LOCAL_URL')}/flows/forgot-password`);
+  await page.goto(`${env('E2E_FLOWS_LOCAL_URL')}/forgot-password`);
   await page.getByLabel('Email').fill('ada@example.com');
   await button(page, 'Send link').click();
 
@@ -389,7 +389,7 @@ test('the language of the link that began the flow is that of the page', async (
 
 test('the keyboard alone goes the whole way', async ({ page }, info) => {
   const person = await user();
-  await page.goto(`${origin()}/flows/login`);
+  await page.goto(`${origin()}/login`);
   if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -414,7 +414,7 @@ test('the keyboard alone goes the whole way', async ({ page }, info) => {
   await page.keyboard.press('Tab');
   await page.keyboard.type(chosen);
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(`${origin()}/flows/account`);
+  await expect(page).toHaveURL(`${origin()}/account`);
 });
 
 test.describe('with a script', () => {
@@ -454,7 +454,7 @@ test.describe('with a script', () => {
       await save(page, chosen);
       await expect(heading(page, 'This link no longer works')).toBeVisible();
       await check();
-      await page.goto(`${origin()}/flows/invitation`);
+      await page.goto(`${origin()}/invitation`);
       await check();
     });
   }
@@ -468,8 +468,8 @@ test('in development, the link of a reset opens with a rewrite and no proxy', as
   const developed = env('E2E_PASSWORD_FLOWS_DEV_URL');
   const person = await user(undefined, 'E2E_PASSWORD_FLOWS_DEV_SECRET_KEY');
 
-  await page.goto(`${developed}/flows/forgot-password`);
-  await expect(page).toHaveURL(/\/flows\/forgot-password\?flow=flw_/);
+  await page.goto(`${developed}/forgot-password`);
+  await expect(page).toHaveURL(/\/forgot-password\?flow=flw_/);
   await page.getByLabel('Email').fill(person.email);
   await button(page, 'Send link').click();
   await expect(heading(page, 'Check your email')).toBeVisible();
@@ -481,5 +481,5 @@ test('in development, the link of a reset opens with a rewrite and no proxy', as
   await signedInPage(page);
   await expect(notice(page)).toHaveText(resetDone);
   await submit(page, person.email, chosen);
-  await expect(page).toHaveURL(`${developed}/flows/account`);
+  await expect(page).toHaveURL(`${developed}/account`);
 });

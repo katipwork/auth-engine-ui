@@ -13,7 +13,7 @@ for (const [code, words] of [
 ] as const) {
   test(`the page for errors says what ${code} means`, async ({ page }) => {
     const query = `error=${encodeURIComponent(code)}`;
-    const response = await page.goto(`${env('E2E_FLOWS_URL')}/flows/error?${query}`);
+    const response = await page.goto(`${env('E2E_FLOWS_URL')}/error?${query}`);
 
     expect(response!.headers()['cache-control']).toContain('no-store');
     await expect(alert(page)).toHaveText(words);

@@ -13,6 +13,7 @@ const cookie = '__Host-auth_engine_session';
 const options: AuthEngineOptions = {
   url: 'http://auth.internal:8080',
   publishableKey: 'pk_test',
+  tenantId: 'tnt_abc',
   afterSignIn: '/account',
 };
 

@@ -33,8 +33,8 @@ async function ready(page: Page, info: TestInfo) {
 }
 
 async function begin(page: Page, info: TestInfo, tenant = 'SIGNUP') {
-  await page.goto(`${originOf(tenant)}/flows/signup`);
-  await expect(page).toHaveURL(/\/flows\/signup\?flow=flw_/);
+  await page.goto(`${originOf(tenant)}/signup`);
+  await expect(page).toHaveURL(/\/signup\?flow=flw_/);
   await ready(page, info);
 }
 
@@ -72,7 +72,7 @@ async function confirm(page: Page, code: string) {
   await button(page, 'Confirm and go on').click();
 }
 
-async function signedIn(page: Page, address = `${originOf()}/flows/account`) {
+async function signedIn(page: Page, address = `${originOf()}/account`) {
   await expect(page).toHaveURL(address);
   expect(await cookieNames(page)).toContain(sessionCookie);
 }
@@ -274,7 +274,7 @@ for (const way of ['password', 'email code', 'SMS'] as const) {
     );
     await expect(field).toHaveValue(known);
     await link(page, 'Sign in').click();
-    await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+    await expect(page).toHaveURL(/\/login\?flow=flw_/);
   });
 }
 
@@ -308,7 +308,7 @@ test('a form posted a second time says nothing at the step of the code', async (
 });
 
 test('where the person was going is kept from signing in to signing up', async ({ page }, info) => {
-  const to = `${originOf()}/flows/account?from=cart`;
+  const to = `${originOf()}/account?from=cart`;
   const tenant = env('E2E_FLOW_SIGNUP_SIGNUP_TENANT');
   await page.goto(
     `${originOf()}/v1/tenants/${tenant}/browser/sign-in?return_to=${encodeURIComponent(to)}`,
@@ -316,7 +316,7 @@ test('where the person was going is kept from signing in to signing up', async (
   await expect(page.getByText('No account yet? Sign up')).toBeVisible();
   await link(page, 'Sign up').click();
 
-  await expect(page).toHaveURL(/\/flows\/signup\?flow=flw_/);
+  await expect(page).toHaveURL(/\/signup\?flow=flw_/);
   await ready(page, info);
   const email = newEmail();
   await register(page, info, email);
@@ -326,14 +326,14 @@ test('where the person was going is kept from signing in to signing up', async (
 });
 
 test('where the person was going is kept from signing up to signing in', async ({ page }) => {
-  const to = `${originOf()}/flows/account?from=cart`;
+  const to = `${originOf()}/account?from=cart`;
   const { email } = await newUser('FLOW_SIGNUP_SIGNUP');
   const tenant = env('E2E_FLOW_SIGNUP_SIGNUP_TENANT');
   await page.goto(
     `${originOf()}/v1/tenants/${tenant}/browser/sign-up?return_to=${encodeURIComponent(to)}`,
   );
   await link(page, 'Sign in').click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await emailField(page).fill(email);
   await passwordField(page).fill(password);
   await button(page, 'Sign in').click();
@@ -342,25 +342,25 @@ test('where the person was going is kept from signing up to signing in', async (
 });
 
 test('with phone numbers only, both pages link to each other', async ({ page }) => {
-  await page.goto(`${originOf('PHONE')}/flows/login`);
+  await page.goto(`${originOf('PHONE')}/login`);
   await link(page, 'Sign up').click();
 
-  await expect(page).toHaveURL(/\/flows\/signup\?flow=flw_/);
+  await expect(page).toHaveURL(/\/signup\?flow=flw_/);
   await expect(phoneField(page)).toBeVisible();
   await expect(link(page, 'Use email instead')).toHaveCount(0);
   await link(page, 'Sign in').click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await expect(phoneField(page)).toBeVisible();
 });
 
 test('a closed sign-up says so, with the way to sign in and no form', async ({ page }) => {
-  await page.goto(`${originOf('CLOSED')}/flows/signup`);
+  await page.goto(`${originOf('CLOSED')}/signup`);
 
   await expect(heading(page, 'Sign-up is closed')).toBeFocused();
   await expect(page.getByText('Shop is not taking new accounts here.')).toBeVisible();
   await expect(page.locator('form')).toHaveCount(0);
   await link(page, 'Sign in').click();
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   // Nobody can sign up, so the flow gives no link and the page draws none.
   await expect(button(page, 'Sign in')).toBeVisible();
   await expect(link(page, 'Sign up')).toHaveCount(0);
@@ -398,7 +398,7 @@ test('a sign-up goes on to the second step, and as a sign-in is drawn as one', a
   await button(page, 'Back to sign in').click();
   // The account is made by now, so the flow is one that signs in.
   await expect(heading(page, 'Sign in')).toBeVisible();
-  await page.goto(`${originOf('SECOND')}/flows/signup?flow=${flow}`);
+  await page.goto(`${originOf('SECOND')}/signup?flow=${flow}`);
   await expect(heading(page, 'Sign in')).toBeVisible();
   await expect(passwordField(page)).toHaveAttribute('autocomplete', 'current-password');
 });
@@ -415,7 +415,7 @@ test('a sign-up with a second step signs in once that is done', async ({ page },
   await page.getByLabel('I have saved these codes').check();
   await button(page, 'Continue').click();
 
-  await signedIn(page, `${originOf('SECOND')}/flows/account`);
+  await signedIn(page, `${originOf('SECOND')}/account`);
 });
 
 for (const [tenant, log, trait] of [
@@ -442,7 +442,7 @@ for (const [tenant, log, trait] of [
 }
 
 test('a sign-up whose every way is guarded draws no form', async ({ page }) => {
-  await page.goto(`${originOf('GUARDED')}/flows/signup`);
+  await page.goto(`${originOf('GUARDED')}/signup`);
 
   await expect(alert(page)).toHaveText(notAvailable);
   await expect(page.locator('form')).toHaveCount(0);
@@ -451,7 +451,7 @@ test('a sign-up whose every way is guarded draws no form', async ({ page }) => {
 });
 
 test('a Tenant with no sign-up page is told to the developer', async ({ page }) => {
-  const response = await page.goto(`${env('E2E_FLOWS_URL')}/flows/signup`);
+  const response = await page.goto(`${env('E2E_FLOWS_URL')}/signup`);
 
   expect(response!.status()).toBe(404);
   expect(await response!.json()).toMatchObject({ error: { code: 'not_found' } });
@@ -459,11 +459,11 @@ test('a Tenant with no sign-up page is told to the developer', async ({ page }) 
 });
 
 test('where signing up does not work, the page speaks of signing up', async ({ page }) => {
-  await page.goto(`${env('E2E_FLOWS_NO_COOKIE_URL')}/flows/signup`);
+  await page.goto(`${env('E2E_FLOWS_NO_COOKIE_URL')}/signup`);
   await expect(alert(page)).toHaveText(notAvailable);
   await expect(heading(page, 'Create an account')).toBeVisible();
 
-  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/flows/signup`);
+  await page.goto(`${env('E2E_FLOWS_UNREACHABLE_URL')}/signup`);
   await expect(alert(page)).toHaveText(
     'We cannot reach the sign-in service. Try again in a moment',
   );
@@ -476,7 +476,7 @@ test('a sign-up that is over says so and begins another', async ({ page }, info)
 
   await expect(alert(page)).toHaveText('This page has expired. Start again');
   await link(page, 'Start again').click();
-  await expect(page).toHaveURL(/\/flows\/signup\?flow=flw_/);
+  await expect(page).toHaveURL(/\/signup\?flow=flw_/);
   await expect(button(page, 'Create account')).toBeVisible();
 });
 
@@ -495,9 +495,7 @@ async function signUpFor(page: Page, info: TestInfo, tenant: string, application
   await page.goto(`${env('E2E_SIGN_OUT_OTHER_URL')}/enter?${query}`);
   await expect(page.locator('.ae-lead')).toHaveText(`to continue to ${application}`);
   await link(page, 'Sign up').click();
-  await expect(page).toHaveURL(
-    `${originOf(tenant)}/flows/signup?${new URL(page.url()).searchParams}`,
-  );
+  await expect(page).toHaveURL(`${originOf(tenant)}/signup?${new URL(page.url()).searchParams}`);
   await ready(page, info);
 }
 
@@ -516,7 +514,7 @@ test('a person signs up on the way to an application, and is brought back to it'
   await register(page, info, email);
   await confirm(page, (await message(email)).code!);
 
-  await expect(page).toHaveURL(/\/flows\/consent\?consent_challenge=occ_/);
+  await expect(page).toHaveURL(/\/consent\?consent_challenge=occ_/);
   await button(page, 'Allow').click();
   await expect(heading(page, 'Inside')).toBeVisible();
 });
@@ -567,6 +565,35 @@ test('a sign-up for an application that is closed meanwhile can be cancelled', a
   await cancelled(page);
 });
 
+test('the keyboard alone signs up', async ({ page }, info) => {
+  const email = newEmail();
+  await begin(page, info);
+
+  await page.keyboard.press('Tab');
+  await expect(emailField(page)).toBeFocused();
+  await page.keyboard.type(email);
+  await page.keyboard.press('Tab');
+  await expect(passwordField(page)).toBeFocused();
+  await page.keyboard.type(password);
+  if (hasScript(info)) {
+    await page.keyboard.press('Tab');
+    await expect(button(page, 'Show password')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(passwordField(page)).toHaveAttribute('type', 'text');
+  }
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Create account')).toBeFocused();
+  await page.keyboard.press('Space');
+
+  await expect(heading(page, 'Enter the 6-digit code')).toBeFocused();
+  await ready(page, info);
+  await page.keyboard.press('Tab');
+  await expect(codeField(page)).toBeFocused();
+  await page.keyboard.type((await message(email)).code!);
+  await page.keyboard.press('Enter');
+  await signedIn(page);
+});
+
 test.describe('with a script', () => {
   test.skip(({ javaScriptEnabled }) => javaScriptEnabled === false);
 
@@ -587,9 +614,15 @@ test.describe('with a script', () => {
         (await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze())
           .violations;
       await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
+      await page.setViewportSize({ width: 320, height: 640 });
       const check = async () => {
         await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
         expect(await violations()).toEqual([]);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
       };
       await begin(page, info);
       await check();
@@ -598,7 +631,7 @@ test.describe('with a script', () => {
       await choose(page, info, 'Use email instead');
       await register(page, info, newEmail());
       await check();
-      await page.goto(`${originOf('CLOSED')}/flows/signup`);
+      await page.goto(`${originOf('CLOSED')}/signup`);
       await check();
     });
   }

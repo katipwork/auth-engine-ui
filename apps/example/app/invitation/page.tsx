@@ -1,5 +1,5 @@
-// `browser_invitation_url` of a Tenant that has Browser Flows.
-import { AcceptInvitation, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+// The Tenant’s `browser_invitation_url`.
+import { AcceptInvitation, type SearchParams } from '@katipwork/auth-engine-nextjs';
 import { auth } from '@/auth';
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {

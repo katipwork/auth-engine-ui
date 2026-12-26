@@ -7,7 +7,6 @@ const signOut = process.env['EXAMPLE_SIGN_OUT'];
 export const auth = createAuthEngine({
   url: process.env['AUTH_ENGINE_URL'],
   publishableKey: process.env['AUTH_ENGINE_PUBLISHABLE_KEY'],
-  // For the pages under `/flows`, which go through Browser Flows.
   tenantId: process.env['AUTH_ENGINE_TENANT_ID'],
   // Only where the browser reaches auth-engine on another origin, as on localhost.
   browserUrl: process.env['AUTH_ENGINE_BROWSER_URL'],
@@ -26,7 +25,7 @@ export const auth = createAuthEngine({
   providers: process.env['EXAMPLE_PROVIDERS']
     ? JSON.parse(process.env['EXAMPLE_PROVIDERS'])
     : undefined,
-  // For `/flows/logout`, where another application sends a person who signs out there.
+  // For `/logout`, where another application sends a person who signs out there.
   signOut: signOut?.startsWith('{') ? JSON.parse(signOut) : (signOut as SignOutSetting | undefined),
   // Only where a proxy in front writes X-Forwarded-For itself.
   trustForwardedFor: process.env['AUTH_ENGINE_TRUST_FORWARDED_FOR'] === 'true',

@@ -8,22 +8,13 @@ import { env, password } from './support.js';
 const jsQR = createRequire(import.meta.url)('jsqr') as typeof import('jsqr').default;
 
 export type Tenant =
-  | 'SECOND'
-  | 'SECOND_PHONE'
-  | 'SECOND_LIMITED'
-  | 'SECOND_COOKIE_OFF'
-  | 'SECOND_THAI'
-  | 'IDENTIFIER'
-  | 'ENROL_IDENTIFIER'
-  | 'NEEDS_EMAIL'
-  | 'SIGNUP'
   | 'FLOW_SECOND'
   | 'FLOW_BOTH'
   | 'FLOW_NEEDS_EMAIL'
   | 'FLOW_CLOSING'
   | 'FLOW_CLOSING_NO_JS'
   | 'FLOW_THAI'
-  | 'CLOSING'
+  | 'FLOW_PHONE'
   | 'FLOW_SIGNUP_SIGNUP'
   | 'FLOW_SIGNUP_UNPROTECTED';
 

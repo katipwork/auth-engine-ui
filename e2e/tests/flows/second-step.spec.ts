@@ -6,14 +6,17 @@ import { chromium, expect, test, type Page, type TestInfo } from '@playwright/te
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  api,
   enrolledUser,
   newPhone,
   newPhoneUser,
   newUser,
+  pendingToken,
   readQr,
   totp,
   wrongTotp,
 } from '../second-factor.js';
+import { brandName } from '../../stack/flows.js';
 import type { Tenant } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
 import { expectLogged, hasScript, password, submit } from './support.js';
@@ -30,8 +33,24 @@ const codeField = (page: Page) => page.getByLabel('6-digit code');
 const cookieNames = async (page: Page) => (await page.context().cookies()).map(({ name }) => name);
 const kept = (page: Page) =>
   page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('ae-')));
-/** In both themes. axe is a script of the page, so it runs only where the page takes one. */
+/** Fails when the page scrolls sideways in a window of 320px. */
+async function fits(page: Page) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: size.height });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.setViewportSize(size);
+}
+
+/**
+ * That the screen fits in 320px and, in both themes, passes axe, which is a script of the page and
+ * so runs only where the page takes one.
+ */
 async function axe(page: Page, info: TestInfo) {
+  await fits(page);
   if (!hasScript(info)) return;
   await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
   for (const colorScheme of ['dark', 'light'] as const) {
@@ -56,8 +75,8 @@ async function screen(page: Page, info: TestInfo, name: string) {
 
 /** From the password to whatever the account is asked for next. */
 async function signInTo(page: Page, info: TestInfo, tenant: Tenant, email: string) {
-  await page.goto(`${originOf(tenant)}/flows/login`);
-  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await page.goto(`${originOf(tenant)}/login`);
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
   await submit(page, email);
 }
@@ -84,7 +103,7 @@ async function goOn(page: Page) {
 }
 
 async function signedIn(page: Page, tenant: Tenant) {
-  await expect(page).toHaveURL(`${originOf(tenant)}/flows/account`);
+  await expect(page).toHaveURL(`${originOf(tenant)}/account`);
   expect(await cookieNames(page)).toContain(sessionCookie);
 }
 
@@ -123,6 +142,13 @@ test('an Enrolment shows a QR code and its key, and confirms them', async ({ pag
     await button(page, 'Copy key').click();
     await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(secret);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new DOMException('No.'));
+    });
+    await button(page, 'Copy key').click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Copying did not work here' }),
+    ).toBeVisible();
   } else {
     await expect(button(page, 'Copy key')).toHaveCount(0);
   }
@@ -237,7 +263,7 @@ test('the Back button does not bring the codes back from the cache of the browse
 
     // A page that the browser brings back from its cache fires no load.
     await page.goBack({ waitUntil: 'commit' });
-    await expect(page).toHaveURL(/\/flows\/login/);
+    await expect(page).toHaveURL(/\/login/);
     await page.waitForTimeout(1000);
     await expect(page.locator('.ae-codes')).toHaveCount(0);
     await expect(page.locator('.ae-secret')).toHaveCount(0);
@@ -257,6 +283,8 @@ test('a Second Factor is asked for, by a code of the app or a Recovery Code', as
   await signInTo(page, info, 'FLOW_SECOND', user.email);
   await screen(page, info, 'Confirm it is you');
   await expect(heading(page, 'Confirm it is you')).toBeFocused();
+  await expect(codeField(page)).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(codeField(page)).toHaveAttribute('inputmode', 'numeric');
   await axe(page, info);
 
   await confirm(page, wrongTotp(user.secret));
@@ -271,6 +299,7 @@ test('a Second Factor is asked for, by a code of the app or a Recovery Code', as
   await expect(heading(page, 'Use a recovery code')).toBeFocused();
   await expect(alert(page)).toHaveText('');
   const field = page.getByLabel('Recovery code');
+  await expect(field).toHaveAttribute('autocomplete', 'off');
   await confirm(page, 'AAAAA-AAAAA', field);
   await screen(page, info, 'Confirm it is you');
   await expect(alert(page)).toHaveText(refused);
@@ -401,14 +430,14 @@ test('a sign-in with an Enrolment and a missing number, from the password to the
   await confirm(page, (await message(other)).code!);
 
   await signedIn(page, 'FLOW_BOTH');
-  await page.goto(`${originOf('FLOW_BOTH')}/flows/error`);
+  await page.goto(`${originOf('FLOW_BOTH')}/error`);
   expect(await kept(page)).toEqual([]);
 });
 
 test('an account that lacks an email address is asked for one', async ({ page }, info) => {
   const { phone } = await newPhoneUser('FLOW_NEEDS_EMAIL');
   const email = `${phone.slice(1)}@example.com`;
-  await page.goto(`${originOf('FLOW_NEEDS_EMAIL')}/flows/login?`);
+  await page.goto(`${originOf('FLOW_NEEDS_EMAIL')}/login?`);
   await page.getByRole('link', { name: 'Use a phone number instead' }).click();
   await screen(page, info, 'Sign in with your phone');
   await page.getByLabel('Phone number').fill(phone);
@@ -458,12 +487,13 @@ test('a long name of a Tenant still makes a QR code that is read on a narrow pag
 }, info) => {
   const { email } = await newUser('FLOW_THAI');
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto(`${originOf('FLOW_THAI')}/flows/login`);
+  await page.goto(`${originOf('FLOW_THAI')}/login`);
   await page.getByLabel('อีเมล').fill(email);
   await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
   await expect(heading(page, 'เพิ่มแอปยืนยันตัวตน')).toBeVisible();
 
+  await expect(page.locator('.ae-lead')).toContainText(`${brandName} ขอให้ทุกบัญชีมีขั้นที่สอง`);
   const secret = await secretOf(page);
   expect(new URL((await readQr(page))!).searchParams.get('secret')).toBe(secret);
   const picture = (await page.locator('svg.ae-qr').boundingBox())!;
@@ -471,4 +501,115 @@ test('a long name of a Tenant still makes a QR code that is read on a narrow pag
   info.annotations.push({ type: 'module', description: `${picture.width / across}px` });
   expect(picture.width / across).toBeGreaterThanOrEqual(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('a code by email, and the link of it, go on to the Second Factor', async ({ page }, info) => {
+  const byCode = await enrolledUser('FLOW_SECOND');
+  const origin = originOf('FLOW_SECOND');
+  const askForCode = async (email: string) => {
+    await page.goto(`${origin}/login`);
+    await page.getByRole('link', { name: 'Get a code by email instead' }).click();
+    await screen(page, info, 'Get a code by email');
+    await page.getByLabel('Email').fill(email);
+    await button(page, 'Send code').click();
+    await screen(page, info, 'Enter the 6-digit code');
+    // The first message to an enrolled User tells of the Second Factor; the code comes second.
+    return message(email, 'en', 2);
+  };
+
+  await confirm(page, (await askForCode(byCode.email)).code!);
+  await screen(page, info, 'Confirm it is you');
+  await expect(codeField(page)).toHaveValue('');
+  await button(page, 'Back to sign in').click();
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+
+  const byLink = await enrolledUser('FLOW_SECOND');
+  await page.goto((await askForCode(byLink.email)).link!);
+  await button(page, 'Sign in').click();
+  await screen(page, info, 'Confirm it is you');
+  await confirm(page, totp(byLink.secret, 1));
+  await signedIn(page, 'FLOW_SECOND');
+});
+
+test('leaving the second step on a Tenant of numbers only shows the phone screen', async ({
+  page,
+}, info) => {
+  const { phone } = await newPhoneUser('FLOW_PHONE');
+  await page.goto(`${originOf('FLOW_PHONE')}/login`);
+  await page.getByLabel('Phone number').fill(phone);
+  await button(page, 'Send code').click();
+  await screen(page, info, 'Enter the 6-digit code');
+  await confirm(page, (await message(phone)).code!);
+  await screen(page, info, 'Add an authenticator app');
+
+  await button(page, 'Back to sign in').click();
+
+  await expect(heading(page, 'Sign in with your phone')).toBeVisible();
+  await expect(page.getByLabel('Email')).toHaveCount(0);
+});
+
+test('a wait at the second step is told', async ({ page }, info) => {
+  const user = await enrolledUser('FLOW_SECOND');
+  // Five failures for an account are free, and they are made elsewhere.
+  const other = await pendingToken('FLOW_SECOND', user.email);
+  await signInTo(page, info, 'FLOW_SECOND', user.email);
+  await screen(page, info, 'Confirm it is you');
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    await api('FLOW_SECOND', '/sessions', {
+      pending_sign_in_token: other,
+      totp_code: wrongTotp(user.secret),
+    });
+  }
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const posted = page.waitForResponse((response) => response.request().method() === 'POST');
+    await confirm(page, wrongTotp(user.secret));
+    await posted;
+    await page.waitForLoadState();
+    await ready(page, info);
+  }
+
+  await expect(alert(page)).toContainText('Too many tries. You can try again in');
+});
+
+test('an Enrolment that somebody else finished ends at the first step', async ({ page }, info) => {
+  const { email } = await newUser('FLOW_SECOND');
+  await signInTo(page, info, 'FLOW_SECOND', email);
+  await screen(page, info, 'Add an authenticator app');
+  const shown = await secretOf(page);
+
+  // Started again and confirmed elsewhere: the secret on this page is of no more use.
+  const token = { pending_sign_in_token: await pendingToken('FLOW_SECOND', email) };
+  const again = await api('FLOW_SECOND', '/user/second-factor', token);
+  await api('FLOW_SECOND', '/user/second-factor/confirmation', {
+    ...token,
+    totp_code: totp(again.body['secret']!),
+  });
+  await confirm(page, totp(shown));
+
+  await expect(heading(page, 'Sign in')).toBeVisible();
+  await expect(alert(page)).toHaveText(ended);
+});
+
+test('the second step works with the keyboard alone', async ({ page }, info) => {
+  const { email } = await newUser('FLOW_SECOND');
+  const tabTo = async (target: ReturnType<Page['locator']>) => {
+    for (let press = 0; press < 10; press += 1) {
+      await page.keyboard.press('Tab');
+      if (await target.evaluate((element) => element === document.activeElement)) return;
+    }
+    await expect(target).toBeFocused();
+  };
+  await signInTo(page, info, 'FLOW_SECOND', email);
+  await screen(page, info, 'Add an authenticator app');
+  const secret = await secretOf(page);
+  await tabTo(codeField(page));
+  await page.keyboard.type(totp(secret));
+  await page.keyboard.press('Enter');
+
+  await screen(page, info, 'Keep your recovery codes');
+  await tabTo(page.getByRole('checkbox'));
+  await page.keyboard.press('Space');
+  await tabTo(button(page, 'Continue'));
+  await page.keyboard.press('Enter');
+  await signedIn(page, 'FLOW_SECOND');
 });

@@ -26,8 +26,8 @@ export async function setupPasswordFlows({
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   } as const;
   const pages = (origin: string) => ({
-    browser_password_reset_url: `${origin}/flows/forgot-password`,
-    browser_invitation_url: `${origin}/flows/invitation`,
+    browser_password_reset_url: `${origin}/forgot-password`,
+    browser_invitation_url: `${origin}/invitation`,
   });
 
   // Every test makes a User of its own: an address is sent one link in five minutes.
