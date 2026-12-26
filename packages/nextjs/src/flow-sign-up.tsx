@@ -1,12 +1,17 @@
 import { browserFlowMessages, signUpMessages, type Language } from '@katipwork/auth-engine-core';
 import { FlowNotice } from './flow-page.js';
 import { beginAt, flowPage, type Entry, type FlowPageProps } from './flow-sign-in.js';
+import { streamed } from './streamed.js';
 
 /**
  * The page that `browser_sign_up_url` names. Without `?flow=` it sends the browser to auth-engine
  * to begin.
  */
 export function SignUp(props: FlowPageProps) {
+  return streamed(SignUpFlow, props);
+}
+
+function SignUpFlow(props: FlowPageProps) {
   return flowPage(signUpPage, props);
 }
 

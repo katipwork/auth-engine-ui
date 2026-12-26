@@ -9,7 +9,8 @@
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",
     "lint": "eslint .",
-    "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc"
+    "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc",
+    "build:cache-components": "EXAMPLE_CACHE_COMPONENTS=true NEXT_TELEMETRY_DISABLED=1 next build"
   },
   "dependencies": {
     "@katipwork/auth-engine-nextjs": "workspace:*",
@@ -21,7 +22,23 @@
   "nx": {
     "tags": [
       "type:app"
-    ]
+    ],
+    "targets": {
+      "build:cache-components": {
+        "cache": true,
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "default",
+          "^default"
+        ],
+        "outputs": [
+          "{projectRoot}/.next-cache-components",
+          "!{projectRoot}/.next-cache-components/cache"
+        ]
+      }
+    }
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

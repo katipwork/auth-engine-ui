@@ -1,0 +1,45 @@
+// The example application built a second time, with Cache Components on, and one Tenant that has
+// every page: `apps/example` is told which build to serve by `EXAMPLE_CACHE_COMPONENTS`.
+import { randomBytes } from 'node:crypto';
+import type { setupSignOut } from './sign-out.js';
+
+type Provider = Awaited<ReturnType<typeof setupSignOut>>;
+
+export async function setupCacheComponents(
+  engine: { senderUrl: string },
+  { engineUrl, tenant, register, site }: Provider,
+) {
+  const created = await tenant({
+    email_code_sign_in: 'enabled',
+    email_sender: 'http',
+    http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
+  });
+  await created.limit({
+    rate_limits: {
+      browser_flow_by_client_address: 5000,
+      sign_in_by_client_address: 1000,
+      registration_by_client_address: 1000,
+      verification_by_client_address: 1000,
+      new_code_by_client_address: 1000,
+      reset_request_by_client_address: 1000,
+      reset_token_by_client_address: 1000,
+      oauth2_authorize_by_client_address: 5000,
+      oauth2_challenge_by_client_address: 1000,
+    },
+  });
+  // Not a name of another test: one application holds them all.
+  await register(created, 'Cached', { scope: ['openid', 'email'], skip_consent: false });
+  const origin = await site(created, 'everything', { EXAMPLE_CACHE_COMPONENTS: 'true' });
+  await created.configure({
+    browser_sign_up_url: `${origin}/signup`,
+    browser_password_reset_url: `${origin}/forgot-password`,
+    browser_invitation_url: `${origin}/invitation`,
+  });
+  Object.assign(process.env, {
+    E2E_CACHE_URL: origin,
+    E2E_CACHE_SECRET_KEY: created.secretKey,
+    E2E_CACHE_PUBLISHABLE_KEY: created.publishableKey,
+    E2E_CACHE_TENANT: created.id,
+    E2E_CACHE_API_URL: engineUrl,
+  });
+}

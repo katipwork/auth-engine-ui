@@ -41,7 +41,7 @@ async function hydrated(page: Page, info: TestInfo) {
   await page.waitForLoadState('load');
   if (!hasScript(info)) return;
   await page.waitForFunction(() => {
-    const form = document.querySelector('.ae-root form');
+    const form = document.querySelector('form:has(.ae-root)');
     return !form || Object.keys(form).some((key) => key.startsWith('__react'));
   });
 }

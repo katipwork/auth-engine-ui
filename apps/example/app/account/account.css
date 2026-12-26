@@ -1,0 +1,4 @@
+/* With Cache Components on, what a `<Suspense>` of the application streams is hidden until a script
+   shows it. This shows the account page to a browser that runs none. */
+/* prettier-ignore */
+@media (scripting: none) { @layer base { [hidden][id^='S:']:has(.account) { display: block !important; } } }

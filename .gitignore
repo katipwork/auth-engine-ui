@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .next/
+.next-cache-components/
 .nx/
 next-env.d.ts
 *.tsbuildinfo

@@ -20,6 +20,14 @@
   "nx": {
     "tags": [
       "type:e2e"
-    ]
+    ],
+    "targets": {
+      "e2e": {
+        "dependsOn": [
+          "^build",
+          "^build:cache-components"
+        ]
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@ import { Card, type Look } from './card.js';
 import { FlowNotice } from './flow-page.js';
 import { beginAt, flowPage, type Entry, type FlowPageProps } from './flow-sign-in.js';
 import type { AuthEngine } from './server.js';
+import { streamed } from './streamed.js';
 import { tenantPage } from './tenant-page.js';
 
 /**
@@ -15,6 +16,10 @@ import { tenantPage } from './tenant-page.js';
  * choosing the password. Without `?flow=` it sends the browser to auth-engine to begin.
  */
 export function ForgotPassword(props: FlowPageProps) {
+  return streamed(ForgotPasswordFlow, props);
+}
+
+function ForgotPasswordFlow(props: FlowPageProps) {
   return flowPage(forgotPasswordPage, props);
 }
 
@@ -51,6 +56,10 @@ const forgotPasswordPage: Entry = {
  * is nothing that it could begin.
  */
 export function AcceptInvitation(props: FlowPageProps) {
+  return streamed(InvitationFlow, props);
+}
+
+function InvitationFlow(props: FlowPageProps) {
   return flowPage(invitationPage, props);
 }
 

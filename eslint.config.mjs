@@ -50,7 +50,7 @@ const inFrameworkFree = tagged('type:framework-free');
 const inComponents = tagged('type:framework');
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/.next/', '**/next-env.d.ts']),
+  globalIgnores(['**/dist/', '**/.next/', '**/.next-cache-components/', '**/next-env.d.ts']),
   { files: [code], extends: [js.configs.recommended, tseslint.configs.recommended] },
   {
     files: [code],

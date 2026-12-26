@@ -1,0 +1,18 @@
+/* With Cache Components on, React sends a page of this library in two parts: what waits, and then
+   the page itself, at the end of the document in a hidden element (`<div hidden id="S:0">`) that
+   only a script moves into place. Without a script it is shown where it is, and nothing waits.
+
+   In the layer `base`, since `[hidden] { display: none !important }` is in that layer of Tailwind
+   CSS: an important rule in a layer wins over one outside every layer, and within `base` this one
+   wins by naming more. It is the name of React's that this rests on. */
+@media (scripting: none) {
+  .ae-sign-in.ae-waiting {
+    display: none;
+  }
+
+  @layer base {
+    [hidden][id^='S:']:has(.ae-sign-in:not(.ae-waiting)) {
+      display: block !important;
+    }
+  }
+}

@@ -49,6 +49,7 @@ import { drawGuarded } from './flow-captcha-page.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
+import { streamed } from './streamed.js';
 import { report } from './upstream.js';
 
 /** What `<SignIn />` and the other pages of a flow take. */
@@ -81,6 +82,10 @@ export interface Entry {
  * flow of `?flow=` and draws it; without one it sends the browser to auth-engine to begin.
  */
 export function SignIn(props: FlowPageProps) {
+  return streamed(SignInFlow, props);
+}
+
+function SignInFlow(props: FlowPageProps) {
   return flowPage(signInPage, props);
 }
 

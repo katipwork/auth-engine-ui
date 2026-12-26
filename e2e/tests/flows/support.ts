@@ -47,7 +47,7 @@ export const userOf = (name: string, info: TestInfo) => `${name}-${info.project.
 export const userId = (users: string, email: string) =>
   (JSON.parse(env(users)) as Record<string, string>)[email.split('@')[0]!]!;
 
-export const hasScript = (info: TestInfo) => info.project.name !== 'flows-no-js';
+export const hasScript = (info: TestInfo) => !info.project.name.endsWith('-no-js');
 
 export const submitButton = (page: Page, name = 'Sign in') =>
   page.getByRole('button', { name, exact: true });

@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
+import { setupCacheComponents } from './cache-components.js';
 import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowProviders } from './flow-providers.js';
@@ -164,6 +165,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupConsent(engine, onStop, provider);
   await setupSignUpForApplication(engine, provider);
   await setupFlowProviders(engine, onStop, provider);
+  await setupCacheComponents(engine, provider);
 
   const mainOrigin = await oneHost(main, 'main');
   Object.assign(process.env, {

@@ -14,20 +14,25 @@ import { Card, type Look } from './card.js';
 import { connectionOf, tenantIdOf, type Connection } from './config.js';
 import { FlowNotice, queryOf, tryAgain } from './flow-page.js';
 import { answerHere } from './flow-answer-action.js';
-import { AnswerForm } from './flow-answer-form.js';
+import { AnswerFields, AnswerForm } from './flow-answer-form.js';
 import type { Answered } from './flow-answer.js';
 import type { FlowPageProps } from './flow-sign-in.js';
 import { answerSignOut } from './flow-sign-out-answer.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
+import { streamed } from './streamed.js';
 import { report } from './upstream.js';
 
 /**
  * The page that `oauth2_logout_url` names, where another application sends a person who signs out
  * there. It asks, and only a press of a button answers: nothing happens because it was opened.
  */
-export async function SignOut({ auth, searchParams, layout = 'page' }: FlowPageProps) {
+export function SignOut(props: FlowPageProps) {
+  return streamed(SignOutPage, props);
+}
+
+async function SignOutPage({ auth, searchParams, layout = 'page' }: FlowPageProps) {
   // Before anything that could be caught: it keeps the page from being built ahead of a request.
   await connection();
   const { options } = auth[internals];
@@ -148,43 +153,43 @@ async function requestPage(
     return (
       <>
         {referrer}
-        <Card
-          {...look}
-          language={language}
-          heading={words.applicationHeading(name)}
-          // Only what is known to be so.
-          lead={session === 'here' ? words.stillSignedIn(look.appName) : words.goBackNow}
-        >
-          <AnswerForm
-            key={challenge}
-            action={action}
+        <AnswerForm key={challenge} action={action}>
+          <Card
+            {...look}
             language={language}
-            buttons={[{ answer: 'reject', text: words.backTo(name) }]}
-          />
-        </Card>
+            heading={words.applicationHeading(name)}
+            // Only what is known to be so.
+            lead={session === 'here' ? words.stillSignedIn(look.appName) : words.goBackNow}
+          >
+            <AnswerFields
+              language={language}
+              buttons={[{ answer: 'reject', text: words.backTo(name) }]}
+            />
+          </Card>
+        </AnswerForm>
       </>
     );
   }
   return (
     <>
       {referrer}
-      <Card
-        {...look}
-        language={language}
-        heading={words.everythingHeading}
-        lead={words.asked(name)}
-      >
-        <p className="ae-text">{words.everything(look.appName)}</p>
-        <AnswerForm
-          key={challenge}
-          action={action}
+      <AnswerForm key={challenge} action={action}>
+        <Card
+          {...look}
           language={language}
-          buttons={[
-            { answer: 'accept', text: words.accept },
-            { answer: 'reject', text: words.stay },
-          ]}
-        />
-      </Card>
+          heading={words.everythingHeading}
+          lead={words.asked(name)}
+        >
+          <p className="ae-text">{words.everything(look.appName)}</p>
+          <AnswerFields
+            language={language}
+            buttons={[
+              { answer: 'accept', text: words.accept },
+              { answer: 'reject', text: words.stay },
+            ]}
+          />
+        </Card>
+      </AnswerForm>
     </>
   );
 }

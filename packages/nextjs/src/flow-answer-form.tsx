@@ -5,7 +5,16 @@
 // and is redirected. With one, the address comes back here and the tab is sent there, so that
 // what auth-engine is asked for is a navigation from this page.
 import { browserFlowMessages, messages, type Language } from '@katipwork/auth-engine-core';
-import { useActionState, useEffect, useRef, useState, type SubmitEvent } from 'react';
+import {
+  createContext,
+  use,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from 'react';
 import type { Answered } from './flow-answer.js';
 
 /** How long a second press is held back, as on the forms of a flow. */
@@ -33,21 +42,28 @@ const said = (answered: Answered, language: Language, unavailable: string | unde
   }
 };
 
+interface Answering {
+  answered: Answered;
+  sent: boolean;
+  /** How the box "remember" was last left, once it was touched. */
+  choice: boolean | undefined;
+  choose: (choice: boolean) => void;
+}
+
+const Answering = createContext<Answering | null>(null);
+
+/**
+ * The form is around the whole card, with `AnswerFields` somewhere in it. React draws a form of a
+ * Server Action only once it has encoded what the action closes over, and with Cache Components on
+ * it sends what waited apart from the rest, in a hidden element of its own: a form inside the card
+ * would be left out of it where there is no script.
+ */
 export function AnswerForm({
   action,
-  language,
-  buttons,
-  rememberLabel,
-  unavailable,
+  children,
 }: {
   action: (previous: Answered, form: FormData) => Promise<Answered>;
-  language: Language;
-  /** The first is the main thing to do. */
-  buttons: { answer: 'accept' | 'reject'; text: string }[];
-  /** The words of a box "remember", ticked to begin with. No box without them. */
-  rememberLabel?: string;
-  /** Said where the set-up does not allow the answer. */
-  unavailable?: string;
+  children: ReactNode;
 }) {
   const [answered, post] = useActionState(action, {});
   const [sent, setSent] = useState(false);
@@ -84,7 +100,30 @@ export function AnswerForm({
   };
 
   return (
-    <form className="ae-form" action={post} onSubmit={submit}>
+    <form action={post} onSubmit={submit}>
+      <Answering value={{ answered, sent, choice, choose: setChoice }}>{children}</Answering>
+    </form>
+  );
+}
+
+export function AnswerFields({
+  language,
+  buttons,
+  rememberLabel,
+  unavailable,
+}: {
+  language: Language;
+  /** The first is the main thing to do. */
+  buttons: { answer: 'accept' | 'reject'; text: string }[];
+  /** The words of a box "remember", ticked to begin with. No box without them. */
+  rememberLabel?: string;
+  /** Said where the set-up does not allow the answer. */
+  unavailable?: string;
+}) {
+  const { answered, sent, choice, choose } = use(Answering)!;
+
+  return (
+    <div className="ae-form">
       {/* There from the start, so that a screen reader watches it. */}
       <div className="ae-alert" role="alert">
         {said(answered, language, unavailable)}
@@ -96,7 +135,7 @@ export function AnswerForm({
             name="remember"
             // Where there is no script, the answer to the post says how it was.
             defaultChecked={choice ?? answered.remember ?? true}
-            onChange={(event) => setChoice(event.target.checked)}
+            onChange={(event) => choose(event.target.checked)}
           />
           {rememberLabel}
         </label>
@@ -116,6 +155,6 @@ export function AnswerForm({
           </button>
         ))}
       </div>
-    </form>
+    </div>
   );
 }

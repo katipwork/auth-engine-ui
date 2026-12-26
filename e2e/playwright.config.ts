@@ -18,5 +18,17 @@ export default defineConfig({
       testMatch: 'flows/**/*.spec.ts',
       use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
     },
+    // Every page once, and the ways in that differ, in the application built with Cache
+    // Components on: with a script and without one.
+    {
+      name: 'cache-on',
+      testMatch: '**/tests/cache-on/*.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'cache-on-no-js',
+      testMatch: '**/tests/cache-on/*.spec.ts',
+      use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
+    },
   ],
 });

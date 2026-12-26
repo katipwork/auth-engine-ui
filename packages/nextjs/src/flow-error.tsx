@@ -3,6 +3,7 @@ import type { Layout } from './card.js';
 import { FlowNotice, queryOf, type SearchParams } from './flow-page.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
+import { streamed } from './streamed.js';
 import { report } from './upstream.js';
 
 const codes = [
@@ -12,16 +13,18 @@ const codes = [
   'rate_limited',
 ];
 
-/** The page that `browser_error_url` names: auth-engine sends a browser there with `?error=`. */
-export async function FlowError({
-  auth,
-  searchParams,
-  layout = 'page',
-}: {
+interface FlowErrorProps {
   auth: AuthEngine;
   searchParams: SearchParams;
   layout?: Layout;
-}) {
+}
+
+/** The page that `browser_error_url` names: auth-engine sends a browser there with `?error=`. */
+export function FlowError(props: FlowErrorProps) {
+  return streamed(ErrorPage, props);
+}
+
+async function ErrorPage({ auth, searchParams, layout = 'page' }: FlowErrorProps) {
   const { language, brand } = await tenantPage(auth);
   const { error } = await queryOf('FlowError', searchParams);
   // Only a code that is known is written to the log: anybody can write the query.

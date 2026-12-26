@@ -1,5 +1,6 @@
 dist/
 .next/
+.next-cache-components/
 .nx/
 next-env.d.ts
 pnpm-lock.yaml
