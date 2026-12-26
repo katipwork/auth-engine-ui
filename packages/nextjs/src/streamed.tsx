@@ -10,8 +10,11 @@ import './streamed.css';
  * that is needed `next build` fails.
  */
 function cacheComponentsOff() {
-  const env = process.env as { __NEXT_CACHE_COMPONENTS?: unknown };
-  return String(env.__NEXT_CACHE_COMPONENTS) === 'false';
+  // In one expression, which is what a bundler replaces.
+  return (
+    String((process.env as { __NEXT_CACHE_COMPONENTS?: unknown }).__NEXT_CACHE_COMPONENTS) ===
+    'false'
+  );
 }
 
 /**
