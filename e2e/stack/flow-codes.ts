@@ -15,7 +15,7 @@ export const codeUsers = [
   'here',
   'used',
   'light',
-  'dark',
+  'resend',
 ];
 /** The numbers of each project that has an account. */
 export const codeNumbers = {

@@ -156,7 +156,7 @@ test('a code pasted with a space in it uses up no try', async ({ page }, info) =
 });
 
 test('another code is asked for, at once or when the countdown is over', async ({ page }, info) => {
-  const email = addressOf('dark', info);
+  const email = addressOf('resend', info);
   if (hasScript(info)) await page.clock.install();
   await askByEmail(page, info, email);
   const posts = posted(page);
