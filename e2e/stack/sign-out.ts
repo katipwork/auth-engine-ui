@@ -20,9 +20,10 @@ export async function setupSignOut(
   const gate = await startGate(enginePort);
   onStop(gate.stop);
 
-  const tenant = async () => {
+  const tenant = async (configuration: object = {}) => {
     const created = await createTenant(engineUrl, engine.instanceCredential, {
       session_cookie: 'enabled',
+      ...configuration,
     });
     for (const project of projects) {
       for (const name of ['ada', 'grace']) {
@@ -33,24 +34,34 @@ export async function setupSignOut(
       rate_limits: {
         browser_flow_by_client_address: 5000,
         sign_in_by_client_address: 1000,
+        reset_request_by_client_address: 1000,
+        reset_token_by_client_address: 1000,
         oauth2_authorize_by_client_address: 5000,
         oauth2_challenge_by_client_address: 1000,
+        sms_by_client_address: 1000,
       },
     });
     return created;
   };
   type Tenant = Awaited<ReturnType<typeof tenant>>;
 
-  const register = async (created: Tenant, name: string) => {
+  /** `registration` is what differs from a Client that asks for no consent. */
+  const register = async (
+    created: Tenant,
+    name: string,
+    registration: { redirectUri?: string; scope?: string[]; skip_consent?: boolean } = {},
+  ) => {
+    const { redirectUri = `${other.origin}/callback`, ...rest } = registration;
     const response = await fetch(`${engineUrl}/v1/admin/oauth2/clients`, {
       method: 'POST',
       headers: { 'X-Auth-Engine-Key': created.secretKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         client_name: name,
-        redirect_uris: [`${other.origin}/callback`],
+        redirect_uris: [redirectUri],
         post_logout_redirect_uris: [`${other.origin}/left`],
         scope: ['openid'],
         skip_consent: true,
+        ...rest,
       }),
     });
     if (!response.ok) throw new Error(`Registering ${name}: ${await response.text()}`);
@@ -60,7 +71,7 @@ export async function setupSignOut(
       id: client.client_id,
       secret: client.client_secret,
     });
-    return client.client_id;
+    return client;
   };
 
   /** This site of one Tenant: its pages and `/v1/` on one host, and the Tenant told of them. */
@@ -84,7 +95,7 @@ export async function setupSignOut(
       browser_default_return_url: `${origin}/flows/account`,
       browser_error_url: `${origin}/flows/error`,
       oauth2_provider: 'enabled',
-      // Never reached: the Clients skip consent.
+      // Reached by the Clients that do not skip consent.
       oauth2_consent_url: `${origin}/flows/consent`,
       oauth2_logout_url: `${origin}/flows/logout`,
     });
@@ -94,7 +105,7 @@ export async function setupSignOut(
   // Everything is signed out of, but for one application.
   const some = await tenant();
   await register(some, 'Forum');
-  const shop = await register(some, 'Shop');
+  const { client_id: shop } = await register(some, 'Shop');
   // Every application signs out of itself only.
   const all = await tenant();
   await register(all, 'Blog');
@@ -106,4 +117,6 @@ export async function setupSignOut(
     E2E_SIGN_OUT_ISSUER_URL: engineUrl,
     E2E_SIGN_OUT_GATE_URL: `http://127.0.0.1:${gate.port}`,
   });
+  // For the tests of consent, which need the same kind of Tenant, application and site.
+  return { engineUrl, other, tenant, register, site };
 }

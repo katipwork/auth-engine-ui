@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
+import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
@@ -144,7 +145,8 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   const secondOrigin = await oneHost(second, 'second');
   await second.configure({ browser_sign_up_url: `${secondOrigin}/flows/login` });
 
-  await setupSignOut(engine, onStop, { projects: flowProjects, password });
+  const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
+  await setupConsent(engine, onStop, provider);
 
   Object.assign(process.env, {
     E2E_FLOWS_LOGS: logs,

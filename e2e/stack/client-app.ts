@@ -48,12 +48,17 @@ export async function startClientApp() {
           client_id: client.id,
           response_type: 'code',
           redirect_uri: `${origin}/callback`,
-          scope: 'openid',
+          scope: searchParams.get('scope') ?? 'openid',
           state,
           nonce: random(),
           code_challenge: createHash('sha256').update(verifier).digest('base64url'),
           code_challenge_method: 'S256',
         });
+        // What a request may carry besides, as the test gives it.
+        for (const extra of ['login_hint', 'prompt', 'ui_locales']) {
+          const value = searchParams.get(extra);
+          if (value) query.set(extra, value);
+        }
         return go(`${client.issuer}/oauth2/auth?${query}`);
       }
       if (pathname === '/callback') {
