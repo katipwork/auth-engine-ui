@@ -1,5 +1,6 @@
 import type { components } from './api.js';
 import type { BrowserFlow } from './browser-flow.js';
+import type { ConsentRequest, OwnUser } from './consent.js';
 import type { Language } from './messages.js';
 import type { LogoutRequest } from './sign-out.js';
 
@@ -95,6 +96,9 @@ const resultOf = (answer: Record<string, unknown>): SignInResult => {
 
 const logoutPath = (challenge: string) =>
   `/oauth2/logout-requests/${encodeURIComponent(challenge)}`;
+
+const consentPath = (challenge: string) =>
+  `/oauth2/consent-requests/${encodeURIComponent(challenge)}`;
 
 const redirectOf = ({ redirect_to: to }: Record<string, unknown>) => {
   if (typeof to !== 'string' || !to) throw new AuthEngineError('unexpected_response');
@@ -262,6 +266,45 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
     /** Ends nothing. The address is where the browser is to be sent. */
     async rejectLogoutRequest(challenge: string): Promise<string> {
       return redirectOf(await request('POST', `${logoutPath(challenge)}/reject`));
+    },
+    async getConsentRequest(challenge: string): Promise<ConsentRequest> {
+      const answer = await request('GET', consentPath(challenge));
+      const { client, requested_scope: scopes, subject, skip } = answer;
+      if (
+        typeof (client as { client_name?: unknown } | null)?.client_name !== 'string' ||
+        !Array.isArray(scopes) ||
+        !scopes.every((scope) => typeof scope === 'string') ||
+        typeof subject !== 'string' ||
+        typeof skip !== 'boolean'
+      ) {
+        throw new AuthEngineError('unexpected_response');
+      }
+      return answer as unknown as ConsentRequest;
+    },
+    /**
+     * Grants the scopes to the Client, for the person whose Session `token` is. The address is
+     * where the browser is to be sent.
+     */
+    async acceptConsentRequest(
+      challenge: string,
+      token: string,
+      body: { grant_scope: string[]; remember: boolean },
+    ): Promise<string> {
+      return redirectOf(
+        await request('POST', `${consentPath(challenge)}/accept`, { token, body }),
+      );
+    },
+    /** The Client is told `access_denied`. The address is where the browser is to be sent. */
+    async rejectConsentRequest(challenge: string): Promise<string> {
+      return redirectOf(await request('POST', `${consentPath(challenge)}/reject`));
+    },
+    async getOwnUser(token: string): Promise<OwnUser> {
+      const answer = await request('GET', '/user', { token });
+      const { id, identifiers } = answer;
+      if (typeof id !== 'string' || !Array.isArray(identifiers)) {
+        throw new AuthEngineError('unexpected_response');
+      }
+      return answer as unknown as OwnUser;
     },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;

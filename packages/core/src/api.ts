@@ -304,6 +304,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth2/consent-requests/{challenge}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOAuth2ConsentRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth2/consent-requests/{challenge}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptOAuth2ConsentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth2/consent-requests/{challenge}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectOAuth2ConsentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOwnUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -550,6 +614,59 @@ export interface components {
         };
         OAuth2RedirectTo: {
             redirect_to: string;
+        };
+        OAuth2ConsentRequest: {
+            challenge: string;
+            client: {
+                client_id: string;
+                client_name: string;
+            };
+            requested_scope: string[];
+            requested_audience: string[];
+            subject: string;
+            skip: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        OAuth2AcceptConsentRequest: {
+            grant_scope?: string[];
+            remember?: boolean;
+            id_token_claims?: {
+                [key: string]: unknown;
+            };
+            access_token_claims?: {
+                [key: string]: unknown;
+            };
+        };
+        OAuth2RejectLoginRequest: {
+            error?: string;
+            error_description?: string;
+        };
+        OwnUser: {
+            id: string;
+            password_set: boolean;
+            identifiers: components["schemas"]["UserIdentifier"][];
+            external_identities: components["schemas"]["OwnExternalIdentity"][];
+            missing_identifier_kinds: components["schemas"]["IdentifierKind"][];
+            second_factor: components["schemas"]["SecondFactor"];
+            traits: Record<string, never>;
+        };
+        OwnExternalIdentity: {
+            id: string;
+            provider: string;
+            email?: string;
+            name?: string;
+            picture?: string;
+            /** Format: date-time */
+            linked_at: string;
+            /** Format: date-time */
+            last_signed_in_at: string;
+        };
+        SecondFactor: {
+            enrolled: boolean;
+            /** Format: date-time */
+            enrolled_at: string | null;
+            recovery_codes_left: number;
         };
     };
     responses: {
@@ -1083,6 +1200,100 @@ export interface operations {
                 };
             };
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    getOAuth2ConsentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuth2ConsentRequest"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    acceptOAuth2ConsentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OAuth2AcceptConsentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuth2RedirectTo"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    rejectOAuth2ConsentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OAuth2RejectLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuth2RedirectTo"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    getOwnUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnUser"];
+                };
+            };
             default: components["responses"]["Failure"];
         };
     };

@@ -32,6 +32,10 @@ const operations = [
   ['get', '/oauth2/logout-requests/{challenge}'],
   ['post', '/oauth2/logout-requests/{challenge}/accept'],
   ['post', '/oauth2/logout-requests/{challenge}/reject'],
+  ['get', '/oauth2/consent-requests/{challenge}'],
+  ['post', '/oauth2/consent-requests/{challenge}/accept'],
+  ['post', '/oauth2/consent-requests/{challenge}/reject'],
+  ['get', '/user'],
 ];
 
 const [source, release] = process.argv.slice(2);

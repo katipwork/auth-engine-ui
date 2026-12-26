@@ -772,6 +772,158 @@
           }
         }
       }
+    },
+    "/oauth2/consent-requests/{challenge}": {
+      "get": {
+        "operationId": "getOAuth2ConsentRequest",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2ConsentRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/oauth2/consent-requests/{challenge}/accept": {
+      "post": {
+        "operationId": "acceptOAuth2ConsentRequest",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuth2AcceptConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2RedirectTo"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/oauth2/consent-requests/{challenge}/reject": {
+      "post": {
+        "operationId": "rejectOAuth2ConsentRequest",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuth2RejectLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuth2RedirectTo"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "operationId": "getOwnUser",
+        "security": [
+          {
+            "tenantKey": [],
+            "sessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUser"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1704,6 +1856,194 @@
         "properties": {
           "redirect_to": {
             "type": "string"
+          }
+        }
+      },
+      "OAuth2ConsentRequest": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "client",
+          "requested_scope",
+          "requested_audience",
+          "subject",
+          "skip",
+          "expires_at"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "client": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "client_name"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string"
+              },
+              "client_name": {
+                "type": "string"
+              }
+            }
+          },
+          "requested_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requested_audience": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subject": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuth2AcceptConsentRequest": {
+        "type": "object",
+        "properties": {
+          "grant_scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remember": {
+            "type": "boolean"
+          },
+          "id_token_claims": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "access_token_claims": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "OAuth2RejectLoginRequest": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "error_description": {
+            "type": "string"
+          }
+        }
+      },
+      "OwnUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "identifiers",
+          "external_identities",
+          "password_set",
+          "second_factor",
+          "missing_identifier_kinds",
+          "traits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "password_set": {
+            "type": "boolean"
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserIdentifier"
+            }
+          },
+          "external_identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnExternalIdentity"
+            }
+          },
+          "missing_identifier_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKind"
+            }
+          },
+          "second_factor": {
+            "$ref": "#/components/schemas/SecondFactor"
+          },
+          "traits": {
+            "type": "object"
+          }
+        }
+      },
+      "OwnExternalIdentity": {
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "linked_at",
+          "last_signed_in_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          },
+          "linked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_signed_in_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SecondFactor": {
+        "type": "object",
+        "required": [
+          "enrolled",
+          "enrolled_at",
+          "recovery_codes_left"
+        ],
+        "properties": {
+          "enrolled": {
+            "type": "boolean"
+          },
+          "enrolled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
           }
         }
       }

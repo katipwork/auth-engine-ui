@@ -113,3 +113,12 @@ export {
   type SignOutSetting,
 } from './sign-out.js';
 export { flowSecondStepMessages, secondStepFlowError } from './flow-second-step.js';
+export {
+  addressesOf,
+  consentMessages,
+  isConsentChallenge,
+  type ConsentMessages,
+  type ConsentRequest,
+  type OwnUser,
+} from './consent.js';
+export { clientFlowMessages, type ClientFlowMessages } from './client-flow-messages.js';
