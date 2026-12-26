@@ -340,18 +340,25 @@ test('a strict style-src leaves the page as it is', async ({ page }, info) => {
   expect(refused).toEqual([]);
 });
 
-test('the rule of Tailwind CSS for what is hidden does not win', async ({ page }, info) => {
-  // As its preflight has it, in the layers that it declares, ahead of every other stylesheet.
-  const preflight =
-    '<style>@layer theme, base, components, utilities; @layer base ' +
-    "{ [hidden]:where(:not([hidden='until-found'])) { display: none !important; } }</style>";
-  await reload(page, info, (answer) => {
-    answer.body = answer.body.replace('<head>', `<head>${preflight}`);
-  });
-  await ready(page, info);
-  // That it was put there: without it this would try nothing.
-  expect(await page.content()).toContain('@layer theme, base');
+// As its preflight has it, in the layers that it declares. `create-next-app` puts them ahead of
+// the stylesheets of this library; an application may also load them after.
+for (const [where, tag] of [
+  ['ahead of', '<head>'],
+  ['after', '</head>'],
+] as const) {
+  test(`the rule of Tailwind CSS does not win, ${where} the library`, async ({ page }, info) => {
+    const preflight =
+      '<style>@layer theme, base, components, utilities; @layer base ' +
+      "{ [hidden]:where(:not([hidden='until-found'])) { display: none !important; } }</style>";
+    await reload(page, info, (answer) => {
+      answer.body = answer.body.replace(tag, tag === '<head>' ? tag + preflight : preflight + tag);
+    });
+    await ready(page, info);
+    // That it was put there: without it this would try nothing.
+    expect(await page.content()).toContain('@layer theme, base');
 
-  await expect(submitButton(page)).toBeVisible();
-  await inPlace(page);
-});
+    await expect(submitButton(page)).toBeVisible();
+    await inPlace(page);
+    await expect(page.locator('body')).toHaveCSS('margin', '0px');
+  });
+}
