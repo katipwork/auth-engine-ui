@@ -103,6 +103,8 @@ export function EmailCodeForm({
 
 // Of the number as it was posted and as it was typed, so that the field can show the second.
 const sentAs = (flowId: string) => `ae-phone:${flowId}`;
+// The id of a flow is the last part of the path of its `action`.
+const flowIdOf = (action: string) => action.slice(action.lastIndexOf('/') + 1);
 
 /** What the tab keeps of a flow. A browser may refuse, and then nothing is kept. */
 function kept(key: string): Record<string, string> {
@@ -252,7 +254,11 @@ export function CodeFlowForm({
     // auth-engine takes six digits and nothing between them.
     const code = readCode(input.value);
     setIncomplete(code ? undefined : true);
-    if (code) return postAs(event.currentTarget, 'code', code);
+    if (code) {
+      // The number that was typed has served.
+      keep(sentAs(flowIdOf(action)), {});
+      return postAs(event.currentTarget, 'code', code);
+    }
     event.preventDefault();
     input.focus();
   };
@@ -362,6 +368,16 @@ export function WayLinks({
     }
     keep(key, values);
   });
+
+  useEffect(() => {
+    // Once a form of this step is really posted, what was typed on another has served. The
+    // window hears of a submit after the form has had its say, which may have been to hold it.
+    const drop = (event: Event) => {
+      if (!event.defaultPrevented) keep(key, {});
+    };
+    window.addEventListener('submit', drop);
+    return () => window.removeEventListener('submit', drop);
+  }, [key]);
 
   const take = () => {
     const values = kept(key);

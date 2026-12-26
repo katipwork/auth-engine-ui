@@ -13,6 +13,7 @@ export const codeUsers = [
   'link',
   'elsewhere',
   'here',
+  'reset',
   'used',
   'light',
   'resend',
@@ -44,6 +45,8 @@ export async function setupFlowCodes(
         sign_in_by_client_address: 1000,
         sms_by_client_address: 1000,
         sign_in_code_by_client_address: 1000,
+        reset_request_by_client_address: 1000,
+        reset_token_by_client_address: 1000,
       },
     });
     return created;
@@ -77,9 +80,13 @@ export async function setupFlowCodes(
     captcha: { secret_key: 'browser-tests', operations: ['sign_in_code'] },
   });
 
+  const codesOrigin = await oneHost(codes, 'codes', { EXAMPLE_DEFAULT_COUNTRY: 'TH' });
+  // A forgotten password too, whose notice every way has to say.
+  await codes.configure({ browser_password_reset_url: `${codesOrigin}/flows/forgot-password` });
+
   Object.assign(process.env, {
     E2E_FLOWS_GUARDED_URL: await oneHost(guarded, 'guarded'),
-    E2E_FLOWS_CODES_URL: await oneHost(codes, 'codes', { EXAMPLE_DEFAULT_COUNTRY: 'TH' }),
+    E2E_FLOWS_CODES_URL: codesOrigin,
     E2E_FLOWS_PHONE_URL: await oneHost(phoneOnly, 'phone'),
     E2E_FLOWS_UNSENT_URL: await oneHost(unsent, 'unsent'),
   });

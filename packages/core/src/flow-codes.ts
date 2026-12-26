@@ -67,6 +67,8 @@ export const flowCodeMessages: Record<
   {
     /** Under where the code was sent, for a message that has a link too. */
     hasLink: string;
+    /** At a link that can be used no more. The way on is to sign in again. */
+    brokenLink: string;
     /** At the link of a message, in a browser where somebody is signed in. */
     signedInAlready: string;
     /**
@@ -78,14 +80,16 @@ export const flowCodeMessages: Record<
 > = {
   en: {
     hasLink: 'You can also open the link in the email',
+    brokenLink: 'This link can no longer be used. Go back and sign in again',
     signedInAlready:
-      'Somebody is signed in already in this browser. Continuing takes the place of that',
+      'This browser is signed in already. Continuing switches to the account of this link',
     wait: (seconds) => `Not yet. You can try again in ${duration.en(seconds)}`,
   },
   th: {
     hasLink: 'หรือเปิดลิงก์ในอีเมลก็ได้',
-    signedInAlready: 'มีคนเข้าสู่ระบบในเบราว์เซอร์นี้อยู่แล้ว ถ้าทำต่อจะเข้าสู่ระบบแทนที่',
-    wait: (seconds) => `ยังทำตอนนี้ไม่ได้ ลองใหม่ได้ในอีก ${duration.th(seconds)}`,
+    brokenLink: 'ลิงก์นี้ใช้ไม่ได้แล้ว กลับไปเข้าสู่ระบบใหม่อีกครั้ง',
+    signedInAlready: 'เบราว์เซอร์นี้เข้าสู่ระบบอยู่แล้ว ถ้ากดต่อจะเปลี่ยนไปใช้บัญชีของลิงก์นี้',
+    wait: (seconds) => `ต้องรอก่อน ลองใหม่ได้ในอีก ${duration.th(seconds)}`,
   },
 };
 
@@ -105,7 +109,7 @@ export function codeFlowError(
     case 'invalid_credentials':
     case 'invalid_code':
       if (step === 'code') return { field: 'code', message: words.wrongCode };
-      if (step === 'link') return { message: words.brokenLink };
+      if (step === 'link') return { message: flowCodeMessages[language].brokenLink };
       break;
     case 'rate_limited':
       if (step === 'code' && error.retry_after_seconds !== undefined) {

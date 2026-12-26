@@ -9,9 +9,11 @@ import { expectLogged, hasScript, password } from './support.js';
 const sessionCookie = '__Host-auth_engine_session';
 const wrongCode =
   'That code does not work. Check the latest one you received, or ask for a new one';
-const brokenLink = 'This link no longer works. Ask for a new code to sign in';
+const brokenLink = 'This link can no longer be used. Go back and sign in again';
 const signedInAlready =
-  'Somebody is signed in already in this browser. Continuing takes the place of that';
+  'This browser is signed in already. Continuing switches to the account of this link';
+const resetDone =
+  'Your password is set and every device is signed out. Sign in with the new password';
 
 const addressOf = (name: string, info: TestInfo) => `${name}-${info.project.name}@example.com`;
 const numbersOf = (info: TestInfo) => codeNumbers[info.project.name as keyof typeof codeNumbers];
@@ -24,6 +26,10 @@ const link = (page: Page, name: string) => page.getByRole('link', { name, exact:
 const session = async (page: Page) =>
   (await page.context().cookies()).find(({ name }) => name === sessionCookie);
 const otherCode = (code: string) => (code === '000000' ? '111111' : '000000');
+
+/** What the tab keeps of what was typed. */
+const kept = (page: Page) =>
+  page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('ae-')));
 
 /** A form that the script has taken over says for itself what is missing in it. */
 async function ready(page: Page, info: TestInfo) {
@@ -215,6 +221,8 @@ test('a number typed as it is written in the default country gets a code by SMS'
 }, info) => {
   const number = numbersOf(info).sms;
   await begin(page, info);
+  // Kept on the way to the phone, which has no field for it.
+  await emailField(page).fill('typed@example.com');
   await choosePhone(page, info);
   await expect(phoneField(page)).toHaveAttribute('type', 'tel');
   await expect(phoneField(page)).toHaveAccessibleDescription(
@@ -235,11 +243,33 @@ test('a number typed as it is written in the default country gets a code by SMS'
   await expect(
     page.getByText(`If an account uses this number, we sent a code to ${number}`),
   ).toBeVisible();
+  // With a script, only the number as it was typed, for the way back.
+  expect(await kept(page)).toEqual(
+    hasScript(info) ? [expect.stringMatching(/^ae-phone:flw_/)] : [],
+  );
   // An SMS has no link.
   await expect(page.getByText('open the link')).toHaveCount(0);
   await expect(button(page, 'Use another number')).toBeVisible();
   await confirm(page, (await message(number)).code!);
   await signedIn(page);
+  expect(await kept(page)).toEqual([]);
+});
+
+test('nothing that was typed stays in the tab after signing in with a password', async ({
+  page,
+}, info) => {
+  await begin(page, info);
+  await choosePhone(page, info);
+  await phoneField(page).fill('081 999');
+  await choose(page, info, 'Use email instead', 'Sign in');
+  expect(await kept(page)).toHaveLength(hasScript(info) ? 1 : 0);
+
+  await emailField(page).fill(addressOf('same', info));
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await button(page, 'Sign in').click();
+
+  await signedIn(page);
+  expect(await kept(page)).toEqual([]);
 });
 
 test('a number that is none, or is not sent to, is said under its field', async ({
@@ -473,6 +503,42 @@ test('a wrong password is still said on the form of the password', async ({ page
 
   await expect(alert(page)).toHaveText('The email or password is not right');
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+});
+
+test('every way says that the password was set, after a reset', async ({ page }, info) => {
+  const email = addressOf('reset', info);
+  const notice = page.locator('.ae-notice');
+  await begin(page, info);
+  await link(page, 'Forgot password?').click();
+  await emailField(page).fill(email);
+  await button(page, 'Send link').click();
+  await expect(heading(page, 'Check your email')).toBeVisible();
+  await page.goto((await message(email)).link!);
+  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+  await page.getByLabel('New password', { exact: true }).fill('a password chosen anew');
+  await button(page, 'Save password').click();
+  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await ready(page, info);
+  await expect(notice).toHaveText(resetDone);
+  await expect(link(page, 'Forgot password?')).toBeVisible();
+
+  await chooseEmail(page, info);
+  await expect(notice).toHaveText(resetDone);
+  await expect(heading(page, 'Get a code by email')).toHaveAccessibleDescription(
+    new RegExp(resetDone),
+  );
+  // It is of the password form alone.
+  await expect(link(page, 'Forgot password?')).toHaveCount(0);
+
+  await choose(page, info, 'Use a password instead', 'Sign in');
+  await expect(notice).toHaveText(resetDone);
+  await choosePhone(page, info);
+  await expect(notice).toHaveText(resetDone);
+  // Refused, the flow has not gone on, and the answer is shown on the form that was sent.
+  await phoneField(page).fill('+12133734253');
+  await button(page, 'Send code').click();
+  await expect(phoneField(page)).toHaveAccessibleDescription(/We cannot send a code/);
+  await expect(notice).toHaveText(resetDone);
 });
 
 test('a Tenant of phone numbers only starts with the phone', async ({ page }, info) => {

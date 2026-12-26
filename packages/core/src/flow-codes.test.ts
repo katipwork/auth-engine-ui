@@ -92,7 +92,7 @@ describe('what was wrong', () => {
   it('speaks of the code at the step of a code, and of the link at that of a link', () => {
     for (const code of ['invalid_credentials', 'invalid_code']) {
       expect(said(code, 'code')).toEqual({ field: 'code', message: messages.en.wrongCode });
-      expect(said(code, 'link')).toEqual({ message: messages.en.brokenLink });
+      expect(said(code, 'link')).toEqual({ message: flowCodeMessages.en.brokenLink });
     }
     expect(said('invalid_credentials', 'credentials').message).toBe(messages.en.wrongCredentials);
   });

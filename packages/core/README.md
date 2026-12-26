@@ -20,6 +20,8 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `beginPasswordResetUrl`  | the address that begins a password reset through a Browser Flow            |
 | `resetFlowErrorMessage`  | what was wrong at a step of a reset or invitation flow                     |
 | `browserFlowMessages`    | the words that pages of Browser Flows add                                  |
+| `flowWayOf`, `flowWays`  | which form a flow is drawn with, and the ways it can be drawn with         |
+| `codeFlowError`          | what was wrong at a step of a code or a link; `flowCodeMessages` its words |
 | `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`     | the words of the second step                                               |
 | `signUpMessages`         | the words of signing up                                                    |

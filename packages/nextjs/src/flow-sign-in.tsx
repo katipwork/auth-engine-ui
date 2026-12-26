@@ -3,6 +3,7 @@ import {
   browserFlowCookies,
   browserFlowMessages,
   codeFlowError,
+  flowCodeMessages,
   flowCookieName,
   flowWayOf,
   flowWays,
@@ -22,8 +23,9 @@ import type { ReactNode } from 'react';
 import { Card, type Layout, type Look } from './card.js';
 import { tenantIdOf } from './config.js';
 import { WayLinks } from './flow-code-forms.js';
-import { CodeStep, CodeWay, drawnWays, LinkStep, reportFlowError } from './flow-code-steps.js';
+import { CodeStep, CodeWay, LinkStep, reportFlowError } from './flow-code-steps.js';
 import {
+  drawnWays,
   failureMessage,
   FlowNotice,
   queryOf,
@@ -215,7 +217,7 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
           lead: words.linkLead,
           confirm: words.signIn,
           back: words.backToSignIn,
-          broken: words.brokenLink,
+          broken: flowCodeMessages[language].brokenLink,
           notAvailable: words.notAvailable,
         }}
       />
@@ -264,6 +266,13 @@ function Credentials({
   reportFlowError(flow);
   // Chosen since the answer, so that the person is taken to the top of a new screen.
   const chosen = query.way === way;
+  // Why the person is here, after a password was set: said on whichever way is shown.
+  const set = notice ? (
+    <div className="ae-notice" role="status" id="flow-notice">
+      {notice === 'password_changed' ? reset.resetDone : reset.invitationDone}
+    </div>
+  ) : null;
+  const read = notice ? 'flow-notice flow-message' : 'flow-message';
   const links = <WayLinks flowId={query.id} links={otherWays(flow, way, query.id)} />;
   if (way !== 'password') {
     const { defaultCountry } = auth[internals].options;
@@ -273,7 +282,9 @@ function Credentials({
         flow={flow}
         flowId={query.id}
         error={error}
-        focusHeading={chosen}
+        notice={set}
+        // Read with the heading where no field takes the focus to be described by it.
+        focusOn={chosen || (notice && !error) ? read : undefined}
         defaultCountry={
           defaultCountry && isPhoneCountry(defaultCountry) ? defaultCountry : undefined
         }
@@ -288,17 +299,13 @@ function Credentials({
       language={language}
       heading={messages[language].signIn}
       lead={messages[language].signInLead}
-      {...(chosen ? { focusOn: 'flow-message' } : {})}
+      {...(chosen ? { focusOn: read } : {})}
       {...look}
     >
       {/* There from the start, so that the field with the focus can be described by it. */}
-      {/* Why the person is here, after a password was set. The field with the focus is described
-          by it, so that it is read out, until there is something wrong to say instead. */}
-      {notice ? (
-        <div className="ae-notice" role="status" id="flow-notice">
-          {notice === 'password_changed' ? reset.resetDone : reset.invitationDone}
-        </div>
-      ) : null}
+      {/* The field with the focus is described by it, so that it is read out, until there is
+          something wrong to say instead. */}
+      {set}
       {/* There from the start, so that the field with the focus can be described by it. */}
       <div className="ae-alert" role="alert" id="flow-message">
         {error ? codeFlowError(error, flow.step, language).message : null}
@@ -309,7 +316,7 @@ function Credentials({
         action={flow.action}
         csrfToken={flow.csrf_token}
         email={values['email'] ?? ''}
-        describedBy={error ? 'flow-message' : notice ? 'flow-notice' : undefined}
+        describedBy={error ? 'flow-message' : notice && !chosen ? 'flow-notice' : undefined}
         forgotPasswordUrl={flow.password_reset_url}
       />
       {links}

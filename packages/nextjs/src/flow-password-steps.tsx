@@ -9,7 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
-import { reportOnce } from './flow-page.js';
+import { drawnWays, reportOnce } from './flow-page.js';
 import { ForgotPasswordFlowForm, NewPasswordFlowForm } from './flow-password-step-forms.js';
 import { report } from './upstream.js';
 
@@ -35,11 +35,7 @@ export function drawPasswordStep(flow: BrowserFlow, look: Look): ReactNode {
   const { kind, step } = flow;
   if (kind !== 'password_reset' && kind !== 'invitation') return null;
   // Such as `cancel`, which a later step of this library draws.
-  for (const { method } of flow.methods) {
-    if (drawn[step] && !drawn[step].includes(method)) {
-      reportOnce(`The way "${method}" of a flow is not drawn yet.`);
-    }
-  }
+  if (drawn[step]) drawnWays(flow, drawn[step]);
   switch (step) {
     case 'password_reset':
       return <Ask flow={flow} look={look} />;

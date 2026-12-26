@@ -17,13 +17,13 @@ It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 the rest of this document describes, will be removed once Browser Flows have all of them. So far
 `/flows` has: **signing in** (with an email address and a password, with a code sent by email or
 SMS, or with the link in that email), **a forgotten password** and **an invitation**. Both can be
-used in one
-application, each on pages of its own.
+used in one application, each on pages of its own.
 
 auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
 and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
 only helps: it shows the password, says what is missing, holds back a second press, reads a phone
-number and counts down to the next code. No forwarding route is needed. It needs **auth-engine 0.5.0 or newer**.
+number and counts down to the next code. No forwarding route is needed. It needs **auth-engine
+0.5.0 or newer**.
 
 ### The application
 
@@ -93,6 +93,34 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
        "browser_default_return_url": "https://app.example.com/account",
        "browser_error_url": "https://app.example.com/auth-error"}'
 ```
+
+### Codes by email and SMS, and the link in the email
+
+The page offers what the Tenant has turned on: a code by email where `identifier_kinds` lists
+`email` and `email_code_sign_in` is `enabled`, a code by SMS where it lists `phone`. A Tenant of
+phone numbers only has no password form. Each way is a form of its own, which a link leads to with
+`?way=` added to the address of the flow.
+
+The Tenant needs a sender for its email (SMTP, or the HTTP Sender). SMS always goes through the
+HTTP Sender, to the numbers that `sms_allowed_prefixes` allows.
+
+**`sign_in_link_url` is not needed**, and has no part in a flow: the link in the email of a flow
+goes to auth-engine at `/v1/` on the origin of your pages, which sends the browser on to
+`browser_sign_in_url`. So `/v1/` has to be answered on that origin, as behind the proxy below, or
+in development with the rewrite below.
+
+**Phone numbers.** auth-engine takes `+66812345678` only. With `defaultCountry` set, a script
+turns `081 234 5678` into that form as the form is sent. Without a script the field shows an
+example with the country code.
+
+**Without a script** also: "Send again" is always there, and auth-engine answers with the wait; an
+address typed on one way is typed again on the next; and the browser holds back a code that is not
+six digits, as auth-engine takes no space or dash in it.
+
+A way to a code that the Tenant guards with CAPTCHA is left out, and the log says so.
+
+The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
+was sent is shown on the password form, also when it was a code that was asked for.
 
 ### A forgotten password and an invitation
 
@@ -223,33 +251,6 @@ auth-engine counts wrong passwords by it, so that a client that writes another g
 
 Without the rewrite, `browserUrl: 'http://localhost:8080'` in `createAuthEngine` runs the pages and
 auth-engine on two ports of `localhost`, where the links of the emails do not open.
-
-### Codes by email and SMS, and the link in the email
-
-The page offers what the Tenant has turned on: a code by email where `identifier_kinds` lists
-`email` and `email_code_sign_in` is `enabled`, a code by SMS where it lists `phone`. A Tenant of
-phone numbers only has no password form. Each way is a form of its own, which a link leads to with
-`?way=` added to the address of the flow.
-
-The Tenant needs a sender for its email (SMTP, or the HTTP Sender). SMS always goes through the
-HTTP Sender, to the numbers that `sms_allowed_prefixes` allows.
-**`sign_in_link_url` is not needed**, and has no part in a flow: the link in the email of a flow
-goes to auth-engine at `/v1/` on the origin of your pages, which sends the browser on to
-`browser_sign_in_url`. So the link works only where one host serves both, behind a proxy. On
-localhost with two ports the codes work and the link does not.
-
-**Phone numbers.** auth-engine takes `+66812345678` only. With `defaultCountry` set, a script
-turns `081 234 5678` into that form as the form is sent. Without a script the field shows an
-example with the country code.
-
-**Without a script** also: "Send again" is always there, and auth-engine answers with the wait; an
-address typed on one way is typed again on the next; and the browser holds back a code that is not
-six digits, as auth-engine takes no space or dash in it.
-
-A way to a code that the Tenant guards with CAPTCHA is left out, and the log says so.
-
-The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
-was sent is shown on the password form, also when it was a code that was asked for.
 
 ### Headers: what is yours to do
 

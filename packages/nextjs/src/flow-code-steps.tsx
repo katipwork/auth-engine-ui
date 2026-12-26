@@ -3,7 +3,6 @@
 import {
   codeFlowError,
   flowCodeMessages,
-  isGuarded,
   isPersonsError,
   messages,
   type BrowserFlow,
@@ -15,7 +14,7 @@ import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
 import { CodeFlowForm, EmailCodeForm, NewCodeForm, PhoneCodeForm } from './flow-code-forms.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
-import { reportOnce } from './flow-page.js';
+import { drawnWays, reportOnce } from './flow-page.js';
 import './flow-codes.css';
 import { report } from './upstream.js';
 
@@ -32,30 +31,14 @@ export function reportFlowError({ error, kind }: BrowserFlow) {
   report(`A ${kind} flow was answered with "${error.code.replace(/[^\w]/g, '')}".`);
 }
 
-/** The ways of a step that can be drawn. The rest are written to the log. */
-export function drawnWays({ methods }: BrowserFlow, drawn: string[]) {
-  const ways = new Set<string>();
-  for (const method of methods) {
-    if (!drawn.includes(method.method)) {
-      reportOnce(`The way "${method.method}" of a flow is not drawn yet.`);
-    } else if (isGuarded(method)) {
-      reportOnce(
-        `The way "${method.method}" of a flow is guarded with Turnstile, which is not shown yet.`,
-      );
-    } else {
-      ways.add(method.method);
-    }
-  }
-  return ways;
-}
-
 /** The first step of one of the ways that send a code. `links` lead to the other ways. */
 export function CodeWay({
   way,
   flow,
   flowId,
   error,
-  focusHeading,
+  focusOn,
+  notice,
   defaultCountry,
   links,
   look,
@@ -65,8 +48,10 @@ export function CodeWay({
   flowId: string;
   /** What is to be said on this form of what was tried. */
   error: BrowserFlow['error'];
-  /** For a person who has just come from another way. */
-  focusHeading: boolean;
+  /** What the heading is read with, where it takes the focus as the page loads. */
+  focusOn: string | undefined;
+  /** Why the person is here, over the form. */
+  notice: ReactNode;
   defaultCountry: PhoneCountry | undefined;
   links: ReactNode;
   look: Look;
@@ -82,9 +67,10 @@ export function CodeWay({
       language={language}
       heading={byEmail ? words.askCodeHeading : words.phoneHeading}
       lead={byEmail ? words.askCodeLead : words.phoneLead}
-      {...(focusHeading ? { focusOn: 'flow-message' } : {})}
+      {...(focusOn ? { focusOn } : {})}
       {...look}
     >
+      {notice}
       {byEmail ? (
         <>
           <div className="ae-alert" role="alert" id="flow-message">
