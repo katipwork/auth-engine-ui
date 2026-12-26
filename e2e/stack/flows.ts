@@ -9,6 +9,7 @@ import { setupConsent } from './consent.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
 import { setupFlowSignUp, setupSignUpForApplication } from './flow-sign-up.js';
+import { setupFlowTurnstile } from './flow-turnstile.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 import { setupPasswordFlows } from './password-flows.js';
@@ -142,6 +143,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupFlowCodes(engine, oneHost);
   await setupFlowSecondStep(engine, oneHost);
   await setupFlowSignUp(engine, oneHost);
+  await setupFlowTurnstile(engine, oneHost);
 
   const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
   await setupConsent(engine, onStop, provider);

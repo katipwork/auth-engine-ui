@@ -97,7 +97,6 @@ export {
   flowCodeMessages,
   flowWayOf,
   flowWays,
-  isGuarded,
   isPersonsError,
   type FlowErrorWords,
   type FlowWay,
@@ -129,3 +128,11 @@ export {
   signUpWayOf,
   type SignUpErrorWords,
 } from './flow-sign-up.js';
+export {
+  captchaField,
+  captchaFlowError,
+  flowCaptchaMessages,
+  isGuarded,
+  withoutGuarded,
+  type FlowCaptchaMessages,
+} from './flow-captcha.js';

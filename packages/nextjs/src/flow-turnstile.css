@@ -1,0 +1,29 @@
+/* Turnstile on a guarded form of a Browser Flow. */
+
+/* The height of the widget at its full size, so that nothing moves when it arrives. */
+.ae-sign-in .ae-turnstile {
+  min-width: 0;
+  min-height: 65px;
+  text-align: center;
+}
+
+/* Beside "Use another email", it takes a line of its own. */
+.ae-sign-in .ae-who .ae-turnstile,
+.ae-sign-in .ae-who .ae-alert,
+.ae-sign-in .ae-who .ae-notice {
+  flex-basis: 100%;
+}
+
+.ae-sign-in .ae-needs-script {
+  margin: 0;
+  text-align: center;
+}
+
+/* Without a script the widget cannot be shown, and the button cannot work: it is disabled until
+   the script has taken over, and is not shown where none will. */
+@media (scripting: none) {
+  .ae-sign-in .ae-turnstile,
+  .ae-sign-in .ae-turnstile-submit {
+    display: none;
+  }
+}

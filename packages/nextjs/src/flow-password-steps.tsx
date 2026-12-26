@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
 import { CancelWay } from './flow-cancel.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
-import { drawnWays, reportOnce } from './flow-page.js';
+import { drawnWays, FlowNotice, reportOnce } from './flow-page.js';
 import { ForgotPasswordFlowForm, NewPasswordFlowForm } from './flow-password-step-forms.js';
 import { report } from './upstream.js';
 
@@ -61,6 +61,8 @@ const usual = [
   'password_too_long',
   'password_breached',
   'rate_limited',
+  'captcha_required',
+  'captcha_failed',
 ];
 
 /**
@@ -104,6 +106,25 @@ const BackToSignIn = ({ flow }: { flow: BrowserFlow }) =>
 function Ask({ flow, look }: Step) {
   const { language, values } = flow;
   const words = passwordResetMessages[language];
+  // Taken out where it is guarded with Turnstile and the widget cannot be shown.
+  if (!flow.methods.some(({ method }) => method === 'email')) {
+    return (
+      <FlowNotice
+        {...look}
+        language={language}
+        heading={words.forgotHeading}
+        lead=""
+        message={words.cannotSend}
+        link={
+          flow.sign_in_url
+            ? { href: flow.sign_in_url, text: messages[language].backToSignIn }
+            : undefined
+        }
+      >
+        <CancelWay flow={flow} />
+      </FlowNotice>
+    );
+  }
   const { underField, overForm } = wrong(flow, 'email');
   return (
     <Card language={language} heading={words.forgotHeading} lead={words.forgotLead} {...look}>

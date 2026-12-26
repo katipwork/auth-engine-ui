@@ -1,24 +1,39 @@
 'use client';
 
 // The form of a flow, which every step shares: a plain form that the browser posts to
-// auth-engine. Its script only holds back a second press.
+// auth-engine. Its script only holds back a second press, and, where the way is guarded, waits for
+// the token of Turnstile.
 import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
   type SubmitEvent,
 } from 'react';
+import {
+  NeedsScript,
+  TurnstileCheck,
+  useTurnstileGate,
+  type TurnstileGate,
+} from './flow-turnstile.js';
 
 /**
  * How long a second press is held back. A navigation can come to nothing and leave the page as it
  * was, as when the person stops it or the connection is given up, and nothing tells the page.
  */
 const held = 10_000;
+/**
+ * That of a guarded form, whose token is taken once: a second send while the first is at work
+ * would be answered `captcha_failed`. auth-engine reads for 30 seconds at most and answers within
+ * 30, so after a minute no answer is coming.
+ */
+const heldGuarded = 60_000;
 
 const Sent = createContext(false);
+const Gate = createContext<TurnstileGate | undefined>(undefined);
 
 export function FlowForm({
   action,
@@ -41,17 +56,26 @@ export function FlowForm({
   const [sent, setSent] = useState(false);
   // Set at once, where the state is that of the next drawing.
   const sending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const form = useRef<HTMLFormElement>(null);
+  const gate = useTurnstileGate(method, form);
 
   const release = () => {
     clearTimeout(sending.current);
+    // The token of a guarded form went with what was sent.
+    if (sending.current !== undefined) gate?.renew();
     sending.current = undefined;
     setSent(false);
   };
+  const shown = useEffectEvent((event: PageTransitionEvent) => {
+    // A first load tells of itself too, and may come after a press on a guarded form.
+    if (!gate || event.persisted) release();
+  });
   // A page that the browser brings back keeps its state, and its button has to work at once.
   useEffect(() => {
-    window.addEventListener('pageshow', release);
+    const back = (event: PageTransitionEvent) => shown(event);
+    window.addEventListener('pageshow', back);
     return () => {
-      window.removeEventListener('pageshow', release);
+      window.removeEventListener('pageshow', back);
       clearTimeout(sending.current);
     };
   }, []);
@@ -60,12 +84,14 @@ export function FlowForm({
     if (sending.current !== undefined) return event.preventDefault();
     onSubmit?.(event);
     if (event.defaultPrevented) return;
-    sending.current = setTimeout(release, held);
+    if (gate && !gate.pass(event.nativeEvent.submitter)) return event.preventDefault();
+    sending.current = setTimeout(release, gate ? heldGuarded : held);
     setSent(true);
   };
 
   return (
     <form
+      ref={form}
       className="ae-form"
       method="post"
       action={action}
@@ -74,7 +100,9 @@ export function FlowForm({
     >
       <input type="hidden" name="csrf_token" value={csrfToken} />
       <input type="hidden" name="method" value={method} />
-      <Sent value={sent}>{children}</Sent>
+      <Sent value={sent}>
+        <Gate value={gate}>{children}</Gate>
+      </Sent>
     </form>
   );
 }
@@ -88,10 +116,26 @@ export function FlowSubmit({
   /** `ae-link` where it is not the main thing to do on the screen. */
   className?: 'ae-submit' | 'ae-link';
 }) {
+  const sent = useContext(Sent);
+  const gate = useContext(Gate);
   // Not disabled while it sends, which would take the focus away from it.
-  return (
-    <button type="submit" className={className} aria-disabled={useContext(Sent) || undefined}>
+  const button = (
+    <button
+      type="submit"
+      className={gate ? `${className} ae-turnstile-submit` : className}
+      // A guarded form cannot be posted before the script has taken over.
+      disabled={gate && !gate.ready}
+      aria-disabled={sent || gate?.waiting || undefined}
+    >
       {children}
     </button>
+  );
+  if (!gate) return button;
+  return (
+    <>
+      <TurnstileCheck gate={gate} />
+      {button}
+      <NeedsScript gate={gate} />
+    </>
   );
 }

@@ -20,6 +20,8 @@ export const auth = createAuthEngine({
   logo: process.env['EXAMPLE_LOGO'],
   // Such as TH, so that a phone number can be typed as people write it there.
   defaultCountry: process.env['EXAMPLE_DEFAULT_COUNTRY'],
+  // For the ways that a Tenant guards with Turnstile. Public, unlike its secret.
+  turnstileSiteKey: process.env['EXAMPLE_TURNSTILE_SITE_KEY'],
   // For `/flows/logout`, where another application sends a person who signs out there.
   signOut: signOut?.startsWith('{') ? JSON.parse(signOut) : (signOut as SignOutSetting | undefined),
   // Only where a proxy in front writes X-Forwarded-For itself.

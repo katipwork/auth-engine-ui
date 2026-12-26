@@ -73,8 +73,8 @@ describe('the way of the first step', () => {
     },
   );
 
-  it('is none where every way is guarded', () => {
-    const methods = [method('email_code', 'email', 'cf-turnstile-response')];
+  it('is none where every way is guarded and the widget cannot be shown', () => {
+    const methods: BrowserFlow['methods'] = [];
     expect(signUpWayOf(flow({ methods }), undefined).way).toBeUndefined();
   });
 });
@@ -113,7 +113,7 @@ describe('what was wrong', () => {
     'traits_schema_not_set',
     'smtp_sender_not_configured',
     'http_sender_not_configured',
-    'captcha_required',
+    'captcha_secret_rejected',
     'identifier_kind_not_enabled',
     'code_sign_in_disabled',
   ])('of %s is that signing up is not available', (code) => {

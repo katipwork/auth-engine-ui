@@ -132,8 +132,7 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 - The flow does not say which way was taken. After a refused or taken email address, and after
   "Use another email", the person is on the form with the password, also where they had asked for
   no password.
-- **Turnstile** is not shown yet. A Tenant that guards `registration` with it cannot sign people up
-  from this page.
+- **Turnstile** on `registration` or `new_code` needs `turnstileSiteKey`; see "Turnstile".
 
 ### Codes by email and SMS, and the link in the email
 
@@ -158,7 +157,7 @@ example with the country code.
 address typed on one way is typed again on the next; and the browser holds back a code that is not
 six digits, as auth-engine takes no space or dash in it.
 
-A way to a code that the Tenant guards with CAPTCHA is left out, and the log says so.
+A way to a code that the Tenant guards with Turnstile needs `turnstileSiteKey`; see "Turnstile".
 
 The flow does not say which way an answer is about. A wait (`rate_limited`) after an email address
 was sent is shown on the password form, also when it was a code that was asked for.
@@ -237,10 +236,60 @@ curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
   auth-engine, on the origin of your pages, which sends the browser on to the page. **So `/v1/` has
   to be answered on that origin**, as behind the proxy below, or in development with the rewrite
   below.
-- **Turnstile** is not shown yet. A Tenant that guards `reset_request` with it cannot send links
-  from this page.
+- **Turnstile** on `reset_request` needs `turnstileSiteKey`; see "Turnstile".
 - A link is sent to an address at most once in five minutes. A flow does not tell when the next
   may be asked for, so the page says the rule and counts nothing down.
+
+### Turnstile
+
+A Tenant can guard asking for a code, registering and asking for a reset link with
+[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Give the pages the site key
+of the widget, which is public:
+
+```ts
+export const auth = createAuthEngine({
+  // …
+  turnstileSiteKey: process.env.TURNSTILE_SITE_KEY,
+});
+```
+
+The secret key of the same widget goes to the Tenant, and nowhere near your application:
+
+```sh
+curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"captcha": {"secret_key": "…", "operations": ["sign_in_code", "registration", "new_code", "reset_request"]}}'
+```
+
+The pages show the widget on each form that the Tenant guards, and on no other. Add the hosts of
+your pages to the widget in Cloudflare's dashboard.
+
+- **Without `turnstileSiteKey`** a guarded way is left out, and your server's log names the option.
+- **The site key** has to be that of the Tenant's secret, or every form is answered with "did not
+  pass". `createAuthEngine` refuses an auth-engine Secret Key and the secret keys that Cloudflare
+  publishes for tests; it cannot tell your own Turnstile secret from a site key, so take care.
+- **A script is needed.** Without one a guarded form says so in place of its button, and the other
+  ways work. A Tenant that guards `registration` or `reset_request` cannot sign up, or send links
+  to, people whose browsers run no script.
+- A press before the check is done waits for it. A sent form is held for a minute, since
+  Cloudflare takes a token once.
+- **The visitor's browser talks to Cloudflare** on a page with a guarded form: it fetches the
+  script from `challenges.cloudflare.com`, and the widget sends Cloudflare what it needs to judge
+  the visitor. Cloudflare's documents say what that is. auth-engine also sends Cloudflare the
+  token and the visitor's address. Say so in your privacy notice where you need to.
+- **For tests**, Cloudflare publishes
+  [site and secret keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
+**Content-Security-Policy.** Allow Turnstile's script and frame:
+
+```
+script-src 'self' https://challenges.cloudflare.com;
+frame-src https://challenges.cloudflare.com;
+```
+
+With a nonce there is nothing to pass to the components: the script they add takes the `nonce` of
+the first script of the page that has one, as those of Next.js have when your `proxy.ts` sets a
+policy with a nonce. `frame-src` is still needed.
 
 ### Signing in for another application, and consent
 
@@ -480,10 +529,9 @@ server.
 
 ### Not drawn yet
 
-A flow can offer what `/flows` cannot draw so far: a provider, and a way that is guarded with
-Turnstile. Such a way is left out, and your server's log names it. A step that is not drawn says so
-to the person, and the log names it too. Do not turn Browser Flows on for a Tenant whose people
-need one of them.
+A flow can offer what `/flows` cannot draw so far: a provider. Such a way is left out, and your
+server's log names it. A step that is not drawn says so to the person, and the log names it too. Do
+not turn Browser Flows on for a Tenant whose people need one of them.
 
 ## How it works
 

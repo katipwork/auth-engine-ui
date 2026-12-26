@@ -5,6 +5,7 @@ import {
   type BrowserFlow,
   type BrowserFlowError,
 } from './browser-flow.js';
+import { captchaFlowError, isGuarded } from './flow-captcha.js';
 import { duration } from './code-messages.js';
 import { messages, type Language } from './messages.js';
 import { secondStepMessages } from './second-step-messages.js';
@@ -12,23 +13,23 @@ import { secondStepMessages } from './second-step-messages.js';
 /** A way of the step `credentials` that a page draws a form for. */
 export type FlowWay = 'password' | 'email_code' | 'phone_code';
 
-/** The field that a way has where its Tenant guards it with Turnstile. */
-export const isGuarded = ({ fields }: BrowserFlow['methods'][number]): boolean =>
-  fields.some(({ name }) => name === 'cf-turnstile-response');
-
-/**
- * The ways that can be drawn, in the order a page offers them. A way that is guarded with
- * Turnstile cannot be posted by a form without it, and is left out.
- */
+/** The ways that can be drawn, in the order a page offers them. */
 export function flowWays(flow: BrowserFlow): FlowWay[] {
   return (['password', 'email_code', 'phone_code'] as const).filter((way) =>
-    flow.methods.some((method) => method.method === way && !isGuarded(method)),
+    flow.methods.some((method) => method.method === way),
   );
 }
 
 /** The way that an answer is about. The flow does not say it, so it is read from the rest. */
-function triedWay({ error, values, client, notice }: BrowserFlow): FlowWay | undefined {
+function triedWay(flow: BrowserFlow): FlowWay | undefined {
+  const { error, values, client, notice } = flow;
   if (values['phone'] !== undefined || error?.field === 'phone') return 'phone_code';
+  // Only a way that is guarded is answered with a `captcha_*`, and the flow says which are.
+  if (error?.code.startsWith('captcha_')) {
+    return flowWays(flow).find((way) =>
+      flow.methods.some((method) => method.method === way && isGuarded(method)),
+    );
+  }
   switch (error?.code) {
     case undefined:
       // An address given back with nothing wrong is that of a code that was left, unless the
@@ -106,6 +107,8 @@ export function codeFlowError(
   language: Language,
 ): FlowErrorWords {
   const words = messages[language];
+  const captcha = captchaFlowError(error.code, language);
+  if (captcha) return { message: captcha };
   switch (error.code) {
     case 'invalid_credentials':
     case 'invalid_code':
@@ -133,10 +136,7 @@ export function codeFlowError(
     case 'identifier_kind_not_enabled':
     case 'smtp_sender_not_configured':
     case 'http_sender_not_configured':
-    case 'captcha_required':
-    case 'captcha_failed':
     case 'captcha_secret_rejected':
-    case 'captcha_unavailable':
       return { message: words.notAvailable };
   }
   return { message: browserFlowErrorMessage(error, language) };
@@ -161,4 +161,6 @@ export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
     'password_too_short',
     'password_too_long',
     'password_breached',
+    'captcha_required',
+    'captcha_failed',
   ].includes(code);

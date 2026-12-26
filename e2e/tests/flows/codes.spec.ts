@@ -404,7 +404,7 @@ test('a way that Turnstile guards is left out, and the developer is told', async
   await expect(link(page, 'Get a code by email instead')).toHaveCount(0);
   await expectLogged(
     'guarded',
-    'The way "email_code" of a flow is guarded with Turnstile, which is not shown yet.',
+    'The way "email_code" of a flow is guarded with Turnstile and is left out. Set `turnstileSiteKey`',
   );
 });
 

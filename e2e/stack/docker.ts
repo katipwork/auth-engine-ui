@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { startReceiver } from './receiver.js';
+import { startSiteverify } from './siteverify.js';
 
 const run = promisify(execFile);
 const docker = async (...args: string[]) => (await run('docker', args)).stdout.trim();
@@ -44,6 +45,7 @@ export async function startAuthEngine() {
   const containers: string[] = [];
   let network: string | undefined;
   let receiver: Awaited<ReturnType<typeof startReceiver>> | undefined;
+  let siteverify: Awaited<ReturnType<typeof startSiteverify>> | undefined;
 
   // Made first and started after, so that its id is known also when it does not start.
   const start = async (...args: string[]) => {
@@ -59,6 +61,8 @@ export async function startAuthEngine() {
     } finally {
       await receiver?.stop();
       receiver = undefined;
+      await siteverify?.stop();
+      siteverify = undefined;
       if (network) await docker('network', 'rm', network);
       network = undefined;
     }
@@ -76,6 +80,7 @@ export async function startAuthEngine() {
     );
     const gatewayAddress = gateway.trim().split(/\s+/)[0]!;
     receiver = await startReceiver(gatewayAddress);
+    siteverify = await startSiteverify(gatewayAddress);
     const database = `${name}-db`;
     await start(
       ...['--name', database, '--network', name],
@@ -101,6 +106,10 @@ export async function startAuthEngine() {
         ...(publicPort ? ['-e', `AUTH_ENGINE_PUBLIC_URL=http://127.0.0.1:${publicPort}`] : []),
         ...['--add-host', `receiver.test:${gatewayAddress}`],
         ...['-e', `AUTH_ENGINE_PWNED_PASSWORDS_URL=http://receiver.test:${receiver!.port}`],
+        // In the place of Cloudflare, so that no test goes out for it either.
+        ...['-e', `HTTPS_PROXY=http://receiver.test:${siteverify!.port}`],
+        ...['-e', 'SSL_CERT_FILE=/e2e-authority.pem'],
+        ...['-v', `${siteverify!.authority}:/e2e-authority.pem:ro`],
         ...['-e', `AUTH_ENGINE_TRUSTED_PROXIES=${trustedProxies}`, image, 'serve'],
       );
       const port = (await docker('port', id, '8080/tcp')).split(':').at(-1);

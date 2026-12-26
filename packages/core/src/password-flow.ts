@@ -1,5 +1,6 @@
 // The words that only the Browser Flows of a forgotten password and of an invitation have.
 import { browserFlowErrorMessage, type BrowserFlowError } from './browser-flow.js';
+import { captchaFlowError } from './flow-captcha.js';
 import { messages, type Language } from './messages.js';
 import { passwordResetMessages } from './password-reset-messages.js';
 import { secondsBetweenResetLinks } from './password-reset.js';
@@ -34,6 +35,8 @@ export function resetFlowErrorMessage(
   minPasswordLength: number,
 ): string {
   const words = messages[language];
+  const captcha = captchaFlowError(error.code, language);
+  if (captcha) return captcha;
   switch (error.code) {
     case 'identifier_not_found':
       return passwordResetMessages[language].unknownAddress;
@@ -51,10 +54,7 @@ export function resetFlowErrorMessage(
     // The set-up of the Tenant, which the person can do nothing about.
     case 'smtp_sender_not_configured':
     case 'http_sender_not_configured':
-    case 'captcha_required':
-    case 'captcha_failed':
     case 'captcha_secret_rejected':
-    case 'captcha_unavailable':
       return passwordResetMessages[language].cannotSend;
     default:
       return browserFlowErrorMessage(error, language);

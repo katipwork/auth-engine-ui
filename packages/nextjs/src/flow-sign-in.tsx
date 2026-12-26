@@ -40,6 +40,7 @@ import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
 import { drawSecondStep } from './flow-second-steps.js';
 import { drawSignUpStep } from './flow-sign-up-steps.js';
+import { drawGuarded } from './flow-captcha-page.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
@@ -149,7 +150,9 @@ export async function flowPage(
       />
     );
   }
-  return draw(auth, flow, look, { id, way });
+  return drawGuarded(flow, options.turnstileSiteKey, (drawn) =>
+    draw(auth, drawn, look, { id, way }),
+  );
 }
 
 // Without `?flow=`. It is the only time that the browser is sent on by itself, so that nothing

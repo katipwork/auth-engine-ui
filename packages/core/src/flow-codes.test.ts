@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BrowserFlow, BrowserFlowError } from './browser-flow.js';
-import {
-  codeFlowError,
-  flowCodeMessages,
-  flowWayOf,
-  flowWays,
-  isPersonsError,
-} from './flow-codes.js';
+import { codeFlowError, flowCodeMessages, flowWayOf, isPersonsError } from './flow-codes.js';
 import { messages } from './messages.js';
 
 const flow = (
@@ -71,18 +65,6 @@ describe('the form that a flow is drawn with', () => {
       error,
     });
   });
-
-  it('leaves out a way that Turnstile guards', () => {
-    const fields = [{ name: 'cf-turnstile-response', required: true }];
-    const guarded = flow({
-      methods: [
-        { method: 'password', fields: [] },
-        { method: 'email_code', fields },
-        { method: 'phone_code', fields },
-      ],
-    });
-    expect(flowWays(guarded)).toEqual(['password']);
-  });
 });
 
 describe('what was wrong', () => {
@@ -121,7 +103,7 @@ describe('what was wrong', () => {
       'identifier_kind_not_enabled',
       'smtp_sender_not_configured',
       'http_sender_not_configured',
-      'captcha_required',
+      'captcha_secret_rejected',
     ]) {
       expect(said(code, 'credentials')).toEqual({ message: messages.en.notAvailable });
       expect(isPersonsError({ code })).toBe(false);

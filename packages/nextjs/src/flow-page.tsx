@@ -1,7 +1,6 @@
 // What the pages of Browser Flows share. Server only.
 import {
   browserFlowMessages,
-  isGuarded,
   messages,
   type BrowserFlow,
   type Language,
@@ -41,10 +40,6 @@ export function drawnWays({ methods }: BrowserFlow, drawn: string[]) {
   for (const method of methods) {
     if (!drawn.includes(method.method)) {
       reportOnce(`The way "${method.method}" of a flow is not drawn yet.`);
-    } else if (isGuarded(method)) {
-      reportOnce(
-        `The way "${method.method}" of a flow is guarded with Turnstile, which is not shown yet.`,
-      );
     } else {
       ways.add(method.method);
     }

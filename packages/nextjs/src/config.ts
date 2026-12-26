@@ -36,6 +36,11 @@ export interface AuthEngineOptions {
   pages?: Pages | undefined;
   /** The language of the pages. Without it, the default language of the Tenant. */
   language?: Language;
+  /**
+   * The site key of the Tenant's Cloudflare Turnstile widget, which is public. The pages of
+   * `/flows` show the widget on the ways that the Tenant guards. Without it those are left out.
+   */
+  turnstileSiteKey?: string | undefined;
   /** The name of the application, shown above the heading. Shown as given. */
   appName?: string | undefined;
   /** An image shown above the name: a path of the application, or an http or https address. */
@@ -89,9 +94,22 @@ const refuseSecretKey = (publishableKey: string | undefined) => {
   }
 };
 
+// A secret of Turnstile is not told from a site key by anything that Cloudflare documents, but
+// for those that it publishes for tests.
+const refuseSecretSiteKey = (siteKey: string | undefined) => {
+  const value = siteKey?.trim() ?? '';
+  if (value.startsWith('sk_') || /^[123]x0{30,}AA$/.test(value)) {
+    throw new Error(
+      'createAuthEngine: `turnstileSiteKey` holds a secret key. Give the site key of the ' +
+        'Turnstile widget, which is public; the secret key is set at the Tenant.',
+    );
+  }
+};
+
 /** Checks what can be checked while the application is built, where values may be missing. */
 export function checkOptions(options: AuthEngineOptions): void {
   refuseSecretKey(options.publishableKey);
+  refuseSecretSiteKey(options.turnstileSiteKey);
   // Either may be missing while the application is built, as an unset variable is.
   if (options.tenantId && !isTenantId(options.tenantId)) {
     throw new Error('createAuthEngine: `tenantId` has to be the id of the Tenant, `tnt_…`.');
