@@ -25,7 +25,7 @@ export type Tenant =
   | 'FLOW_THAI'
   | 'CLOSING'
   | 'FLOW_SIGNUP_SIGNUP'
-  | 'FLOW_SIGNUP_OPEN';
+  | 'FLOW_SIGNUP_UNPROTECTED';
 
 const fromBase32 = (secret: string) => {
   const bits = [...secret]

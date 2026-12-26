@@ -129,8 +129,9 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
   set `enumeration_protection` to `disabled` is told that it has one.
 - **Limits.** auth-engine counts registrations and SMS by client address. The browser posts to
   auth-engine, so your proxy has to tell it the address of the visitor, as below.
-- The flow does not say which way an answer is about. A refused email address or a taken one is
-  shown on the form with the password, also when no password was asked for.
+- The flow does not say which way was taken. After a refused or taken email address, and after
+  "Use another email", the person is on the form with the password, also where they had asked for
+  no password.
 - **Turnstile** is not shown yet. A Tenant that guards `registration` with it cannot sign people up
   from this page.
 

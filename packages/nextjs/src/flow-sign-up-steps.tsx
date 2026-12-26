@@ -4,6 +4,7 @@ import {
   flowWays,
   isPasswordRefusal,
   messages,
+  signUpErrorOf,
   signUpFlowError,
   signUpMessages,
   signUpWayOf,
@@ -223,7 +224,7 @@ function Closed({ flow, look }: Step) {
   // Such as `cancel`, which a later step of this library draws.
   drawnWays(flow, []);
   // A closed sign-up is told by the step. What else was wrong, with a provider, is said too.
-  if (flow.error) reportSignUpError(flow);
+  if (signUpErrorOf(flow)) reportSignUpError(flow);
   const said = signUpFlowError(flow, usualMinLength);
   const to = signIn(flow);
   return (
@@ -249,8 +250,8 @@ function Closed({ flow, look }: Step) {
 function Code({ flow, look }: Step) {
   const own = signUpMessages[flow.language];
   // A form that was posted twice says nothing of the step that is drawn.
-  const { error, ...rest } = flow;
-  const told = error?.code === 'invalid_request' && error.field === 'method' ? rest : flow;
+  const told = { ...flow };
+  if (!signUpErrorOf(flow)) delete told.error;
   return (
     <CodeStep flow={told} text={own} confirm={own.confirmAndGoOn} look={look}>
       <div className="ae-links">

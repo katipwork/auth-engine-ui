@@ -27,10 +27,22 @@ export async function setupFlowSignUp(
     required: [name],
   });
   const tenants = {
-    // Also the one whose password check is on, and whose sign-in is told where to return.
-    SIGNUP: { log: 'sign-up', configuration: ways, then: { breached_password_check: 'enabled' } },
+    // With a minimum length of its own, which the page can know from the flow alone.
+    SIGNUP: {
+      log: 'sign-up',
+      configuration: ways,
+      then: { breached_password_check: 'enabled', min_password_length: 10 },
+    },
+    // Phone numbers only.
+    PHONE: {
+      log: 'sign-up-phone',
+      configuration: { identifier_kinds: ['phone'], sms_allowed_prefixes: ['+66'] },
+    },
     // Tells that an address has an account.
-    OPEN: { log: 'sign-up-open', configuration: { ...ways, enumeration_protection: 'disabled' } },
+    UNPROTECTED: {
+      log: 'sign-up-unprotected',
+      configuration: { ...ways, enumeration_protection: 'disabled' },
+    },
     CLOSED: { log: 'sign-up-closed', configuration: { sign_up: 'closed' } },
     // Those that a test closes while its page is open, one for each project.
     CLOSING: { log: 'sign-up-closing', configuration: {} },

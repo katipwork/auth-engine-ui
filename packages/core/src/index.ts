@@ -123,4 +123,9 @@ export {
   type OwnUser,
 } from './consent.js';
 export { clientFlowMessages, type ClientFlowMessages } from './client-flow-messages.js';
-export { signUpFlowError, signUpWayOf, type SignUpErrorWords } from './flow-sign-up.js';
+export {
+  signUpErrorOf,
+  signUpFlowError,
+  signUpWayOf,
+  type SignUpErrorWords,
+} from './flow-sign-up.js';

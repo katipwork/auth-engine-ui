@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { beginSignUpUrl, type BrowserFlow } from './browser-flow.js';
-import { signUpFlowError, signUpWayOf } from './flow-sign-up.js';
+import { beginSignUpUrl, browserFlowMessages, type BrowserFlow } from './browser-flow.js';
+import { signUpErrorOf, signUpFlowError, signUpWayOf } from './flow-sign-up.js';
 import { messages } from './messages.js';
 import { signUpMessages } from './sign-up-messages.js';
 
@@ -58,10 +58,20 @@ describe('the way of the first step', () => {
     expect(signUpWayOf(flow({ error }), 'phone_code').error).toBeUndefined();
   });
 
-  it('says nothing of a form that was posted twice', () => {
+  // As where the Tenant turned it off while the page was open.
+  it('keeps what was wrong with a way that is offered no more', () => {
     const error = { code: 'invalid_request', field: 'method' };
-    expect(signUpWayOf(flow({ error }), undefined).error).toBeUndefined();
+    expect(signUpWayOf(flow({ error }), undefined).error).toEqual(error);
+    expect(signUpFlowError(flow({ error }), 8)).toEqual({ message: browserFlowMessages.en.failed });
   });
+
+  it.each(['code', 'link', 'closed'] as const)(
+    'says nothing at %s of the form of an earlier step',
+    (step) => {
+      const error = { code: 'invalid_request', field: 'method' };
+      expect(signUpErrorOf(flow({ step, error }))).toBeUndefined();
+    },
+  );
 
   it('is none where every way is guarded', () => {
     const methods = [method('email_code', 'email', 'cf-turnstile-response')];
@@ -79,7 +89,7 @@ describe('what was wrong', () => {
     ['password_too_short', words.passwordTooShort(10)],
     ['password_too_long', words.passwordTooLong],
     ['password_breached', words.passwordBreached],
-    ['password_required', words.enterPassword],
+    ['password_required', words.passwordTooShort(10)],
   ])('is said of %s under the password', (code, message) => {
     expect(said(code, 'password')).toEqual({ field: 'password', message });
   });
@@ -112,17 +122,6 @@ describe('what was wrong', () => {
 
   it('of a closed sign-up says so', () => {
     expect(said('registration_closed')).toEqual({ message: own.closedHeading });
-  });
-
-  it('of a link is that it works no longer, without a claim about an account', () => {
-    expect(said('invalid_code', undefined, { step: 'link' })).toEqual({ message: own.brokenLink });
-  });
-
-  it('of a code is said under its field', () => {
-    expect(said('invalid_code', 'code', { step: 'code' })).toEqual({
-      field: 'code',
-      message: words.wrongCode,
-    });
   });
 
   it('is in the language of the flow', () => {

@@ -92,7 +92,7 @@ test('a person signs up with a password and the code that is sent', async ({ pag
   await expect(page.getByText('We will send a code to check your email')).toBeVisible();
   await expect(emailField(page)).toHaveAttribute('autocomplete', 'email');
   await expect(passwordField(page)).toHaveAttribute('autocomplete', 'new-password');
-  await expect(passwordField(page)).toHaveAccessibleDescription('At least 8 characters');
+  await expect(passwordField(page)).toHaveAccessibleDescription('At least 10 characters');
   await expect(page.getByText('Already have an account? Sign in')).toBeVisible();
   await register(page, info, email);
 
@@ -186,7 +186,7 @@ test('the link of the email signs up, and once used offers both ways on', async 
 });
 
 for (const [why, secret, said] of [
-  ['too short', 'short', 'Use at least 8 characters'],
+  ['too short', 'short', 'Use at least 10 characters'],
   ['breached', breachedPassword, 'This password has appeared in a data breach. Choose another'],
 ] as const) {
   test(`a password that is ${why} is said at its field, and the address is kept`, async ({
@@ -255,9 +255,9 @@ for (const way of ['password', 'email code', 'SMS'] as const) {
   }, info) => {
     const known =
       way === 'SMS'
-        ? (await newPhoneUser('FLOW_SIGNUP_OPEN')).phone
-        : (await newUser('FLOW_SIGNUP_OPEN')).email;
-    await begin(page, info, 'OPEN');
+        ? (await newPhoneUser('FLOW_SIGNUP_UNPROTECTED')).phone
+        : (await newUser('FLOW_SIGNUP_UNPROTECTED')).email;
+    await begin(page, info, 'UNPROTECTED');
     if (way === 'password') {
       await emailField(page).fill(known);
       await passwordField(page).fill(password);
@@ -341,6 +341,18 @@ test('where the person was going is kept from signing up to signing in', async (
   await signedIn(page, to);
 });
 
+test('with phone numbers only, both pages link to each other', async ({ page }) => {
+  await page.goto(`${originOf('PHONE')}/flows/login`);
+  await link(page, 'Sign up').click();
+
+  await expect(page).toHaveURL(/\/flows\/signup\?flow=flw_/);
+  await expect(phoneField(page)).toBeVisible();
+  await expect(link(page, 'Use email instead')).toHaveCount(0);
+  await link(page, 'Sign in').click();
+  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await expect(phoneField(page)).toBeVisible();
+});
+
 test('a closed sign-up says so, with the way to sign in and no form', async ({ page }) => {
   await page.goto(`${originOf('CLOSED')}/flows/signup`);
 
@@ -369,6 +381,7 @@ test('a sign-up that is closed while its page is open is said so', async ({ page
   await button(page, 'Create account').click();
 
   await expect(heading(page, 'Sign-up is closed')).toBeVisible();
+  await expect(alert(page)).toHaveText('');
   await expect(link(page, 'Sign in')).toBeVisible();
 });
 
