@@ -19,6 +19,7 @@ import {
   type BrowserFlow,
   type FlowWay,
   type Language,
+  type ProviderLooks,
 } from '@katipwork/auth-engine-core';
 import { headers } from 'next/headers.js';
 import { redirect } from 'next/navigation.js';
@@ -40,7 +41,7 @@ import {
 } from './flow-page.js';
 import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
-import { cancelledWords, ProvidersOnly, ProviderWays } from './flow-providers.js';
+import { cancelledWords, FlowNews, ProvidersOnly, ProviderWays } from './flow-providers.js';
 import { drawSecondStep } from './flow-second-steps.js';
 import { drawSignUpStep } from './flow-sign-up-steps.js';
 import { drawGuarded } from './flow-captcha-page.js';
@@ -225,7 +226,7 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks);
   if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
-    return <Credentials auth={auth} flow={flow} look={look} query={query} />;
+    return <Credentials auth={auth} flow={flow} look={look} query={query} looks={looks} />;
   }
   if (flow.kind === 'sign_in' && flow.step === 'code') {
     return <CodeStep flow={flow} text={messages[language]} look={look} />;
@@ -268,20 +269,31 @@ function Credentials({
   flow,
   look,
   query,
+  looks,
 }: {
   auth: AuthEngine;
   flow: BrowserFlow;
   look: Look;
   query: Query;
+  looks: ProviderLooks;
 }) {
   const { language, values, notice } = flow;
   const reset = passwordResetMessages[language];
   // Only for what it writes to the log: which of them are shown is for `flowWayOf` to say.
   drawnWays(flow, ['password', 'email_code', 'phone_code', 'provider', 'cancel']);
-  const looks = auth[internals].options.providers ?? {};
   const { way, error: told } = flowWayOf(flow, query.way);
   const cancelled = cancelledWords(flow, told);
   const error = cancelled ? undefined : told;
+  // Why the person is here, after a password was set, and that they came back from a provider
+  // without going on: said on whichever way is shown.
+  const news =
+    notice || cancelled ? (
+      <>
+        {notice ? (notice === 'password_changed' ? reset.resetDone : reset.invitationDone) : null}
+        {notice && cancelled ? <br /> : null}
+        {cancelled}
+      </>
+    ) : null;
   if (!way) {
     reportFlowError(flow);
     if (providersOf(flow).length > 0) {
@@ -296,7 +308,7 @@ function Credentials({
               ? clientFlowMessages[language].continueTo(flow.client.client_name)
               : messages[language].signInLead
           }
-          cancelled={cancelled}
+          news={news}
           message={error && codeFlowError(error, flow.step, language).message}
         >
           {flow.sign_up_url ? (
@@ -321,16 +333,7 @@ function Credentials({
   reportFlowError(flow);
   // Chosen since the answer, so that the person is taken to the top of a new screen.
   const chosen = query.way === way;
-  // Why the person is here, after a password was set, and that they came back from a provider
-  // without going on: said on whichever way is shown.
-  const news = Boolean(notice) || cancelled !== undefined;
-  const set = news ? (
-    <div className="ae-notice" role="status" id="flow-notice">
-      {notice ? (notice === 'password_changed' ? reset.resetDone : reset.invitationDone) : null}
-      {notice && cancelled ? <br /> : null}
-      {cancelled}
-    </div>
-  ) : null;
+  const said = <FlowNews>{news}</FlowNews>;
   const read = news ? 'flow-notice flow-message' : 'flow-message';
   const providers = <ProviderWays flow={flow} looks={looks} />;
   // Where the page of today asks: under the password, and by SMS where there is no email.
@@ -349,7 +352,7 @@ function Credentials({
         error={error}
         notice={
           <>
-            {set}
+            {said}
             {providers}
           </>
         }
@@ -376,7 +379,7 @@ function Credentials({
     >
       {/* The field with the focus is described by it, so that it is read out, until there is
           something wrong to say instead. */}
-      {set}
+      {said}
       {providers}
       {/* There from the start, so that the field with the focus can be described by it. */}
       <div className="ae-alert" role="alert" id="flow-message">

@@ -36,6 +36,8 @@ export const flowProviderMessages: Record<
     /** Between the buttons of the providers and the other ways. */
     or: string;
     said: Record<ProviderCode, string>;
+    /** Where those of `said` speak of another way, at the step `closed`, which has none. */
+    saidAtClosed: Partial<Record<ProviderCode, string>>;
     /** For an account that may not sign in, where no password can have been wrong. */
     refused: string;
   }
@@ -54,6 +56,11 @@ export const flowProviderMessages: Record<
       registration_closed:
         'There is no account for this, and new accounts are not being taken here',
     },
+    saidAtClosed: {
+      access_denied: 'You did not continue there',
+      provider_unavailable: 'That service cannot be reached right now',
+      provider_error: 'That did not work',
+    },
     refused: 'This account cannot be used to sign in',
   },
   th: {
@@ -63,8 +70,13 @@ export const flowProviderMessages: Record<
       access_denied: 'คุณยังไม่ได้ดำเนินการต่อที่บริการนั้น เลือกวิธีที่ต้องการได้เลย',
       provider_unavailable: 'ติดต่อบริการนั้นไม่ได้ในขณะนี้ ลองใหม่ภายหลัง หรือใช้วิธีอื่น',
       provider_error: 'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง หรือใช้วิธีอื่น',
-      link_required: 'อีเมลนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบด้วยวิธีที่เคยใช้ ' + 'หลังจากนั้นจึงเชื่อมวิธีนี้กับบัญชีได้ ถ้าแอปมีให้',
+      link_required: 'อีเมลนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบด้วยวิธีที่เคยใช้ หลังจากนั้นจึงเชื่อมวิธีนี้กับบัญชีได้ ถ้าแอปมีให้',
       registration_closed: 'ยังไม่มีบัญชีสำหรับการเข้าใช้นี้ และตอนนี้ยังไม่เปิดรับสมัคร',
+    },
+    saidAtClosed: {
+      access_denied: 'คุณยังไม่ได้ดำเนินการต่อที่บริการนั้น',
+      provider_unavailable: 'ติดต่อบริการนั้นไม่ได้ในขณะนี้',
+      provider_error: 'ทำรายการไม่สำเร็จ',
     },
     refused: 'ใช้บัญชีนี้เข้าสู่ระบบไม่ได้',
   },

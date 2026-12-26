@@ -114,13 +114,15 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     return origin;
   };
 
-  // With a second way, and a provider that cannot be started: it has no public URL.
+  // With a second way.
   const main = await tenant({
     email_code_sign_in: 'enabled',
     email_sender: 'http',
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   });
-  await addProvider(engine.url, main.secretKey);
+  // With a provider that cannot be started: this auth-engine has no public URL.
+  const unstarted = await tenant();
+  await addProvider(engine.url, unstarted.secretKey);
   const local = await tenant();
   const localOrigin = await twoPorts(local, engine.url, { E2E_LOG: 'local' });
   await flowsOn(local, localOrigin);
@@ -157,6 +159,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
     E2E_FLOWS_TENANT: main.id,
     E2E_FLOWS_USERS: JSON.stringify(main.users),
     E2E_FLOWS_SECRET_KEY: main.secretKey,
+    E2E_PROVIDERS_UNSTARTED_URL: await oneHost(unstarted, 'unstarted'),
     E2E_FLOWS_LOCAL_URL: localOrigin,
     E2E_FLOWS_LOCAL_TENANT: local.id,
     E2E_FLOWS_LOCAL_USERS: JSON.stringify(local.users),

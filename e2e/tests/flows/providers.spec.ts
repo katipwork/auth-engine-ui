@@ -217,6 +217,8 @@ test('a change of mind at the provider is told as news and not as a failure', as
 
     await expect(news(page)).toHaveText(cancelled);
     await expect(news(page)).toHaveAttribute('role', 'status');
+    // Read with whatever has the focus when the page has loaded.
+    await expect(page.locator(':focus')).toHaveAccessibleDescription(new RegExp(cancelled));
     await expect(alert(page)).toBeEmpty();
     await expect(provider(page)).toBeVisible();
     await axe(page, info);
@@ -277,7 +279,20 @@ test('at `closed` what was wrong with the provider is said too', async ({ page }
 
   await expect(heading(page)).toHaveText('Sign-up is closed');
   await expect(alert(page)).toHaveText(linkRequired);
+  await expect(heading(page)).toHaveAccessibleDescription(new RegExp(linkRequired));
   await expect(page.locator('.ae-providers')).toHaveCount(0);
+
+  await admin(tenant, 'PATCH', '/tenant/configuration', { sign_up: 'open' });
+  await open(page, info, tenant, 'signup');
+  await provider(page).click();
+  await expect(page).toHaveURL(/\/authorize\?/);
+  await admin(tenant, 'PATCH', '/tenant/configuration', { sign_up: 'closed' });
+  await atProvider(page, someone(), { answer: 'Refuse' });
+
+  // No other way is spoken of, since there is none.
+  await expect(news(page)).toHaveText('You did not continue there');
+  await expect(heading(page)).toHaveAccessibleDescription(/You did not continue there/);
+  await expect(alert(page)).toBeEmpty();
 });
 
 test('a Second Factor follows in the same flow', async ({ page }, info) => {
@@ -371,10 +386,10 @@ test('GitHub is asked at its own address', async ({ page }, info) => {
 });
 
 test('without a public URL at auth-engine, a provider is not available', async ({ page }, info) => {
-  await page.goto(`${env('E2E_FLOWS_URL')}/flows/login`);
+  await page.goto(`${env('E2E_PROVIDERS_UNSTARTED_URL')}/flows/login`);
   await ready(page, info);
   await provider(page, 'Google').click();
 
   await expect(alert(page)).toHaveText(notAvailable);
-  await expectLogged('main', 'A sign_in flow was answered with "public_url_not_configured".');
+  await expectLogged('unstarted', 'A sign_in flow was answered with "public_url_not_configured".');
 });

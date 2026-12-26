@@ -111,7 +111,9 @@ export function codeFlowError(
   const captcha = captchaFlowError(error.code, language);
   if (captcha) return { message: captcha };
   if (isProviderCode(error.code)) {
-    return { message: flowProviderMessages[language].said[error.code] };
+    const { said, saidAtClosed } = flowProviderMessages[language];
+    const closed = step === 'closed' ? saidAtClosed[error.code] : undefined;
+    return { message: closed ?? said[error.code] };
   }
   switch (error.code) {
     case 'account_refused':

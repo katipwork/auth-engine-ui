@@ -21,7 +21,7 @@ import { CancelWay } from './flow-cancel.js';
 import { EmailCodeForm, PhoneCodeForm, WayLinks } from './flow-code-forms.js';
 import { CodeStep, LinkStep, reportFlowError } from './flow-code-steps.js';
 import { drawnWays, FlowNotice, reportOnce } from './flow-page.js';
-import { cancelledWords, ProvidersOnly, ProviderWays } from './flow-providers.js';
+import { cancelledWords, FlowNews, ProvidersOnly, ProviderWays } from './flow-providers.js';
 import { SignUpFlowForm } from './flow-sign-up-form.js';
 import './flow-codes.css';
 
@@ -119,11 +119,6 @@ function Register({
   const { way, error: told } = signUpWayOf(flow, query.way);
   const cancelled = cancelledWords(flow, told);
   const error = cancelled ? undefined : told;
-  const news = cancelled ? (
-    <div className="ae-notice" role="status" id="flow-notice">
-      {cancelled}
-    </div>
-  ) : null;
   if (!way) {
     if (providersOf(flow).length > 0) {
       if (error) reportSignUpError(flow);
@@ -134,7 +129,7 @@ function Register({
           look={look}
           heading={own.heading}
           lead={flow.client && clientFlowMessages[language].continueTo(flow.client.client_name)}
-          cancelled={cancelled}
+          news={cancelled}
           message={error && signUpFlowError(flow, usualMinLength)?.message}
         >
           <div className="ae-links">
@@ -223,7 +218,7 @@ function Register({
           : {})}
       {...look}
     >
-      {news}
+      <FlowNews>{cancelled}</FlowNews>
       <ProviderWays flow={flow} looks={looks} />
       {way === 'phone_code' ? (
         <PhoneCodeForm
@@ -291,14 +286,11 @@ function Closed({ flow, look }: Step) {
       language={language}
       heading={own.closedHeading}
       lead={own.closedLead(look.appName)}
-      focusOn=""
+      // What was wrong is read with the heading, where there is anything.
+      focusOn={said ? 'flow-notice flow-message' : ''}
       {...look}
     >
-      {cancelled ? (
-        <div className="ae-notice" role="status">
-          {cancelled}
-        </div>
-      ) : null}
+      <FlowNews>{cancelled}</FlowNews>
       <div className="ae-alert" role="alert" id="flow-message">
         {cancelled ? null : said?.message}
       </div>

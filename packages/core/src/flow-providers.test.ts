@@ -91,6 +91,18 @@ describe.each(['en', 'th'] as const)('what came back from a provider, in %s', (l
   });
 });
 
+describe.each(['en', 'th'] as const)('at `closed`, in %s', (language) => {
+  // Nothing but "Sign in" and "Cancel" is there, so no other way is spoken of.
+  it.each(['access_denied', 'provider_unavailable', 'provider_error'] as const)(
+    'offers no other way for %s',
+    (code) => {
+      const said = codeFlowError({ code }, 'closed', language).message;
+      expect(said).toBe(flowProviderMessages[language].saidAtClosed[code]);
+      expect(said).not.toBe(flowProviderMessages[language].said[code]);
+    },
+  );
+});
+
 describe('asProviderSaid', () => {
   const refused = { code: 'invalid_credentials' };
   const said = (flow: BrowserFlow) => {

@@ -1,5 +1,6 @@
 // The Sign-in Providers on the first step of a flow. Server only.
 import {
+  codeFlowError,
   flowProviderMessages,
   providerLabel,
   providersOf,
@@ -54,8 +55,17 @@ export function ProviderWays({
  */
 export const cancelledWords = (flow: BrowserFlow, error: BrowserFlow['error']) =>
   error?.code === 'access_denied'
-    ? flowProviderMessages[flow.language].said.access_denied
+    ? codeFlowError(error, flow.step, flow.language).message
     : undefined;
+
+/** What the person is told that is no failure. Nothing where there is nothing to tell. */
+export function FlowNews({ children }: { children: ReactNode }) {
+  return children ? (
+    <div className="ae-notice" role="status" id="flow-notice">
+      {children}
+    </div>
+  ) : null;
+}
 
 /** The first step of a Tenant that has providers and no other way. */
 export function ProvidersOnly({
@@ -64,7 +74,7 @@ export function ProvidersOnly({
   look,
   heading,
   lead,
-  cancelled,
+  news,
   message,
   children,
 }: {
@@ -73,7 +83,8 @@ export function ProvidersOnly({
   look: Look;
   heading: string;
   lead: ReactNode;
-  cancelled: string | undefined;
+  /** What `FlowNews` says. */
+  news: ReactNode;
   /** What was wrong. */
   message: string | undefined;
   /** What stands under the buttons. */
@@ -84,14 +95,10 @@ export function ProvidersOnly({
       language={flow.language}
       heading={heading}
       lead={lead}
-      {...(cancelled || message ? { focusOn: 'flow-notice flow-message' } : {})}
+      {...(news || message ? { focusOn: 'flow-notice flow-message' } : {})}
       {...look}
     >
-      {cancelled ? (
-        <div className="ae-notice" role="status" id="flow-notice">
-          {cancelled}
-        </div>
-      ) : null}
+      <FlowNews>{news}</FlowNews>
       <div className="ae-alert" role="alert" id="flow-message">
         {message}
       </div>

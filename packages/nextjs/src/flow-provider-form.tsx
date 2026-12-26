@@ -1,12 +1,13 @@
 'use client';
 
 // One form for the buttons of all the providers: the button that is pressed says which.
+import type { FlowProvider } from '@katipwork/auth-engine-core';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { githubMark, googleMark } from './flow-provider-marks.js';
 
 export interface ProviderButton {
   name: string;
-  kind: 'google' | 'github' | 'oidc';
+  kind: FlowProvider['kind'];
   text: string;
   /** The `icon` of the configuration. */
   icon?: string | undefined;
