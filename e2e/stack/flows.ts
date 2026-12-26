@@ -1,0 +1,114 @@
+// The Tenants and applications of the tests of Browser Flows. A later step of a flow adds what it
+// needs here: a Tenant, its Users and, where it needs other options, an application.
+import { randomBytes } from 'node:crypto';
+import type { startAuthEngine } from './docker.js';
+import { freePort, startExample, startGate, startProxy } from './processes.js';
+import { createTenant } from './tenants.js';
+
+export const password = 'correct horse battery staple';
+/** The projects of Playwright that run the tests of flows. Each has Users of its own. */
+export const flowProjects = ['flows', 'flows-no-js'];
+export const flowUsers = ['ada', 'wrong', 'wait', 'keyboard'];
+
+type Engine = Awaited<ReturnType<typeof startAuthEngine>>;
+type Stop = () => Promise<unknown>;
+
+export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
+  const enginePort = Number(new URL(engine.url).port);
+
+  const tenant = async (configuration: Partial<Parameters<typeof createTenant>[2]> = {}) => {
+    const created = await createTenant(engine.url, engine.instanceCredential, {
+      session_cookie: 'enabled',
+      ...configuration,
+    });
+    const users: Record<string, string> = {};
+    for (const project of flowProjects) {
+      for (const name of flowUsers) {
+        const user = `${name}-${project}`;
+        users[user] = await created.createUser(`${user}@example.com`, password);
+      }
+    }
+    // Every test begins flows and guesses from one address, more often than a person would.
+    await created.limit({
+      rate_limits: { browser_flow_by_client_address: 5000, sign_in_by_client_address: 1000 },
+    });
+    return { ...created, users };
+  };
+  type Tenant = Awaited<ReturnType<typeof tenant>>;
+
+  const example = async (created: Tenant, url: string, env: Record<string, string> = {}) => {
+    const server = await startExample({
+      AUTH_ENGINE_URL: url,
+      AUTH_ENGINE_PUBLISHABLE_KEY: created.publishableKey,
+      AUTH_ENGINE_TENANT_ID: created.id,
+      ...env,
+    });
+    onStop(server.stop);
+    return server.port;
+  };
+
+  // `browser_sign_in_url` and the rest name the application, so flows are turned on once its
+  // address is known.
+  const flowsOn = (created: Tenant, origin: string) =>
+    created.configure({
+      browser_flows: 'enabled',
+      browser_sign_in_url: `${origin}/flows/login`,
+      browser_default_return_url: `${origin}/flows/account`,
+      browser_error_url: `${origin}/flows/error`,
+    });
+
+  /** As in production: the pages and `/v1/` on one host, divided by a proxy. */
+  const oneHost = async (created: Tenant) => {
+    const port = await example(created, engine.url);
+    const proxy = await startProxy(port, enginePort);
+    onStop(proxy.stop);
+    const origin = `http://localhost:${proxy.port}`;
+    await flowsOn(created, origin);
+    return origin;
+  };
+
+  /** As in development: the pages and auth-engine on two ports of localhost. */
+  const twoPorts = async (created: Tenant, url: string) => {
+    const port = await example(created, url, {
+      AUTH_ENGINE_BROWSER_URL: `http://localhost:${enginePort}`,
+    });
+    const proxy = await startProxy(port);
+    onStop(proxy.stop);
+    return `http://localhost:${proxy.port}`;
+  };
+
+  // With a second way, which is not drawn yet.
+  const main = await tenant({
+    email_code_sign_in: 'enabled',
+    email_sender: 'http',
+    http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
+  });
+  const local = await tenant();
+  const localOrigin = await twoPorts(local, engine.url);
+  await flowsOn(local, localOrigin);
+  // The same Tenant, in an application whose server can be cut off from auth-engine.
+  const gate = await startGate(enginePort);
+  onStop(gate.stop);
+  const gatedOrigin = await twoPorts(local, `http://127.0.0.1:${gate.port}`);
+  // And one whose server auth-engine does not trust as a proxy.
+  const untrustedOrigin = await twoPorts(local, engine.untrustingUrl);
+  // Asks for a step that is not drawn yet.
+  const second = await tenant({ second_factor_policy: 'required' });
+  const noCookie = await tenant({ session_cookie: 'disabled' });
+
+  Object.assign(process.env, {
+    E2E_FLOWS_URL: await oneHost(main),
+    E2E_FLOWS_TENANT: main.id,
+    E2E_FLOWS_USERS: JSON.stringify(main.users),
+    E2E_FLOWS_SECRET_KEY: main.secretKey,
+    E2E_FLOWS_LOCAL_URL: localOrigin,
+    E2E_FLOWS_LOCAL_TENANT: local.id,
+    E2E_FLOWS_LOCAL_USERS: JSON.stringify(local.users),
+    E2E_FLOWS_GATED_URL: gatedOrigin,
+    E2E_FLOWS_UNTRUSTED_URL: untrustedOrigin,
+    E2E_FLOWS_GATE_URL: `http://127.0.0.1:${gate.port}`,
+    E2E_FLOWS_SECOND_URL: await oneHost(second),
+    E2E_FLOWS_NO_COOKIE_URL: await twoPorts(noCookie, engine.url),
+    E2E_FLOWS_UNREACHABLE_URL: await twoPorts(main, `http://127.0.0.1:${await freePort()}`),
+  });
+}

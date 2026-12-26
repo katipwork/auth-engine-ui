@@ -1,4 +1,5 @@
 import type { components } from './api.js';
+import type { BrowserFlow } from './browser-flow.js';
 import type { Language } from './messages.js';
 
 export type SignInRequest = components['schemas']['SignInRequest'];
@@ -95,7 +96,12 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
   const request = async (
     method: string,
     path: string,
-    { token, body, empty }: { token?: string; body?: object; empty?: number } = {},
+    {
+      token,
+      cookie,
+      body,
+      empty,
+    }: { token?: string; cookie?: string; body?: object; empty?: number } = {},
   ) => {
     let status: number;
     let retryAfter: string | null;
@@ -106,6 +112,7 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
         headers: {
           ...headers,
           ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
+          ...(cookie ? { Cookie: cookie } : {}),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -212,6 +219,24 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
     /** Sets the password and ends every Session of the person. Nobody is signed in by it. */
     async resetPassword(body: ResetPasswordRequest): Promise<void> {
       await request('POST', '/password-resets', { body });
+    },
+    /**
+     * Reads a Browser Flow, from a server only: a page cannot set `Cookie`. `cookie` holds the
+     * browser's cookies of the flow, which `browserFlowCookies` picks out.
+     */
+    async getBrowserFlow(tenantId: string, flowId: string, cookie: string): Promise<BrowserFlow> {
+      const path = `/tenants/${encodeURIComponent(tenantId)}/browser/flows/${encodeURIComponent(flowId)}`;
+      const answer = await request('GET', path, { cookie });
+      const { kind, step, methods, action, csrf_token: csrf, values } = answer;
+      if (
+        ![kind, step, action, csrf].every((value) => typeof value === 'string') ||
+        !Array.isArray(methods) ||
+        typeof values !== 'object' ||
+        values === null
+      ) {
+        throw new AuthEngineError('unexpected_response');
+      }
+      return answer as unknown as BrowserFlow;
     },
     async getSession(token: string) {
       return (await request('GET', '/session', { token })) as unknown as SessionDetails;

@@ -29,6 +29,7 @@ export function Card({
   logo,
   heading,
   headingRef,
+  focusOn,
   lead,
   children,
 }: Look & {
@@ -36,6 +37,8 @@ export function Card({
   heading: string;
   /** For giving the heading the focus when what is in the card changes. */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** The id of what the heading is read with, where it takes the focus as the page loads. */
+  focusOn?: string;
   lead: string;
   children: ReactNode;
 }) {
@@ -52,7 +55,13 @@ export function Card({
           </div>
         ) : null}
         {/* Described by the line under it, so that both are read when it is given the focus. */}
-        <h1 className="ae-heading" ref={headingRef} tabIndex={-1} aria-describedby={leadId}>
+        <h1
+          className="ae-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          autoFocus={focusOn !== undefined}
+          aria-describedby={focusOn ? `${leadId} ${focusOn}` : leadId}
+        >
           {heading}
         </h1>
         <p className="ae-lead" id={leadId}>

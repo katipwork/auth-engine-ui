@@ -1,7 +1,18 @@
 import 'server-only';
-import { AuthEngineError, type SessionDetails } from '@katipwork/auth-engine-core';
+import {
+  AuthEngineError,
+  beginSignInUrl,
+  type Language,
+  type SessionDetails,
+} from '@katipwork/auth-engine-core';
 import { cookies } from 'next/headers.js';
-import { checkOptions, connectionOf, type AuthEngineOptions, type Pages } from './config.js';
+import {
+  checkOptions,
+  connectionOf,
+  tenantIdOf,
+  type AuthEngineOptions,
+  type Pages,
+} from './config.js';
 import { internals, type Internals } from './internals.js';
 import { createHandlers } from './route.js';
 import { isToken, serverClient, sessionCookie } from './upstream.js';
@@ -25,6 +36,13 @@ export interface AuthEngine {
    * `AuthEngineError`, and keeps the cookie, when the Session could not be ended.
    */
   signOut(): Promise<void>;
+  /**
+   * The address that begins a sign-in through a Browser Flow, for a "Sign in" link of the
+   * application. Use a plain `<a>`: a link that is fetched ahead would begin flows. `returnTo` is
+   * one of the Tenant's `allowed_urls`, in full; without it, the Tenant's
+   * `browser_default_return_url`. `language` is that of the options unless given here.
+   */
+  signInUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
   [internals]: Internals;
 }
 
@@ -42,6 +60,10 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
 
   return {
     handlers: createHandlers(options),
+    signInUrl({ returnTo, language = options.language } = {}) {
+      const { browserUrl } = options;
+      return beginSignInUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });
+    },
     async getSession() {
       const { value } = await token();
       if (!value) return null;

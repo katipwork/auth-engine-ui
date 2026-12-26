@@ -22,6 +22,7 @@ export async function createTenant(
   instanceCredential: string,
   configuration: {
     session_cookie: 'enabled' | 'disabled';
+    browser_flows?: 'enabled';
     default_language?: 'en' | 'th';
     second_factor_policy?: 'required';
     email_code_sign_in?: 'enabled';
@@ -49,6 +50,7 @@ export async function createTenant(
   await configure({ ...configuration, allowed_urls: ['http://localhost'] });
 
   return {
+    id: tenant['id']!,
     publishableKey,
     secretKey: admin['X-Auth-Engine-Key'],
     async createUser(email: string, password: string) {

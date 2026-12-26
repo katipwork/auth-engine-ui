@@ -1,4 +1,4 @@
-import { isPhoneCountry, type Language } from '@katipwork/auth-engine-core';
+import { isPhoneCountry, isTenantId, type Language } from '@katipwork/auth-engine-core';
 
 /**
  * The paths of the pages of the application, one for each way in. A link to a page that is not
@@ -18,6 +18,13 @@ export interface AuthEngineOptions {
   url: string | undefined;
   /** The Publishable Key of the Tenant. A Secret Key is refused. */
   publishableKey: string | undefined;
+  /** The id of the Tenant (`tnt_…`). The pages of `/flows` need it. */
+  tenantId?: string | undefined;
+  /**
+   * The origin at which a browser reaches auth-engine, such as `http://localhost:8080`. Only for
+   * where that is not the host of the page, as in development on `localhost`.
+   */
+  browserUrl?: string | undefined;
   /** The path of the application to go to after signing in. */
   afterSignIn: string;
   pages?: Pages | undefined;
@@ -59,6 +66,9 @@ const isWebAddress = (value: string) => {
   return !username && !password;
 };
 
+const isOrigin = (value: string) =>
+  isWebAddress(value) && new URL(value).origin === value.replace(/\/$/, '');
+
 const refuseSecretKey = (publishableKey: string | undefined) => {
   if (publishableKey?.trim().startsWith('sk_')) {
     throw new Error(
@@ -71,6 +81,16 @@ const refuseSecretKey = (publishableKey: string | undefined) => {
 /** Checks what can be checked while the application is built, where values may be missing. */
 export function checkOptions(options: AuthEngineOptions): void {
   refuseSecretKey(options.publishableKey);
+  // Either may be missing while the application is built, as an unset variable is.
+  if (options.tenantId && !isTenantId(options.tenantId)) {
+    throw new Error('createAuthEngine: `tenantId` has to be the id of the Tenant, `tnt_…`.');
+  }
+  if (options.browserUrl && !isOrigin(options.browserUrl)) {
+    throw new Error(
+      'createAuthEngine: `browserUrl` has to be an http or https origin with no path, such as ' +
+        '"http://localhost:8080". Leave it out where the pages and `/v1/` are on one host.',
+    );
+  }
   if (!isPath(options.afterSignIn)) {
     throw new Error(
       'createAuthEngine: `afterSignIn` has to be a path of the application, such as "/account".',
@@ -124,4 +144,16 @@ export function connectionOf({ url, publishableKey }: AuthEngineOptions): Connec
     );
   }
   return { url: address.href.replace(/\/+$/, ''), publishableKey };
+}
+
+/** The id of the Tenant, which the pages of `/flows` cannot do without. */
+export function tenantIdOf({ tenantId }: AuthEngineOptions): string {
+  if (!tenantId) {
+    throw new Error(
+      'createAuthEngine: `tenantId` is missing, which the components of ' +
+        '`@katipwork/auth-engine-nextjs/flows` need. Give the id of the Tenant (tnt_…). Is its ' +
+        'environment variable set?',
+    );
+  }
+  return tenantId;
 }

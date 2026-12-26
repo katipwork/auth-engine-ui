@@ -1,6 +1,7 @@
 // Starts everything the browser tests need, and returns what stops it again.
 import { randomBytes } from 'node:crypto';
 import { settle, startAuthEngine } from './docker.js';
+import { setupFlows } from './flows.js';
 import { freePort, startExample, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
 
@@ -325,6 +326,7 @@ export default async function setup() {
     })) {
       process.env[`E2E_${name}_KEYS`] = JSON.stringify([created.publishableKey, created.secretKey]);
     }
+    await setupFlows(engine, (stopping) => stops.push(stopping));
     return stop;
   } catch (error) {
     await stop().catch(console.error);

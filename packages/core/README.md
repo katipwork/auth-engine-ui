@@ -15,6 +15,9 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `createNewPasswordFlow`  | choosing a password with the token of a reset or an invitation             |
 | `passwordResetMessages`  | the words of those two                                                     |
 | `resetTokenOf`           | the token of such a link in a query; `withoutResetToken` removes it        |
+| `browserFlowCookies`     | the cookies that reading a Browser Flow needs, out of a `Cookie` header    |
+| `beginSignInUrl`         | the address that begins a sign-in through a Browser Flow                   |
+| `browserFlowMessages`    | the words that pages of Browser Flows add                                  |
 | `messages`               | the words of the pages, in English (`en`) and Thai (`th`)                  |
 | `secondStepMessages`     | the words of the second step                                               |
 | `signUpMessages`         | the words of signing up                                                    |
@@ -24,6 +27,9 @@ to sign a person in. It depends on no framework and not on the DOM.
 | `signInLinkOf`           | the link of a sign-in message in a query; `withoutSignInLink` removes it   |
 | `readCode`               | a 6-digit code from what was typed or pasted; `readRecoveryCode` likewise  |
 | `toPhoneNumber`          | a phone number as auth-engine takes it; `isPhoneCountry`, `loadNumbering`  |
+
+`getBrowserFlow` of the client reads a flow, from a server only. `browserFlowErrorMessage` and
+`errorPageMessage` say what was wrong.
 
 The client takes a `fetch` of the caller, so that it runs wherever its caller does.
 

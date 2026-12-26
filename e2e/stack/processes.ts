@@ -61,16 +61,18 @@ export async function startExample(environment: Record<string, string>) {
 
 /**
  * A proxy of the documented setup, as nginx does it with `$proxy_add_x_forwarded_for`: it keeps
- * Host, sets X-Forwarded-Host, and appends the address it sees to X-Forwarded-For.
+ * Host, sets X-Forwarded-Host, and appends the address it sees to X-Forwarded-For. With
+ * `authEngine` it divides the host as Browser Flows need it: `/v1/` to auth-engine, the rest to
+ * the application.
  */
-export async function startProxy(target: number) {
+export async function startProxy(target: number, authEngine?: number) {
   const server = createServer((incoming, outgoing) => {
     const before = incoming.headers['x-forwarded-for'];
     const address = incoming.socket.remoteAddress!;
     const forwarded = request(
       {
         host: '127.0.0.1',
-        port: target,
+        port: authEngine !== undefined && incoming.url!.startsWith('/v1/') ? authEngine : target,
         method: incoming.method,
         path: incoming.url,
         headers: {
@@ -78,6 +80,49 @@ export async function startProxy(target: number) {
           'x-forwarded-host': incoming.headers.host,
           'x-forwarded-for': before ? `${String(before)}, ${address}` : address,
         },
+      },
+      (response) => {
+        outgoing.writeHead(response.statusCode!, response.rawHeaders);
+        response.pipe(outgoing);
+      },
+    );
+    forwarded.on('error', () => outgoing.destroy());
+    incoming.pipe(forwarded);
+  });
+  const bound = await listen(server);
+  return {
+    port: bound,
+    stop: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
+  };
+}
+
+/**
+ * Between the server of an application and auth-engine, so that a test can make auth-engine
+ * unreachable for one flow and for no other test. `POST /__gate?deny=flw_…` closes it for the
+ * requests that name the flow, and `?allow=flw_…` opens it again.
+ */
+export async function startGate(authEngine: number) {
+  const denied = new Set<string>();
+  const server = createServer((incoming, outgoing) => {
+    const { pathname, searchParams } = new URL(incoming.url!, 'http://gate.invalid');
+    if (pathname === '/__gate') {
+      const deny = searchParams.get('deny');
+      if (deny) denied.add(deny);
+      denied.delete(searchParams.get('allow') ?? '');
+      return outgoing.end();
+    }
+    if (denied.has(pathname.split('/').at(-1)!)) return incoming.socket.destroy();
+    const forwarded = request(
+      {
+        host: '127.0.0.1',
+        port: authEngine,
+        method: incoming.method,
+        path: incoming.url,
+        headers: incoming.headers,
       },
       (response) => {
         outgoing.writeHead(response.statusCode!, response.rawHeaders);

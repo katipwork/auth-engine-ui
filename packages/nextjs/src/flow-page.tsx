@@ -1,0 +1,80 @@
+// What the pages of Browser Flows share. Server only.
+import {
+  browserFlowMessages,
+  messages,
+  type Language,
+  type SignInError,
+} from '@katipwork/auth-engine-core';
+import { Card, type Look } from './card.js';
+import './code-sign-in.css';
+
+/** The `searchParams` of a page of the App Router, as Next.js hands them over. */
+export type SearchParams =
+  | Promise<Record<string, string | string[] | undefined>>
+  | Record<string, string | string[] | undefined>;
+
+export async function queryOf(component: string, searchParams: SearchParams | undefined) {
+  if (searchParams === undefined) {
+    throw new Error(
+      `<${component} /> needs the \`searchParams\` of its page: ` +
+        `<${component} auth={auth} searchParams={searchParams} />`,
+    );
+  }
+  return searchParams;
+}
+
+const said = new Set<string>();
+
+/** For what would otherwise be written at every load of a page. */
+export function reportOnce(message: string) {
+  if (said.has(message)) return;
+  said.add(message);
+  console.warn(`[auth-engine] ${message}`);
+}
+
+export const failureMessage = (error: SignInError | undefined, language: Language) =>
+  error?.kind === 'unreachable' ? messages[language].unreachable : messages[language].notAvailable;
+
+/**
+ * A card with words and one way on, and no form. The focus is put on the heading, with the words
+ * as its description, so that a screen reader says them after the page has loaded.
+ */
+export function FlowNotice({
+  language,
+  heading,
+  lead,
+  message,
+  link,
+  ...look
+}: Look & {
+  language: Language;
+  heading?: string;
+  lead?: string;
+  message: string;
+  link?: { href: string; text: string } | undefined;
+}) {
+  return (
+    <Card
+      language={language}
+      heading={heading ?? messages[language].signIn}
+      lead={lead ?? messages[language].signInLead}
+      focusOn="flow-message"
+      {...look}
+    >
+      <div className="ae-alert" role="alert" id="flow-message">
+        {message}
+      </div>
+      {link ? (
+        // A whole navigation: an empty address loads this page again.
+        <a className="ae-submit" href={link.href}>
+          {link.text}
+        </a>
+      ) : null}
+    </Card>
+  );
+}
+
+export const tryAgain = (language: Language) => ({
+  href: '',
+  text: browserFlowMessages[language].tryAgain,
+});

@@ -1,8 +1,8 @@
-import { createClient, type Fetch } from '@katipwork/auth-engine-core';
+import { createClient, sessionCookieName, type Fetch } from '@katipwork/auth-engine-core';
 import type { Connection } from './config.js';
 
 /** The cookie that auth-engine gives a Session in, in cookie mode. */
-export const sessionCookie = '__Host-auth_engine_session';
+export const sessionCookie = sessionCookieName;
 
 export const isToken = (value: string | undefined): value is string =>
   value !== undefined && /^[A-Za-z0-9_-]+$/.test(value);

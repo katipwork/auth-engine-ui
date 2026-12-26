@@ -11,6 +11,174 @@ lacks an email address or phone number that the Tenant requires.
 
 It needs **auth-engine 0.5.0 or newer**, Next.js 16 and React 19.2 or newer.
 
+## Browser Flows: the way that replaces the one below
+
+**This is the way the library is going.** The forwarding route and the pages that need it, which
+the rest of this document describes, will be removed once Browser Flows have all of them. So far
+`/flows` has one: **signing in with an email address and a password**. Both can be used in one
+application, each on pages of its own.
+
+auth-engine keeps the state of a sign-in. Your page's server reads it and draws a plain HTML form,
+and the browser posts that form straight to auth-engine. It works with JavaScript off; a script
+only shows the password, says what is missing and holds back a second press. No forwarding route is
+needed. It needs **auth-engine 0.5.0 or newer**.
+
+### The application
+
+```ts
+// auth.ts
+import { createAuthEngine } from '@katipwork/auth-engine-nextjs/server';
+
+export const auth = createAuthEngine({
+  url: process.env.AUTH_ENGINE_URL, // as your server reaches auth-engine
+  publishableKey: process.env.AUTH_ENGINE_PUBLISHABLE_KEY,
+  tenantId: process.env.AUTH_ENGINE_TENANT_ID, // tnt_…
+  browserUrl: process.env.AUTH_ENGINE_BROWSER_URL, // on localhost only; see below
+  afterSignIn: '/account', // of the pages below; a flow does not use it
+});
+```
+
+```tsx
+// app/login/page.tsx: the Tenant's browser_sign_in_url
+import { SignIn, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <SignIn auth={auth} searchParams={searchParams} />;
+}
+```
+
+```tsx
+// app/auth-error/page.tsx: the Tenant's browser_error_url
+import { FlowError, type SearchParams } from '@katipwork/auth-engine-nextjs/flows';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <FlowError auth={auth} searchParams={searchParams} />;
+}
+```
+
+Both take `layout` as the other components do; see "The look". Without `?flow=`, `<SignIn />`
+sends the browser to begin a flow.
+
+**A "Sign in" button** of your own links to `auth.signInUrl()`. Use a plain `<a>`, not
+`next/link`: a link that is fetched ahead begins flows, and auth-engine limits how many a client
+address may begin.
+
+```tsx
+<a href={auth.signInUrl({ returnTo: 'https://app.example.com/cart', language: 'th' })}>Sign in</a>
+```
+
+**Where the person goes** once signed in is `returnTo`, which has to be one of the Tenant's
+`allowed_urls`, in full, and otherwise its `browser_default_return_url`. A `<SignIn />` page that
+is opened by itself has no `returnTo`, and `afterSignIn` has no part in a flow.
+
+**The language** of the page is that of the flow: `language` of the link that began it, or
+`language` of the configuration, or the Tenant's default.
+
+`auth.getSession()` and `auth.signOut()` are the same as below. They send the Session token to
+auth-engine themselves, so your Next.js server does not have to be one of its trusted proxies.
+
+### Set up the Tenant
+
+Browser Flows need cookie mode. All the pages have one origin.
+
+```sh
+curl -X PATCH "$AUTH_ENGINE_URL/v1/admin/tenant/configuration" \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"browser_flows": "enabled", "session_cookie": "enabled",
+       "browser_sign_in_url": "https://app.example.com/login",
+       "browser_default_return_url": "https://app.example.com/account",
+       "browser_error_url": "https://app.example.com/auth-error"}'
+```
+
+### One host, behind a proxy
+
+The pages and auth-engine's `/v1/` have to share one host, so that the cookies of one reach the
+other. A proxy divides it. Send `/v1/` to the public listener of auth-engine
+(`AUTH_ENGINE_PUBLIC_LISTEN_ADDR`), which leaves the Admin and the Management API out, and name the
+proxy in `AUTH_ENGINE_TRUSTED_PROXIES`. auth-engine counts wrong passwords by the person's address
+and believes it only from there.
+
+With Caddy, which sends the headers by itself:
+
+```
+app.example.com {
+	handle /v1/* {
+		reverse_proxy auth-engine:8081
+	}
+	handle {
+		reverse_proxy your-application:3000
+	}
+}
+```
+
+With nginx:
+
+```nginx
+server {
+    server_name app.example.com;
+    # ... TLS ...
+
+    location /v1/ {
+        proxy_pass http://auth-engine:8081;
+        proxy_set_header Host $host;                   # the host the browser called
+        proxy_set_header X-Forwarded-For $remote_addr; # replaces what a client wrote
+    }
+
+    location / {
+        proxy_pass http://your-application:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+```
+
+`$host` has no port; on a port other than 443 use `$http_host`. Leave `browserUrl` unset. Your
+application must have no route of its own under `/v1/`.
+
+### On localhost, with two ports
+
+A browser shares the cookies of `localhost` between ports, over plain `http` too, so development
+needs no proxy. Say where the browser reaches auth-engine:
+
+```sh
+AUTH_ENGINE_URL=http://localhost:8080
+AUTH_ENGINE_BROWSER_URL=http://localhost:8080
+```
+
+and name your application's address in the Tenant's pages, such as
+`http://localhost:3000/login`. Use `localhost` for both, not `127.0.0.1`.
+
+### Headers: what is yours to do
+
+- **`Cache-Control`.** Nothing to do. The pages are rendered for each request, and Next.js answers
+  them `no-store`. Do not put a cache in front that ignores it.
+- **`Content-Security-Policy`.** If your pages have one, its `form-action` has to allow every
+  address the form and the redirects after it can reach: `'self'`, the origin of `browserUrl` where
+  it is set, and the origin of every address a flow returns to. Some browsers apply `form-action`
+  to redirects. The library cannot set a header of your pages.
+- **Referrer.** The browser's default is enough: the address of a flow alone opens nothing. Do not
+  set `no-referrer` for these pages, which makes the browser hide the `Origin` of the form too, one
+  of the things auth-engine checks. Nor `unsafe-url`.
+
+### When something is not set up
+
+| What you see                                   | Check                                                                                                          |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the host of the Tenant's pages, and that `/v1/` reaches auth-engine  |
+| every flow "has expired"                       | one host (or `localhost` for both), HTTPS, cookies, and that `tenantId` and `publishableKey` are of one Tenant |
+| "Signing in is not available"                  | the server's log: the Publishable Key, or `session_cookie`                                                     |
+| the page for errors                            | the server's log: such as `returnTo` not in `allowed_urls`                                                     |
+
+### Not drawn yet
+
+A flow can offer ways and ask for steps that `/flows` cannot draw so far: codes, a provider, the
+second step, or going back to an OAuth2 Client. A way that is not drawn is left out. A step that is
+not drawn says so to the person, and your server's log names it. Do not turn Browser Flows on for a
+Tenant whose people need one of them.
+
 ## How it works
 
 The browser talks to your application only. A route of your application forwards the sign-in to

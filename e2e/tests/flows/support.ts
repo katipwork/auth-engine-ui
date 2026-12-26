@@ -1,0 +1,39 @@
+import { expect, type Page, type TestInfo } from '@playwright/test';
+import { password } from '../../stack/flows.js';
+import { env } from '../support.js';
+
+export { password };
+
+/** The User of this name of the project that runs the test. */
+export const userOf = (name: string, info: TestInfo) => `${name}-${info.project.name}@example.com`;
+
+export const userId = (users: string, email: string) =>
+  (JSON.parse(env(users)) as Record<string, string>)[email.split('@')[0]!]!;
+
+export const hasScript = (info: TestInfo) => info.project.name !== 'flows-no-js';
+
+export const submitButton = (page: Page, name = 'Sign in') =>
+  page.getByRole('button', { name, exact: true });
+
+/** Loads the sign-in page, which sends the browser to begin a flow. */
+export async function begin(page: Page, info: TestInfo, origin = env('E2E_FLOWS_URL')) {
+  await page.goto(`${origin}/flows/login`);
+  await expect(page).toHaveURL(/\/flows\/login\?flow=flw_/);
+  await ready(page, info);
+}
+
+/**
+ * Waits until the script has taken over, where there is one: the button that shows the password
+ * is drawn then and not before.
+ */
+export async function ready(page: Page, info: TestInfo) {
+  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+}
+
+export async function submit(page: Page, email: string, secret = password) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(secret);
+  await submitButton(page).click();
+}
+
+export const flowId = (page: Page) => new URL(page.url()).searchParams.get('flow')!;
