@@ -1,5 +1,6 @@
 // The example application and the proxy in front of it.
 import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -22,7 +23,8 @@ export async function freePort() {
   return port;
 }
 
-export async function startExample(environment: Record<string, string>) {
+/** `log` is a file that also gets what the server writes, for a test to read. */
+export async function startExample(environment: Record<string, string>, log?: string) {
   const port = await freePort();
   const child = spawn(process.execPath, [next, 'start', '-p', `${port}`, '-H', '127.0.0.1'], {
     cwd: example,
@@ -30,8 +32,12 @@ export async function startExample(environment: Record<string, string>) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
-  child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
+  const write = (chunk: Buffer) => {
+    output += chunk.toString();
+    if (log) appendFileSync(log, chunk);
+  };
+  child.stdout.on('data', write);
+  child.stderr.on('data', write);
   const stop = () =>
     new Promise<void>((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();

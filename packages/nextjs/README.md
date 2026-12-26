@@ -164,6 +164,13 @@ and name your application's address in the Tenant's pages, such as
   set `no-referrer` for these pages, which makes the browser hide the `Origin` of the form too, one
   of the things auth-engine checks. Nor `unsafe-url`.
 
+**Take care with `next dev`.** `<SignIn />` and `getSession()` read the browser's cookies on your
+server, and the development server streams React's debugging data to the browser, which can hold
+what was read. With the packages installed as packages the Session token was not seen there; with
+the packages linked from their sources, as the example of this repository is, it was (tried with
+Next.js 16.5.3). A production build does not do this. Do not use real accounts with a development
+server.
+
 ### When something is not set up
 
 | What you see                                   | Check                                                                                                          |

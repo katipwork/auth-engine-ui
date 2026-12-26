@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { alert, env, expectNoToken, record, targetSize, wrongCredentials } from '../support.js';
 import {
   begin,
+  expectLogged,
   flowId,
   hasScript,
   password,
@@ -199,9 +200,70 @@ test('a step that is not drawn yet is told, and signs nobody in', async ({ page 
 
   await expect(alert(page)).toHaveText('This account needs a step that is not supported here yet');
   await expect(page.locator('input')).toHaveCount(0);
+  await expectLogged('second', 'The step "enrolment" of a sign_in flow cannot be drawn yet.');
   expect(await cookieNames(page)).not.toContain(sessionCookie);
   await page.getByRole('link', { name: 'Back to sign in' }).click();
   await expect(submitButton(page)).toBeVisible();
+});
+
+test('a way that is not drawn yet is left out, and the developer is told', async ({
+  page,
+}, info) => {
+  await begin(page, info);
+
+  await expect(page.locator('form')).toHaveCount(1);
+  await expectLogged('main', 'The way "email_code" of a flow is not drawn yet.');
+});
+
+for (const [setup, origin, log] of [
+  ['with flows turned off', 'E2E_FLOWS_OFF_URL', 'off'],
+  ['with a wrong `tenantId`', 'E2E_FLOWS_WRONG_TENANT_URL', 'wrong-tenant'],
+] as const) {
+  test(`${setup}, the browser stops at auth-engine and the log says what to check`, async ({
+    page,
+  }) => {
+    const response = await page.goto(`${env(origin)}/flows/login`);
+
+    // One redirect, to auth-engine, which sends the browser nowhere.
+    expect(response!.status()).toBe(404);
+    expect(await response!.json()).toMatchObject({ error: { code: 'not_found' } });
+    await expectLogged(
+      log,
+      'check that the Tenant’s `browser_flows` is `enabled`, that `tenantId`',
+    );
+  });
+}
+
+test('the form of a second tab signs in no second time', async ({ page, context }, info) => {
+  const email = userOf('ada', info);
+  await begin(page, info);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await ready(other, info);
+  await submit(page, email);
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  const session = async () =>
+    (await context.cookies()).find(({ name }) => name === sessionCookie)!.value;
+  const first = await session();
+
+  // What a second press posts: the form of a flow that has signed in.
+  await submit(other, email);
+
+  await expect(other).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+  expect(await session()).toBe(first);
+});
+
+test('going back after signing in leaves no dead page', async ({ page }, info) => {
+  await begin(page, info);
+  await submit(page, userOf('ada', info));
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
+
+  await page.goBack();
+
+  // The page is asked for again, and its flow is over.
+  await expect(alert(page)).toHaveText(over);
+  await page.getByRole('link', { name: 'Start again' }).click();
+  await expect(page).toHaveURL(`${env('E2E_FLOWS_URL')}/flows/account`);
 });
 
 test('a form posted from another site signs nobody in', async ({ page }, info) => {

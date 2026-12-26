@@ -60,6 +60,8 @@ export function Card({
           ref={headingRef}
           tabIndex={-1}
           autoFocus={focusOn !== undefined}
+          // Not the attribute of `autoFocus`, which React leaves out where it draws in the browser.
+          data-ae-read={focusOn !== undefined || undefined}
           aria-describedby={focusOn ? `${leadId} ${focusOn}` : leadId}
         >
           {heading}

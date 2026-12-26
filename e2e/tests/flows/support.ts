@@ -1,4 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { password } from '../../stack/flows.js';
 import { env } from '../support.js';
 
@@ -37,3 +39,9 @@ export async function submit(page: Page, email: string, secret = password) {
 }
 
 export const flowId = (page: Page) => new URL(page.url()).searchParams.get('flow')!;
+
+/** Waits until the server of an application has written this. */
+export async function expectLogged(application: string, text: string) {
+  const log = join(env('E2E_FLOWS_LOGS'), application);
+  await expect.poll(() => readFile(log, 'utf8').catch(() => '')).toContain(text);
+}
