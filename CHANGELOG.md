@@ -1,3 +1,17 @@
+## 0.2.0 (2026-12-27)
+
+### 🚀 Features
+
+- The pages draw the fields of a Tenant's own Traits Schema.
+
+  - Sign up asks for them: a text, a number, a date, a tick box or a choice.
+  - A sign-in that lacks a required one has a page of its own, "A little more about you".
+  - `createAuthEngine` takes `traits`: your `label`, `description` and `choices` for them.
+  - A date is chosen in the browser's own date picker.
+  - Needs auth-engine 0.6.0 or newer for this; the library still works with 0.5.0.
+  - Set `required_traits_at_sign_in` only once your pages run 0.2.0.
+  - Working without JavaScript is no longer tested or promised.
+
 ## 0.1.0 (2026-12-27)
 
 ### 🚀 Features

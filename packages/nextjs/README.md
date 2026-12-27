@@ -26,9 +26,10 @@ to auth-engine.
   private: you need the right to pull it, and `docker login ghcr.io`.
 - For the steps below: Docker, `curl`, `jq` and `openssl`.
 
-| Release of the library | Lowest auth-engine | What needs a newer one                          |
-| ---------------------- | ------------------ | ----------------------------------------------- |
-| 0.1.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab) |
+| Release of the library | Lowest auth-engine | What needs a newer one                                                                                     |
+| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| 0.1.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab)                                                            |
+| 0.2.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab); 0.6.0: [Traits](#a-name-a-date-of-birth-and-other-traits) |
 
 ## A sign-in on `localhost`
 
@@ -342,8 +343,8 @@ That is all: the sign-up page now has a text field, a date field and a choice.
   these Traits, their `description`, choices, `default`, `pattern` and limits. Keep notes for your
   team out of them.
 
-To name a field or a value, or to say a line under a field, in your own words, give `traits` to `createAuthEngine`. A string holds
-for both languages:
+To name a field or a value, or to say a line under a field, in your own words, give `traits` to
+`createAuthEngine`. A string holds for both languages:
 
 ```ts
 traits: {

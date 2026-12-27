@@ -1,6 +1,6 @@
 {
   "name": "@katipwork/auth-engine-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-free logic of the auth-engine sign-in pages.",
   "license": "Apache-2.0",
   "repository": {

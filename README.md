@@ -38,9 +38,10 @@ No package imports from `nextjs`. The lint enforces these borders.
 **auth-engine.** A release of the library supports the lowest version of auth-engine named here
 and newer ones.
 
-| Release of the library | Lowest auth-engine | What needs a newer one                                    |
-| ---------------------- | ------------------ | --------------------------------------------------------- |
-| 0.1.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken |
+| Release of the library | Lowest auth-engine | What needs a newer one                                                                 |
+| ---------------------- | ------------------ | -------------------------------------------------------------------------------------- |
+| 0.1.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken                              |
+| 0.2.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken; 0.6.0: the fields of Traits |
 
 **Next.js 16, App Router only.** The Pages Router is not supported. Next.js 16 is the Active LTS
 major. Next.js 15 is not supported: its security releases end on 31 January 2027
