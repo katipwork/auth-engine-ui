@@ -5,6 +5,9 @@ installs a package, configures it, places a component on a page and has a workin
 Next.js comes first. Other frameworks, such as Angular, are meant to follow on the same design
 tokens and the same flow logic.
 
+**You need an auth-engine to talk to, and the right to pull its image.** These packages are only its
+pages, and the image, `ghcr.io/katipwork/auth-engine`, is private.
+
 **Not ready for use, and nothing is published to npm.** Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 

@@ -4,6 +4,9 @@ Sign-in pages for [auth-engine](https://github.com/katipwork/auth-engine), a hea
 authentication service, in a Next.js application. You install the package, give it the address of
 auth-engine, the id of a Tenant and its Publishable Key, and put a component on a page.
 
+**You need an auth-engine to talk to, and the right to pull its image**,
+`ghcr.io/katipwork/auth-engine`, which is private. These packages are only its pages.
+
 **Not ready for use. It is not published on npm.** Every name below may still change.
 
 A person can sign up, sign in (with a password, a code, the link in an email, or a provider such
