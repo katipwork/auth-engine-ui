@@ -15,8 +15,8 @@ to auth-engine. The pages work with JavaScript off.
 
 - A Next.js 16 application with the **App Router**, and React 19.2 or newer.
 - **auth-engine 0.5.0 or newer.** Its image, `ghcr.io/katipwork/auth-engine`, is private: you need
-  the right to pull it, and `docker login ghcr.io`. One thing
-  needs **0.5.1**: sending on [a second tab](#a-second-tab).
+  the right to pull it, and `docker login ghcr.io`.
+  One thing needs **0.5.1**: sending on [a second tab](#a-second-tab).
 - For the steps below: Docker, `curl`, `jq`, `openssl`, `git` and [pnpm](https://pnpm.io) 11.
 
 ## A sign-in on `localhost`
@@ -41,7 +41,7 @@ AUTH_ENGINE_MASTER_KEYS=$(openssl rand -base64 32)
 AUTH_ENGINE_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 EOF
 
-IMAGE=ghcr.io/katipwork/auth-engine:0.5.0
+IMAGE=ghcr.io/katipwork/auth-engine:0.5.1
 docker run --rm --network auth-engine --env-file auth-engine.env $IMAGE migrate
 docker run -d --name auth-engine --network auth-engine -p 127.0.0.1:8080:8080 \
   --env-file auth-engine.env $IMAGE serve
