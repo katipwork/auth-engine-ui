@@ -21,7 +21,8 @@ export function tagProblem(tag, versions) {
  * @param {string} version
  */
 export function releaseNotes(changelog, version) {
-  const sections = changelog.split(/^## /m).slice(1);
+  // Nx Release writes `##`, and `#` for a major version.
+  const sections = changelog.split(/^##? /m).slice(1);
   const section = sections.find((text) => text.split(/[\s]/)[0] === version);
   const notes = section?.slice(section.indexOf('\n') + 1).trim();
   if (!notes) throw new Error(`CHANGELOG.md says nothing of ${version}.`);
@@ -50,11 +51,11 @@ const targets = (exported) =>
     : Object.values(/** @type {object} */ (exported)).flatMap(targets);
 
 /**
- * The files that a file of the package asks for, by a relative address.
+ * The files that a file of the package refers to, by a relative address.
  * @param {string} path
  * @param {string} text
  */
-function asked(path, text) {
+function referencesIn(path, text) {
   const found = [];
   const patterns = path.endsWith('.css')
     ? [/(?:url\(|@import\s+)\s*['"]?([^'")\s;]+)/g]
@@ -107,7 +108,7 @@ export function packedProblems(files) {
       }
     }
     if (!/\.(js|d\.ts|css)$/.test(path)) continue;
-    for (const address of asked(path, text)) {
+    for (const address of referencesIn(path, text)) {
       const target = posix.join(posix.dirname(path), address);
       // A declaration names a module by the file that runs.
       const found = path.endsWith('.d.ts') ? target.replace(/\.js$/, '.d.ts') : target;
@@ -118,13 +119,19 @@ export function packedProblems(files) {
 }
 
 /**
- * Whether npm refused because the version waits to be approved. The words are not documented.
+ * Whether npm refused because the version waits to be approved. The words are not documented, so
+ * only words that say it count: a conflict alone may be anything, and is a failure. The addresses
+ * that npm prints have `stage` in them, and say nothing.
  * @param {string} output
  */
 export const stagedAlready = (output) =>
-  /\b(E409|409 Conflict)\b|already (been )?staged|already exists as a staged/i.test(output);
+  /already (been )?staged|already exists as a staged|staged version already exists/i.test(
+    output.replace(/https?:\/\/\S+/g, ''),
+  );
 
 /**
+ * Stages each that is not on the registry. One that fails does not keep the others from being
+ * tried: what is staged is approved by hand, in the order of what depends on what.
  * @typedef {{ name: string, version: string, file: string }} Packed
  * @param {Packed[]} packed In the order in which they are staged.
  * @param {{
@@ -134,20 +141,21 @@ export const stagedAlready = (output) =>
  * }} registry
  */
 export async function stageAll(packed, { published, stage, log }) {
+  const failed = [];
   for (const one of packed) {
     const spec = `${one.name}@${one.version}`;
     const found = await published(one);
     if (found === 'other') {
-      throw new Error(`${spec} is published already, and holds other files than these.`);
-    }
-    if (found === 'same') {
+      failed.push(`${spec} is published already, and holds other files than these.`);
+    } else if (found === 'same') {
       log(`${spec} is published already, as it is here.`);
-      continue;
+    } else {
+      const { status, output } = await stage(one);
+      if (status === 0) log(`${spec} is staged, and waits to be approved.`);
+      else if (stagedAlready(output)) {
+        log(`${spec} is staged already. Before it is approved, see what it holds.`);
+      } else failed.push(`npm did not stage ${spec}:\n${output}`);
     }
-    const { status, output } = await stage(one);
-    if (status === 0) log(`${spec} is staged, and waits to be approved.`);
-    else if (stagedAlready(output)) {
-      log(`${spec} is staged already. Before it is approved, see what it holds.`);
-    } else throw new Error(`npm did not stage ${spec}:\n${output}`);
   }
+  if (failed.length > 0) throw new Error(failed.join('\n'));
 }

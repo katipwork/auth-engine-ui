@@ -28,8 +28,10 @@ While the version begins with 0: `minor` for new names or changed ones, `patch` 
    pnpm nx release --skip-publish   # --dry-run first; --first-release where there is no tag yet
    ```
 
-2. Where the lowest auth-engine changes, change the table in [the README](../README.md), and the
-   releases that CI runs the browser tests against (`ci.yml`).
+2. Add the release to the table of auth-engine versions in [the README](../README.md) and in
+   [that of the Next.js package](../packages/nextjs/README.md). Where the lowest or the newest
+   auth-engine changes, change the releases that CI runs the browser tests against (`ci.yml`)
+   too, and for the lowest the version that the log names (`packages/nextjs/src/too-old.ts`).
 3. Commit as `Release <version>`, open a pull request and merge it once CI has passed, so that the
    commit on `main` is the one that was tested.
 4. Tag that commit and push the tag:
@@ -41,12 +43,13 @@ While the version begins with 0: `minor` for new names or changed ones, `patch` 
 The workflow holds the tag to the version of the packages and to a commit of `main` for which CI
 passed (it waits for a run that is still going), builds, checks the packed files, stages the
 three, and makes the GitHub Release. Where it stopped half way, run it again: what is published or
-staged already is left.
+staged already is left. Should it still fail at a version that is staged already, approve those
+that are staged and run it again.
 
 ## Approving it
 
-The packages are not installable before a person approves each, in the order `tokens`, `core`,
-`nextjs`: on npmjs.com under **Staged Packages**, or with npm 11.15 or newer:
+The packages are not installable before a person approves each. See first that all three are
+there, and approve in the order `tokens`, `core`, `nextjs`: on npmjs.com under **Staged Packages**, or with npm 11.15 or newer:
 
 ```sh
 npm stage list
@@ -74,8 +77,10 @@ limited, and a version number can never be used again.
 
 npm sets a trusted publisher only for a package that exists. So the first version is published by
 the maintainer from their own machine, signed in by themselves, from the tagged commit, and it has
-no provenance. `main` and the tag are pushed together after that
-(`git push --atomic origin main v<version>`), so that the workflow finds the version published,
+no provenance. Push that commit to a branch with a pull request first, so that CI has passed for
+it, and do not move `main` meanwhile. `main` and the tag are pushed together after publishing
+(`git push --atomic origin 'v<version>^{commit}:refs/heads/main' refs/tags/v<version>`, which puts
+the tagged commit on `main` whatever branch is checked out), so that the workflow finds the version published,
 stages nothing and makes the GitHub Release. Then, for each package:
 
 ```sh

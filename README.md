@@ -18,7 +18,7 @@ version of auth-engine that is supported is 0.5.0.**
 
 ## Packages
 
-| Package                                            | Holds or will hold                          | May import       |
+| Package                                            | Holds                                       | May import       |
 | -------------------------------------------------- | ------------------------------------------- | ---------------- |
 | [`@katipwork/auth-engine-tokens`](packages/tokens) | Design tokens                               | no framework     |
 | [`@katipwork/auth-engine-core`](packages/core)     | API client, reading Browser Flows, messages | no framework     |
@@ -33,8 +33,7 @@ No package imports from `nextjs`. The lint enforces these borders.
 
 **Next.js 16, App Router only.** The Pages Router is not supported. Next.js 16 is the Active LTS
 major. Next.js 15 is not supported: its security releases end on 31 January 2027
-([support policy](https://nextjs.org/support-policy)), before this library is likely to have a
-release worth installing. React 19.2 or newer in the 19 line.
+([support policy](https://nextjs.org/support-policy)). React 19.2 or newer in the 19 line.
 
 The packages are native ES modules that declare their entry points in `exports`. A TypeScript
 application needs `moduleResolution` set to `bundler` (what `create-next-app` writes), `node16`

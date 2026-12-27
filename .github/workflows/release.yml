@@ -64,6 +64,8 @@ jobs:
           name: packed
           path: tools/release/dist/
           if-no-files-found: error
+          # Where all jobs are run again, the one of the attempt before is still there.
+          overwrite: true
 
   stage:
     name: Stage on npm

@@ -191,7 +191,7 @@ export async function beginAt(
   setting: string,
 ) {
   const { tenant, error, language } = await tenantPage(auth);
-  const failed = (why: SignInError | undefined) => (
+  const cannotBegin = (why: SignInError | undefined) => (
     <FlowNotice
       {...look}
       {...entry.words(language)}
@@ -201,17 +201,17 @@ export async function beginAt(
     />
   );
   // Asked first, so that a browser is not sent to an auth-engine that does not answer.
-  if (!tenant) return failed(error);
+  if (!tenant) return cannotBegin(error);
   // Nor to one with no Browser Flows, which would answer it in words that are not for a visitor.
   const { options, client } = auth[internals];
   try {
     if (!(await hasBrowserFlows(auth, client(), tenantIdOf(options)))) {
       reportTooOld('a request for a flow');
-      return failed(undefined);
+      return cannotBegin(undefined);
     }
   } catch (cause) {
     report(`Could not ask auth-engine for a flow: ${String(cause)}`);
-    return failed(signInError(cause));
+    return cannotBegin(signInError(cause));
   }
   if (tenant.session_cookie !== 'enabled') {
     report('Browser Flows need cookie mode. Set the Tenant’s `session_cookie` to `enabled`.');

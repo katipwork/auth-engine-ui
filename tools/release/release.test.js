@@ -45,6 +45,13 @@ describe('the notes of a release', () => {
     expect(releaseNotes(changelog, '0.1.0')).toBe('- First\n');
   });
 
+  test('are found under the larger heading that a major release has', () => {
+    const major = ['# 1.0.0 (2027-03-01)', '', '- Stable', '', changelog].join('\n');
+
+    expect(releaseNotes(major, '1.0.0')).toBe('- Stable\n');
+    expect(releaseNotes(major, '0.2.0')).toBe('- Second\n');
+  });
+
   test('are not made up where the changelog says nothing of it', () => {
     expect(() => releaseNotes(changelog, '0.1')).toThrow('0.1');
   });
@@ -174,7 +181,7 @@ describe('staging', () => {
     const found = registry({ published: { 'core.tgz': 'other' } });
 
     await expect(stageAll(packed, found)).rejects.toThrow('auth-engine-core@0.1.0');
-    expect(found.staged).toEqual(['tokens.tgz']);
+    expect(found.staged).toEqual(['tokens.tgz', 'nextjs.tgz']);
   });
 
   test('goes on past a version that is staged already', async () => {
@@ -190,20 +197,32 @@ describe('staging', () => {
     expect(found.staged).toEqual(['tokens.tgz', 'core.tgz', 'nextjs.tgz']);
   });
 
-  test('stops at any other refusal', async () => {
+  test('tries the others after a refusal, and then fails', async () => {
     const found = registry({
-      answer: () => ({ status: 1, output: 'npm error code ENEEDAUTH' }),
+      answer: (file) =>
+        file === 'tokens.tgz'
+          ? { status: 1, output: 'npm error code ENEEDAUTH' }
+          : { status: 0, output: '' },
     });
 
     await expect(stageAll(packed, found)).rejects.toThrow('auth-engine-tokens@0.1.0');
-    expect(found.staged).toEqual(['tokens.tgz']);
+    expect(found.staged).toEqual(['tokens.tgz', 'core.tgz', 'nextjs.tgz']);
   });
 
   test.each([
-    ['npm error 409 Conflict - PUT https://registry.npmjs.org/-/stage', true],
+    ['npm error Version 0.1.0 is already staged', true],
+    [
+      'npm error code E409\nnpm error 409 Conflict - POST https://registry.npmjs.org/-/stage/package/x',
+      false,
+    ],
+    [
+      'npm error code E409\nnpm error 409 Conflict - POST https://registry.npmjs.org/-/stage/package/x - Failed to save packument',
+      false,
+    ],
     ['npm error Cannot stage: version 0.1.0 already exists as a staged version', true],
     ['npm error 403 You cannot publish over the previously published versions', false],
     ['npm error 401 Unauthorized - the OIDC token already expired', false],
+    ['npm error code E409 Failed to save packument', false],
   ])('reads %s', (output, is) => {
     expect(stagedAlready(output)).toBe(is);
   });
