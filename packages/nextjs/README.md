@@ -52,7 +52,7 @@ AUTH_ENGINE_MASTER_KEYS=$(openssl rand -base64 32)
 AUTH_ENGINE_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 EOF
 
-IMAGE=ghcr.io/katipwork/auth-engine:0.5.1
+IMAGE=ghcr.io/katipwork/auth-engine:0.6.0
 docker run --rm --network auth-engine --env-file auth-engine.env $IMAGE migrate
 docker run -d --name auth-engine --network auth-engine -p 127.0.0.1:8080:8080 \
   --env-file auth-engine.env $IMAGE serve
@@ -313,8 +313,7 @@ or number is proved before the person is signed in.
 
 - `<SignIn />` draws "No account yet? Sign up" once the Tenant has the setting, and `<SignUp />`
   draws "Already have an account? Sign in".
-- **Traits are not collected.** A Traits Schema that requires one refuses every registration, and
-  your server's log says so.
+- The page also asks for the [Traits](#a-name-a-date-of-birth-and-other-traits) of your schema.
 - An address that has an account looks like a new one, and is sent no code. Only a Tenant that set
   `enumeration_protection` to `disabled` is told that it has one.
 - auth-engine takes 20 registrations an hour from one address, and 10 requests that could send an
@@ -322,6 +321,93 @@ or number is proved before the person is signed in.
 - The flow does not say which way was taken. After a refused or taken email address, a check by
   Turnstile that did not go through, and "Use another email", the person is on the form with the
   password, also where they had asked for none.
+
+### A name, a date of birth and other Traits
+
+A Tenant describes what it keeps about its users, the **Traits**, with a JSON Schema. `<SignUp />`
+draws a field for each, and you write no field in your application. **This needs version 0.2.0 of
+this library or newer, and auth-engine 0.6.0 or newer.** With an older auth-engine the page is as
+before: where the schema requires a Trait, no registration passes, and your server's log says why.
+
+Set the schema with the Secret Key, from your own machine or your backend. `$API` and `$SECRET_KEY`
+are those of [step 2](#2-make-a-tenant).
+
+```sh
+curl -sf -X PUT $API/admin/tenant/traits-schema \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"schema": {
+         "type": "object",
+         "properties": {
+           "first_name": {"type": "string", "title": "First name", "x-order": 1},
+           "birthdate": {"type": "string", "format": "date", "title": "Date of birth", "x-order": 2},
+           "shirt_size": {"type": "string", "enum": ["S", "M", "L"], "x-order": 3}
+         },
+         "required": ["first_name"]
+       },
+       "user_managed": ["first_name", "birthdate", "shirt_size"]}'
+```
+
+That is all: the sign-up page now has a text field, a date field and a choice.
+
+- **`user_managed`** names the Traits that a person may give. A page draws these and no others. A
+  required Trait that is not among them leaves nobody able to sign up.
+- **`x-order`** orders the fields. A field with no number stands after the numbered ones, sorted by
+  its name. All of them are under the email address, password or phone number.
+- **Anybody can read what your sign-up page draws**, without signing in: the names and `title` of
+  these Traits, their `description`, choices, `default`, `pattern` and limits. Keep notes for your
+  team out of them.
+
+To name a field or a value in your own words, give `traits` to `createAuthEngine`. A string holds
+for both languages:
+
+```ts
+traits: {
+  first_name: { label: { en: 'First name', th: 'ชื่อ' } },
+  shirt_size: { label: 'ไซซ์เสื้อ', choices: { S: { en: 'Small', th: 'เล็ก' } } },
+},
+```
+
+A field without words shows the `title` of the schema, or else its name made readable
+(`shirt_size` as "Shirt size"). A value without words shows as it is.
+
+| In the schema                            | On the page                                                 |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| `"type": "string"`                       | a text field; `email` and `uri` have their own              |
+| `"format": "date"`                       | the date field of the browser                               |
+| `"format": "date-time"`                  | a text field, with a line that says how to write the offset |
+| `"type": "number"` or `"integer"`        | a number field, with `minimum`, `maximum` and `multipleOf`  |
+| `enum`                                   | a choice, empty to begin with                               |
+| `"type": "boolean"`                      | a tick box                                                  |
+| the same, required                       | a choice of yes and no                                      |
+| the same, required, with `"const": true` | a tick box that has to be ticked, as for terms              |
+
+- `description` stands under the field, and `default` is its first value.
+- A `pattern` is given to the browser only where it is anchored with `^` and `$`, a browser can
+  read it, and it has no `\s` or `\S`, which mean more signs there. auth-engine holds every value to
+  the whole schema whatever the browser did.
+- What auth-engine refuses is said under its field, and what was typed is kept, but for the
+  password. auth-engine says that a value is wrong and not why, so the words come from the field.
+- The Thai page says under a date that the year is that of the Common Era. The browser's date field
+  would take a Buddhist year as it is typed.
+- A required list or object cannot be in a form. The page then says that signing up is not
+  available, keeps the [provider](#google-github-and-other-providers) buttons, and your server's log
+  names the Trait.
+- With a script, what was typed for a Trait is not carried over to another way of signing up, as an
+  email address or a phone number is.
+- These pages have no account settings: a person cannot change a Trait here later.
+
+**Somebody who signs up with a provider, or whose account is older than the requirement,** has no
+value for it. To ask them for it when they next sign in, set the Tenant's `required_traits_at_sign_in`:
+
+```sh
+curl -sf -X PATCH $API/admin/tenant/configuration \
+  -H "X-Auth-Engine-Key: $SECRET_KEY" -H 'Content-Type: application/json' \
+  -d '{"required_traits_at_sign_in": "enabled"}'
+```
+
+After signing in, by any way and also on the way to another application, they see "A little more
+about you" with only those fields. There is no page to add. **Set it only once your pages run
+version 0.2.0 of this library or newer:** an older one cannot draw the step.
 
 ### A forgotten password
 
@@ -426,6 +512,7 @@ waits at this step ends after ten minutes or five wrong codes, and the first ste
 | `logo`              | an image above the name: a path of your application, or an http or https address                |
 | `defaultCountry`    | the country of a phone number without `+`, such as `'TH'`                                       |
 | `providers`         | names, icons and order of the [provider](#google-github-and-other-providers) buttons            |
+| `traits`            | your words for the fields of [Traits](#a-name-a-date-of-birth-and-other-traits)                 |
 | `turnstileSiteKey`  | the site key of the Tenant's [Turnstile](#turnstile) widget                                     |
 | `signOut`           | what [`<SignOut />`](#signing-out-of-another-application) signs a person out of                 |
 | `trustForwardedFor` | `true` where a proxy in front of your application writes `X-Forwarded-For`; see below           |
@@ -629,7 +716,8 @@ providers: {
 - A refused client id or secret, or no `AUTH_ENGINE_PUBLIC_URL`, shows as "not available", and
   your server's log names it. At signing in, an account that may not be used, such as a suspended
   one, is told as a wrong password.
-- Nothing typed in the form goes through the provider, so a user made there has no Traits.
+- Nothing typed in the form goes through the provider, so a user made there has no Traits. A
+  Tenant can [ask for the required ones at sign-in](#a-name-a-date-of-birth-and-other-traits).
 - **Tried with Google**, with a real account and auth-engine 0.5.0. GitHub and other providers were
   not tried with a real account. The tests use a provider of their own.
 
@@ -736,7 +824,8 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 
 ## What it does not do
 
-- Account settings: Sessions, changing a password, adding a Second Factor later, linking a provider.
+- Account settings: Sessions, changing a password or Traits, adding a Second Factor later, linking
+  a provider.
 - The device page of auth-engine's OAuth2 provider.
 - The Pages Router, Next.js 15 and older, and a `basePath` in the Next.js configuration.
 - Sign in on another host than auth-engine's `/v1/`. An application elsewhere signs people in

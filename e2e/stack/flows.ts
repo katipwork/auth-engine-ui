@@ -11,6 +11,7 @@ import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowProviders } from './flow-providers.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
 import { setupFlowSignUp, setupSignUpForApplication } from './flow-sign-up.js';
+import { setupFlowTraits } from './flow-traits.js';
 import { setupFlowTurnstile } from './flow-turnstile.js';
 import { freePort, startExample, startGate, startProxy } from './processes.js';
 import { createTenant } from './tenants.js';
@@ -159,12 +160,13 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupFlowCodes(engine, oneHost);
   await setupFlowSecondStep(engine, oneHost);
   await setupFlowSignUp(engine, oneHost);
+  await setupFlowTraits(engine, oneHost);
   await setupFlowTurnstile(engine, oneHost);
 
   const provider = await setupSignOut(engine, onStop, { projects: flowProjects, password });
   await setupConsent(engine, onStop, provider);
   await setupSignUpForApplication(engine, provider);
-  await setupFlowProviders(engine, onStop, provider);
+  await setupFlowProviders(engine, onStop, provider, { projects: flowProjects, password });
   await setupCacheComponents(engine, provider, logs);
 
   const mainOrigin = await oneHost(main, 'main');

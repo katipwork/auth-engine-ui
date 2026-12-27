@@ -9,7 +9,9 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import { totp } from '../second-factor.js';
 import {
   env,
+  listsTraits,
   message,
+  needsTraits,
   record,
   expectNoToken,
   needsSecondTab,
@@ -249,6 +251,25 @@ test('a person signs up, and confirms the address', async ({ page }, info) => {
   await button(page, 'Confirm and go on').click();
 
   await expect(account(page)).toBeVisible();
+});
+
+// More than React sends in one part, so a field that came late would be missing without a script.
+test('a sign-up page with many fields of Traits is sent whole', async ({ page }, info) => {
+  test.skip(!listsTraits(), needsTraits);
+  const address = newEmail();
+  await begin(page, info, '/signup');
+
+  await sentWhole(page, 'extra_40');
+  await inPlace(page);
+  await expect(page.locator('.ae-card .ae-trait')).toHaveCount(40);
+  const html = await (await page.request.get(page.url())).text();
+  const fields = html.slice(html.indexOf('ae-trait'), html.lastIndexOf('extra_40'));
+  expect(Buffer.byteLength(fields)).toBeGreaterThan(3200);
+  await page.getByLabel('Extra 40').fill('the last');
+  await email(page).fill(address);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await button(page, 'Create account').click();
+  await expect(heading(page)).toHaveText('Enter the 6-digit code');
 });
 
 test('a forgotten password is replaced', async ({ page }, info) => {

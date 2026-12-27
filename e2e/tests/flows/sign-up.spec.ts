@@ -7,7 +7,16 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { breachedPassword } from '../../stack/flow-sign-up.js';
 import { newPhone, newPhoneUser, newUser, totp } from '../second-factor.js';
-import { alert, env, expectNoToken, message, record, targetSize } from '../support.js';
+import {
+  alert,
+  env,
+  expectNoToken,
+  listsTraits,
+  message,
+  needsTraits,
+  record,
+  targetSize,
+} from '../support.js';
 import { expectLogged, hasScript, password, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
@@ -422,7 +431,10 @@ for (const [tenant, log, trait] of [
   ['TRAIT', 'sign-up-trait', 'the Trait "full_name"'],
   ['TRAIT_UNMANAGED', 'sign-up-trait-unmanaged', 'a Trait'],
 ] as const) {
-  test(`where ${trait} is required, the developer is told, once`, async ({ page }, info) => {
+  test(`with 0.5, where ${trait} is required, the developer is told, once`, async ({
+    page,
+  }, info) => {
+    test.skip(listsTraits(), 'auth-engine 0.5 only');
     await begin(page, info, tenant);
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const email = newEmail();
@@ -440,6 +452,17 @@ for (const [tenant, log, trait] of [
     expect(written.split(said)).toHaveLength(2);
   });
 }
+
+test('where a Trait that nobody can give is required, no form is drawn', async ({ page }) => {
+  test.skip(!listsTraits(), needsTraits);
+  await page.goto(`${originOf('TRAIT_UNMANAGED')}/signup`);
+
+  await expect(alert(page)).toHaveText(notAvailable);
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(link(page, 'Sign in')).toBeVisible();
+  // auth-engine names no Trait that the User does not manage.
+  await expectLogged('sign-up-trait-unmanaged', 'The log of auth-engine has the cause');
+});
 
 test('a sign-up whose every way is guarded draws no form', async ({ page }) => {
   await page.goto(`${originOf('GUARDED')}/signup`);

@@ -68,3 +68,11 @@ export function sendsOnASecondTab() {
 }
 
 export const needsSecondTab = 'auth-engine 0.5.1 or newer sends a second tab on';
+
+/** Whether auth-engine lists the fields of Traits and asks for them at sign-in, from 0.6.0 on. */
+export function listsTraits() {
+  const [major, minor] = env('E2E_AUTH_ENGINE_RELEASE').split('.').map(Number);
+  return major! > 0 || minor! >= 6;
+}
+
+export const needsTraits = 'auth-engine 0.6.0 or newer lists the fields of Traits';

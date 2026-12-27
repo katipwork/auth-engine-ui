@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { addProvider } from './flow-codes.js';
+import { setTraits } from './flow-traits.js';
 import type { setupSignOut } from './sign-out.js';
 
 type Provider = Awaited<ReturnType<typeof setupSignOut>>;
@@ -32,6 +33,22 @@ export async function setupCacheComponents(
   });
   // Not a name of another test: one application holds them all.
   await register(created, 'Cached', { scope: ['openid', 'email'], skip_consent: false });
+  // Many fields on its sign-up page: far more than React sends in one part. None is required, so
+  // that the other tests of this Tenant leave them empty.
+  await setTraits(
+    engineUrl,
+    created.secretKey,
+    Object.fromEntries(
+      Array.from({ length: 40 }, (_, at) => [
+        `extra_${at + 1}`,
+        {
+          type: 'string',
+          title: `Extra ${at + 1}`,
+          description: 'A field of the Tenant. '.repeat(4),
+        },
+      ]),
+    ),
+  );
   // What the server components send comes late, so that a page shows whether it waits for all.
   const lateParts = new URL('late-parts.mjs', import.meta.url).href;
   const log = join(logs, 'late-parts');
