@@ -30,7 +30,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css src/*.png dist/",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.css src/*.png dist/ && node scripts/drop-style-imports.js",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run"

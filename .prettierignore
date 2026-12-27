@@ -1,7 +1,10 @@
 dist/
 .next/
 .next-cache-components/
-.nx/
+.nx/*
+!.nx/version-plans/
+# Written by Nx Release.
+CHANGELOG.md
 next-env.d.ts
 pnpm-lock.yaml
 LICENSE

@@ -3,6 +3,23 @@
   "analytics": false,
   "neverConnectToCloud": true,
   "defaultBase": "main",
+  "release": {
+    "projects": [
+      "@katipwork/auth-engine-tokens",
+      "@katipwork/auth-engine-core",
+      "@katipwork/auth-engine-nextjs"
+    ],
+    "versionPlans": true,
+    "releaseTag": { "pattern": "v{version}" },
+    "version": { "adjustSemverBumpsForZeroMajorVersion": false },
+    "changelog": {
+      "workspaceChangelog": {
+        "createRelease": false,
+        "renderOptions": { "authors": false }
+      }
+    },
+    "git": { "commit": false, "tag": false, "push": false, "stageChanges": false }
+  },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [

@@ -74,6 +74,10 @@ such as `TH`, and `EXAMPLE_TURNSTILE_SITE_KEY`) set to an auth-engine set up as 
 address, `dev` also answers `/v1/`, so that the links of the emails open
 ([as here](packages/nextjs#5-add-the-files)).
 
+CI also packs the three packages as a release would and holds the packed files to what is
+published (`pnpm nx run @katipwork/release-tools:check-packed`). How a release is made and approved
+is in [docs/releasing.md](docs/releasing.md).
+
 Nx Cloud and the analytics of Nx are off in `nx.json`, and the scripts turn off the telemetry of
 Next.js.
 

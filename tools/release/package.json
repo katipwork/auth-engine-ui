@@ -1,0 +1,35 @@
+{
+  "name": "@katipwork/release-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What a release of the packages is checked and staged with.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check-packed": "node check-packed.js",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "nx": {
+    "tags": [
+      "type:tool"
+    ],
+    "targets": {
+      "check-packed": {
+        "cache": false,
+        "dependsOn": [
+          "^build"
+        ]
+      }
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@katipwork/auth-engine-core": "workspace:*",
+    "@katipwork/auth-engine-nextjs": "workspace:*",
+    "@katipwork/auth-engine-tokens": "workspace:*",
+    "@types/node": "^24.19.5",
+    "publint": "^0.3.25"
+  }
+}

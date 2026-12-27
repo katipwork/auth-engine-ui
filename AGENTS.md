@@ -5,16 +5,17 @@ is private: commit none of its code or documents here.
 
 ## Commands
 
-| Task              | All projects                                    | One project                                     |
-| ----------------- | ----------------------------------------------- | ----------------------------------------------- |
-| Install           | `pnpm install`                                  |                                                 |
-| Lint              | `pnpm lint`                                     | `pnpm nx lint @katipwork/auth-engine-core`      |
-| Type check        | `pnpm typecheck`                                | `pnpm nx typecheck @katipwork/auth-engine-core` |
-| Unit tests        | `pnpm test`                                     | `pnpm nx test @katipwork/auth-engine-core`      |
-| Build             | `pnpm build`                                    | `pnpm nx build @katipwork/auth-engine-nextjs`   |
-| Browser tests     | `pnpm e2e`                                      |                                                 |
-| Format            | `pnpm format`, `pnpm format:check`              |                                                 |
-| Only what changed | `pnpm nx affected -t lint typecheck test build` |                                                 |
+| Task              | All projects                                        | One project                                     |
+| ----------------- | --------------------------------------------------- | ----------------------------------------------- |
+| Install           | `pnpm install`                                      |                                                 |
+| Lint              | `pnpm lint`                                         | `pnpm nx lint @katipwork/auth-engine-core`      |
+| Type check        | `pnpm typecheck`                                    | `pnpm nx typecheck @katipwork/auth-engine-core` |
+| Unit tests        | `pnpm test`                                         | `pnpm nx test @katipwork/auth-engine-core`      |
+| Build             | `pnpm build`                                        | `pnpm nx build @katipwork/auth-engine-nextjs`   |
+| Browser tests     | `pnpm e2e`                                          |                                                 |
+| Packed files      | `pnpm nx run @katipwork/release-tools:check-packed` |                                                 |
+| Format            | `pnpm format`, `pnpm format:check`                  |                                                 |
+| Only what changed | `pnpm nx affected -t lint typecheck test build`     |                                                 |
 
 The browser tests need `pnpm --filter @katipwork/e2e exec playwright install chromium` once,
 Docker, `docker login ghcr.io` for the image of auth-engine, and OpenSSL 3 (`openssl`).

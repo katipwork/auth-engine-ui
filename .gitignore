@@ -2,7 +2,9 @@ node_modules/
 dist/
 .next/
 .next-cache-components/
-.nx/
+# Version plans are of the repository; the rest of .nx is a cache.
+.nx/*
+!.nx/version-plans/
 next-env.d.ts
 *.tsbuildinfo
 *.tgz

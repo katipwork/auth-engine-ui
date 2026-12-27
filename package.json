@@ -20,6 +20,7 @@
     "@eslint/css": "^2.0.1",
     "@eslint/js": "^10.0.1",
     "@nx/eslint-plugin": "24.2.1",
+    "@nx/js": "24.2.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "jsonc-eslint-parser": "^3.3.2",

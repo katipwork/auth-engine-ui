@@ -53,6 +53,19 @@ export default defineConfig(
   globalIgnores(['**/dist/', '**/.next/', '**/.next-cache-components/', '**/next-env.d.ts']),
   { files: [code], extends: [js.configs.recommended, tseslint.configs.recommended] },
   {
+    // Plain JavaScript that Node.js runs as it is.
+    files: [`tools/${code}`],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     files: [code],
     plugins: { '@nx': nx },
     rules: {
@@ -72,6 +85,10 @@ export default defineConfig(
             },
             {
               sourceTag: 'type:app',
+              onlyDependOnLibsWithTags: ['type:framework-free', 'type:framework'],
+            },
+            {
+              sourceTag: 'type:tool',
               onlyDependOnLibsWithTags: ['type:framework-free', 'type:framework'],
             },
             {
