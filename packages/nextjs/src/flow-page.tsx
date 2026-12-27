@@ -11,9 +11,7 @@ import { Card, type Look } from './card.js';
 import './code-sign-in.css';
 
 /** The `searchParams` of a page of the App Router, as Next.js hands them over. */
-export type SearchParams =
-  | Promise<Record<string, string | string[] | undefined>>
-  | Record<string, string | string[] | undefined>;
+export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function queryOf(component: string, searchParams: SearchParams | undefined) {
   if (searchParams === undefined) {
