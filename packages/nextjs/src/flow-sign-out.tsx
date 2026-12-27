@@ -38,8 +38,21 @@ async function SignOutPage({ auth, searchParams, layout = 'page' }: FlowPageProp
   const { options } = auth[internals];
   tenantIdOf(options);
   const query = await queryOf('SignOut', searchParams);
-  const { language, brand } = await tenantPage(auth);
+  const { language, brand, tooOld } = await tenantPage(auth);
   const look: Look = { layout, ...brand };
+  if (tooOld) {
+    const words = signOutMessages[language];
+    return (
+      <FlowNotice
+        {...look}
+        language={language}
+        heading={words.signOut}
+        lead={words.unread}
+        message={words.notAvailable}
+        link={tryAgain(language)}
+      />
+    );
+  }
 
   const { logout_challenge: challenge, logged_out: loggedOut } = query;
   if (challenge !== undefined) return requestPage(auth, challenge, look, language);

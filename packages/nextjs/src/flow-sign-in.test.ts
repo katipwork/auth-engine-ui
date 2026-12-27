@@ -15,11 +15,18 @@ afterEach(() => {
   incoming.headers = {};
 });
 
+const failure = (status: number, code: string) =>
+  Response.json({ error: { code, message: code } }, { status });
+
 describe('a page without a flow', () => {
   /** What a browser gets for it, where it asks as `destination`. */
   const visit = (destination: string) => {
     incoming.headers = { 'sec-fetch-dest': destination };
-    vi.stubGlobal('fetch', async () => Response.json({ session_cookie: 'enabled' }));
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.includes('/browser/flows/')
+        ? failure(404, 'flow_not_found')
+        : Response.json({ session_cookie: 'enabled' }),
+    );
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const auth = createAuthEngine({

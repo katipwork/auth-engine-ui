@@ -125,6 +125,21 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
       }
       return answer as unknown as BrowserFlow;
     },
+    /**
+     * Whether auth-engine has Browser Flows, which it has from 0.5.0 on, asked without beginning
+     * one: there is no flow of this id, and an auth-engine without them has no such path.
+     */
+    async hasBrowserFlows(tenantId: string): Promise<boolean> {
+      const none = 'flw_00000000000000000000000000';
+      try {
+        await request('GET', `/tenants/${encodeURIComponent(tenantId)}/browser/flows/${none}`);
+      } catch (error) {
+        if (error instanceof AuthEngineError && error.code === 'not_found') return false;
+        if (error instanceof AuthEngineError && error.code === 'flow_not_found') return true;
+        throw error;
+      }
+      return true;
+    },
     async getLogoutRequest(challenge: string): Promise<LogoutRequest> {
       const answer = await request('GET', logoutPath(challenge));
       const { client } = answer;

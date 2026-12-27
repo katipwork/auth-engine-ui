@@ -1,6 +1,7 @@
 import { signInError, type SignInError, type SignInOptions } from '@katipwork/auth-engine-core';
 import { connection } from 'next/server.js';
 import { internals } from './internals.js';
+import { isNotThere, reportTooOld } from './too-old.js';
 import type { AuthEngine } from './server.js';
 import { report } from './upstream.js';
 
@@ -13,10 +14,13 @@ export async function tenantPage(auth: AuthEngine) {
 
   let tenant: SignInOptions | undefined;
   let error: SignInError | undefined;
+  let tooOld = false;
   try {
     tenant = await api.getSignInOptions();
   } catch (cause) {
-    report(`Could not read the sign-in options: ${String(cause)}`);
+    tooOld = isNotThere(cause);
+    if (tooOld) reportTooOld('a request for the sign-in options');
+    else report(`Could not read the sign-in options: ${String(cause)}`);
     error = signInError(cause);
   }
 
@@ -24,6 +28,8 @@ export async function tenantPage(auth: AuthEngine) {
     tenant,
     /** Why the options of the Tenant could not be read. */
     error,
+    /** auth-engine has no sign-in options, so it is one that no page works with. */
+    tooOld,
     options,
     language: options.language ?? tenant?.default_language ?? 'en',
     brand: {

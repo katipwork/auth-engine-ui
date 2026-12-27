@@ -20,6 +20,7 @@ import {
   type FlowWay,
   type Language,
   type ProviderLooks,
+  type SignInError,
 } from '@katipwork/auth-engine-core';
 import { headers } from 'next/headers.js';
 import { redirect } from 'next/navigation.js';
@@ -49,6 +50,7 @@ import { drawGuarded } from './flow-captcha-page.js';
 import { internals } from './internals.js';
 import type { AuthEngine } from './server.js';
 import { tenantPage } from './tenant-page.js';
+import { hasBrowserFlows, isNotThere, reportTooOld } from './too-old.js';
 import { streamed } from './streamed.js';
 import { report } from './upstream.js';
 
@@ -149,7 +151,8 @@ export async function flowPage(
       );
       return over();
     }
-    report(`Could not read the flow: ${String(error)}`);
+    if (isNotThere(error)) reportTooOld('a request for a flow');
+    else report(`Could not read the flow: ${String(error)}`);
     const language = await without();
     return (
       <FlowNotice
@@ -188,17 +191,27 @@ export async function beginAt(
   setting: string,
 ) {
   const { tenant, error, language } = await tenantPage(auth);
+  const failed = (why: SignInError | undefined) => (
+    <FlowNotice
+      {...look}
+      {...entry.words(language)}
+      language={language}
+      message={failureMessage(why, language, entry.notAvailable?.(language))}
+      link={tryAgain(language)}
+    />
+  );
   // Asked first, so that a browser is not sent to an auth-engine that does not answer.
-  if (!tenant) {
-    return (
-      <FlowNotice
-        {...look}
-        {...entry.words(language)}
-        language={language}
-        message={failureMessage(error, language, entry.notAvailable?.(language))}
-        link={tryAgain(language)}
-      />
-    );
+  if (!tenant) return failed(error);
+  // Nor to one with no Browser Flows, which would answer it in words that are not for a visitor.
+  const { options, client } = auth[internals];
+  try {
+    if (!(await hasBrowserFlows(auth, client(), tenantIdOf(options)))) {
+      reportTooOld('a request for a flow');
+      return failed(undefined);
+    }
+  } catch (cause) {
+    report(`Could not ask auth-engine for a flow: ${String(cause)}`);
+    return failed(signInError(cause));
   }
   if (tenant.session_cookie !== 'enabled') {
     report('Browser Flows need cookie mode. Set the Tenant’s `session_cookie` to `enabled`.');

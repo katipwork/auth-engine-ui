@@ -43,8 +43,21 @@ async function ConsentPage({ auth, searchParams, layout = 'page' }: FlowPageProp
   tenantIdOf(options);
   const { consent_challenge: challenge } = await queryOf('Consent', searchParams);
   // A consent request says no language of its own.
-  const { language, brand } = await tenantPage(auth);
+  const { language, brand, tooOld } = await tenantPage(auth);
   const look: Look = { layout, ...brand };
+  if (tooOld) {
+    const words = consentMessages[language];
+    return (
+      <FlowNotice
+        {...look}
+        language={language}
+        heading={words.noRequest}
+        lead={words.unread}
+        message={words.notAvailable}
+        link={tryAgain(language)}
+      />
+    );
+  }
 
   if (!isConsentChallenge(challenge)) return over(auth, look, language);
   let request: ConsentRequest;
