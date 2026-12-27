@@ -255,6 +255,7 @@ describe('the words of Traits', () => {
     { first_name: { label: 'ชื่อ' } },
     { first_name: { label: { en: 'First name', th: 'ชื่อ' } } },
     { shirt_size: { choices: { S: { th: 'เล็ก' }, M: 'M' } } },
+    { shirt_size: { description: { en: 'For the member gift', th: 'สำหรับของขวัญสมาชิก' } } },
   ])('%j is taken', (traits) => {
     expect(() => createAuthEngine({ ...options, traits })).not.toThrow();
   });
@@ -268,6 +269,8 @@ describe('the words of Traits', () => {
     [{ a: { label: {} } }, /`traits.a.label` has to be/],
     [{ a: { label: { fr: 'A' } } }, /`traits.a.label` has to be/],
     [{ a: { label: { en: 1 } } }, /`traits.a.label` has to be/],
+    [{ a: { description: '' } }, /`traits.a.description` has to be/],
+    [{ a: { description: { fr: 'A' } } }, /`traits.a.description` has to be/],
     [{ a: { choices: ['S'] } }, /`traits.a.choices` has to be/],
     [{ a: { choices: { S: '' } } }, /`traits.a.choices.S` has to be/],
   ])('%j is refused', (traits, said) => {

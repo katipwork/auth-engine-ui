@@ -4,8 +4,6 @@ import type { Language } from './messages.js';
 export interface TraitMessages {
   yes: string;
   no: string;
-  /** Under a date, where the calendar of the language counts other years. Empty where not. */
-  dateHint: string;
   dateTimeHint: string;
   missing: string;
   choose: string;
@@ -28,7 +26,6 @@ export const traitMessages: Record<Language, TraitMessages> = {
   en: {
     yes: 'Yes',
     no: 'No',
-    dateHint: '',
     dateTimeHint: 'Date and time with its offset, as YYYY-MM-DDTHH:MM:SS+07:00',
     missing: 'Fill in this field',
     choose: 'Choose one from the list',
@@ -52,7 +49,6 @@ export const traitMessages: Record<Language, TraitMessages> = {
   th: {
     yes: 'ใช่',
     no: 'ไม่ใช่',
-    dateHint: 'ใช้ปี ค.ศ.',
     dateTimeHint: 'วันและเวลาพร้อมเขตเวลา แบบ YYYY-MM-DDTHH:MM:SS+07:00 ใช้ปี ค.ศ.',
     missing: 'กรอกช่องนี้',
     choose: 'เลือกหนึ่งข้อจากรายการ',

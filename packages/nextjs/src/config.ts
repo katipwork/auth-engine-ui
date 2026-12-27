@@ -150,16 +150,22 @@ function checkText(text: unknown, where: string) {
 function checkTraits(traits: unknown) {
   if (!isRecord(traits)) {
     throw new Error(
-      'createAuthEngine: `traits` has to be `{ <name>: { label?, choices? } }`, by the names of ' +
-        'the Traits of the Tenant.',
+      'createAuthEngine: `traits` has to be `{ <name>: { label?, description?, choices? } }`, by ' +
+        'the names of the Traits of the Tenant.',
     );
   }
   for (const [name, words] of Object.entries(traits)) {
-    if (!isRecord(words) || Object.keys(words).some((key) => !/^(label|choices)$/.test(key))) {
-      throw new Error(`createAuthEngine: \`traits.${name}\` has to be \`{ label?, choices? }\`.`);
+    if (
+      !isRecord(words) ||
+      Object.keys(words).some((key) => !/^(label|description|choices)$/.test(key))
+    ) {
+      throw new Error(
+        `createAuthEngine: \`traits.${name}\` has to be \`{ label?, description?, choices? }\`.`,
+      );
     }
-    const { label, choices } = words;
+    const { label, description, choices } = words;
     if (label !== undefined) checkText(label, `traits.${name}.label`);
+    if (description !== undefined) checkText(description, `traits.${name}.description`);
     if (choices === undefined) continue;
     if (!isRecord(choices)) {
       throw new Error(

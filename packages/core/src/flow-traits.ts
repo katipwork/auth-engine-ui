@@ -17,6 +17,8 @@ export type TraitWords = Record<
   string,
   {
     label?: TraitText | undefined;
+    /** The line under the field, for that of the schema, or where the schema has none. */
+    description?: TraitText | undefined;
     /** The values of an `enum`, as auth-engine tells them. */
     choices?: Record<string, TraitText> | undefined;
   }
@@ -46,7 +48,7 @@ export interface TraitField {
   name: string;
   label: string;
   required: boolean;
-  /** The `description` of the schema. */
+  /** The line under the field: that of the application, or of the schema. */
   description?: string;
   /** What this library says under a field of its own. */
   hint?: string;
@@ -248,13 +250,8 @@ function fieldOf(
   const value = control.kind === 'checkbox' ? (ticked ? 'on' : '') : given;
   const messagesHere = traitMessages[language];
   const hint =
-    control.kind !== 'input'
-      ? ''
-      : control.type === 'date'
-        ? messagesHere.dateHint
-        : trait.format === 'date-time'
-          ? messagesHere.dateTimeHint
-          : '';
+    control.kind === 'input' && trait.format === 'date-time' ? messagesHere.dateTimeHint : '';
+  const description = textIn(named?.description, language) ?? trait.description;
   const wrong = wrongOf(trait, control, language);
   const empty =
     control.kind === 'select' || control.kind === 'checkbox' || control.type === 'date'
@@ -270,7 +267,7 @@ function fieldOf(
     name,
     label: textIn(named?.label, language) ?? (trait.title?.trim() || readable(trimmed)),
     required,
-    ...(trait.description ? { description: trait.description } : {}),
+    ...(description ? { description } : {}),
     ...(hint ? { hint } : {}),
     control,
     value,

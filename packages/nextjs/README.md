@@ -357,13 +357,17 @@ That is all: the sign-up page now has a text field, a date field and a choice.
   these Traits, their `description`, choices, `default`, `pattern` and limits. Keep notes for your
   team out of them.
 
-To name a field or a value in your own words, give `traits` to `createAuthEngine`. A string holds
+To name a field or a value, or to say a line under a field, in your own words, give `traits` to `createAuthEngine`. A string holds
 for both languages:
 
 ```ts
 traits: {
   first_name: { label: { en: 'First name', th: 'ชื่อ' } },
-  shirt_size: { label: 'ไซซ์เสื้อ', choices: { S: { en: 'Small', th: 'เล็ก' } } },
+  shirt_size: {
+    label: 'ไซซ์เสื้อ',
+    description: { en: 'For the member gift', th: 'สำหรับของขวัญสมาชิก' },
+    choices: { S: { en: 'Small', th: 'เล็ก' } },
+  },
 },
 ```
 
@@ -381,15 +385,16 @@ A field without words shows the `title` of the schema, or else its name made rea
 | the same, required                       | a choice of yes and no                                      |
 | the same, required, with `"const": true` | a tick box that has to be ticked, as for terms              |
 
-- `description` stands under the field, and `default` is its first value.
+- `description` stands under the field, and `default` is its first value. Your words for the
+  description come before that of the schema, and may be given where the schema has none. A language
+  that you give no words for shows that of the schema, or no line.
 - A `pattern` is given to the browser only where it is anchored with `^` and `$`, a browser can
   read it, and it has no `\s` or `\S`, which mean more signs there. auth-engine holds every value to
   the whole schema whatever the browser did.
 - A value that auth-engine refuses gets its message under the field, and the person finds their
   other values still there, all but the password. auth-engine says that a value is wrong and not
   why, so the words come from the field.
-- The Thai page says under a date that the year is that of the Common Era. The browser's date field
-  would take a Buddhist year as it is typed.
+- A date is chosen in the browser's own date picker.
 - A required list or object cannot be in a form. The page then says that signing up is not
   available, keeps the [provider](#google-github-and-other-providers) buttons, and your server's log
   names the Trait.

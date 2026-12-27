@@ -4,7 +4,7 @@
 // which says what is wrong before the form is sent: the forms of a flow are `noValidate` once it
 // has taken over, and a date that is half typed would otherwise be sent as none.
 import type { TraitField } from '@katipwork/auth-engine-core';
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type ComponentProps } from 'react';
 import { FieldError } from './field-error.js';
 import './code-sign-in.css';
 import './second-step.css';
@@ -29,6 +29,61 @@ function wrongWith(control: Control, field: TraitField): string | undefined {
   const most = drawn.kind === 'input' ? drawn.maxCharacters : undefined;
   if (validity.tooShort || (most !== undefined && [...value].length > most)) return invalid.wrong;
   return validity.valid ? undefined : (invalid.other ?? invalid.wrong);
+}
+
+// A phone or a tablet opens its picker of itself where a date is pressed.
+const opensByItself = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+// The keys beside those of single signs that write or step a part of a date.
+const steps = ['ArrowUp', 'PageUp', 'PageDown', 'Home', 'End'];
+
+/**
+ * A date that is picked and not typed: the browser's picker gives the right year whatever the
+ * calendar of the device. Where that picker cannot be opened from a script, it is typed.
+ */
+function DateInput({ onEmptied, ...shared }: ComponentProps<'input'> & { onEmptied: () => void }) {
+  const broken = useRef(false);
+  const canPick = (input: HTMLInputElement) =>
+    !broken.current && typeof input.showPicker === 'function';
+  const open = (input: HTMLInputElement) => {
+    try {
+      input.showPicker();
+    } catch {
+      broken.current = true;
+    }
+  };
+  return (
+    <input
+      {...shared}
+      type="date"
+      onClick={(event) => {
+        const input = event.currentTarget;
+        if (!canPick(input) || opensByItself()) return;
+        // So that the sign of a date field does not open it a second time.
+        event.preventDefault();
+        open(input);
+      }}
+      onKeyDown={(event) => {
+        const input = event.currentTarget;
+        const { key, ctrlKey, metaKey, altKey } = event;
+        // The shortcuts of the browser are its own.
+        if (ctrlKey || metaKey || !canPick(input)) return;
+        if (key === 'Enter' || key === ' ' || key === 'ArrowDown') {
+          // Enter does not send the form from here.
+          event.preventDefault();
+          if (!event.repeat) open(input);
+        } else if (key === 'Backspace' || key === 'Delete') {
+          // Of itself this would empty one part of the date.
+          event.preventDefault();
+          if (input.required) return;
+          input.value = '';
+          onEmptied();
+        } else if (!altKey && (key.length === 1 || steps.includes(key))) {
+          event.preventDefault();
+        }
+      }}
+    />
+  );
 }
 
 /** What is said of each field, and the check of them when the form is sent. */
@@ -99,6 +154,13 @@ export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChec
                   </option>
                 ))}
               </select>
+            ) : control.type === 'date' ? (
+              <DateInput
+                {...shared}
+                defaultValue={value}
+                max={control.max}
+                onEmptied={() => checks.typed(name)}
+              />
             ) : (
               <input
                 {...shared}

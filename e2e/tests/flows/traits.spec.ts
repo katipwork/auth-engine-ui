@@ -162,7 +162,7 @@ test('each kind of Trait has its field, named by the application and the schema'
   await axe(page, info);
 });
 
-test('the Thai page has the words of the application, and the year of its dates', async ({
+test('the Thai page has the words of the application, or else of the schema', async ({
   page,
 }, info) => {
   await begin(page, info, 'KINDS', 'th');
@@ -172,7 +172,12 @@ test('the Thai page has the words of the application, and the year of its dates'
   await expect(page.getByLabel('ไซซ์เสื้อ')).toBeVisible();
   await expect(trait(page, 'shirt_size').locator('option').nth(1)).toHaveText('เล็ก');
   await expect(trait(page, 'has_pet').locator('option')).toHaveText(['', 'ใช่', 'ไม่ใช่']);
-  await expect(page.getByLabel('Birthday')).toHaveAccessibleDescription('ใช้ปี ค.ศ.');
+  await expect(trait(page, 'shirt_size')).toHaveAccessibleDescription('สำหรับของขวัญสมาชิก');
+  // The schema of this one has none, and that of the next has no words.
+  await expect(trait(page, 'member_code')).toHaveAccessibleDescription('พิมพ์อยู่บนบัตรของคุณ');
+  await expect(trait(page, 'nickname')).toHaveAccessibleDescription('What we call you');
+  await expect(page.getByLabel('Birthday')).toHaveAccessibleDescription('');
+  await expect(page.getByText('ค.ศ.', { exact: false })).toHaveCount(1); // of the date-time
   await axe(page, info);
 });
 
@@ -266,11 +271,132 @@ test('with a script, what is wrong is said before the form is sent', async ({ pa
   await refused(trait(page, 'age'), 'Enter a whole number from 13 to 120');
   await expect(trait(page, 'nickname')).not.toHaveAttribute('aria-invalid');
 
+  expect(posted).toEqual([]);
+});
+
+/**
+ * Counts the calls of `showPicker`, which still opens the picker of the browser, and keeps what
+ * it threw.
+ */
+async function watchPicker(page: Page) {
+  await page.addInitScript(() => {
+    const real = HTMLInputElement.prototype.showPicker;
+    const seen = { opened: 0, threw: [] as string[] };
+    Object.assign(window, { seen });
+    HTMLInputElement.prototype.showPicker = function () {
+      seen.opened += 1;
+      try {
+        real.call(this);
+      } catch (error) {
+        seen.threw.push(String(error));
+        throw error;
+      }
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { seen: object }).seen) as Promise<{
+      opened: number;
+      threw: string[];
+    }>;
+}
+
+test('a date is picked, by a press or a key, and is not typed', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'the script');
+  const seen = await watchPicker(page);
+  const posted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posted.push(request.url());
+  });
+  await begin(page, info, 'KINDS');
+  const born = trait(page, 'born');
+  let opened = 0;
+  const opensOnce = async (act: () => Promise<unknown>) => {
+    await act();
+    opened += 1;
+    expect(await seen()).toEqual({ opened, threw: [] });
+    await page.keyboard.press('Escape');
+    await expect(born).toBeFocused();
+  };
+
+  // In the middle of the field, and on the sign at its end.
+  const { width, height } = (await born.boundingBox())!;
+  await opensOnce(() => born.click());
+  await opensOnce(() => born.click({ position: { x: width - 20, y: height / 2 } }));
+  for (const key of ['Enter', 'Space', 'ArrowDown', 'Alt+ArrowDown']) {
+    await opensOnce(() => born.press(key));
+  }
+  expect(posted).toEqual([]);
+
+  const unchanged = async (value: string) => {
+    for (const key of ['1', '9', 'a', '-', 'ArrowUp', 'PageUp', 'PageDown', 'Home', 'End']) {
+      await born.press(key);
+    }
+    await born.pressSequentially('12101990');
+    await expect(born).toHaveValue(value);
+    expect(await born.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(false);
+  };
+  await unchanged('');
+  await born.fill('1990-12-10');
+  await unchanged('1990-12-10');
+  for (const key of ['Backspace', 'Delete']) {
+    await born.fill('1990-12-10');
+    await born.press(key);
+    await expect(born).toHaveValue('');
+  }
+
+  await born.focus();
+  // Past the parts of the date, and the sign at its end.
+  for (let tabs = 0; tabs < 4; tabs += 1) await page.keyboard.press('Tab');
+  await expect(trait(page, 'age')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(born).toBeFocused();
+  expect((await seen()).opened).toBe(opened);
+  await axe(page, info);
+});
+
+test('a date is typed where the browser cannot be asked for its picker', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'the script');
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker');
+  });
+  const posted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posted.push(request.url());
+  });
+  await begin(page, info, 'KINDS');
+  await email(page).fill(newEmail());
+  await passwordField(page).fill(password);
+  await trait(page, 'has_pet').selectOption('true');
+  await trait(page, 'terms').check();
+
   // Half a date would be sent as no date at all.
-  await trait(page, 'age').fill('20');
   await trait(page, 'born').press('1');
   await button(page, 'Create account').click();
   await refused(trait(page, 'born'), 'Enter a full date');
+  expect(posted).toEqual([]);
+
+  await trait(page, 'born').fill('');
+  await trait(page, 'born').pressSequentially('12101990');
+  await expect(trait(page, 'born')).toHaveValue('1990-12-10');
+});
+
+test('a date is typed once the picker has failed to open', async ({ page }, info) => {
+  test.skip(!hasScript(info), 'the script');
+  await page.addInitScript(() => {
+    HTMLInputElement.prototype.showPicker = () => {
+      throw new DOMException('Not here', 'SecurityError');
+    };
+  });
+  const posted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posted.push(request.url());
+  });
+  await begin(page, info, 'KINDS');
+
+  // The Enter that finds it out sends nothing.
+  await trait(page, 'born').press('Enter');
+  await trait(page, 'born').pressSequentially('12101990');
+  await expect(trait(page, 'born')).toHaveValue('1990-12-10');
   expect(posted).toEqual([]);
 });
 
@@ -348,6 +474,11 @@ test('somebody new from a provider is asked for what is missing, and goes on', a
   await refused(trait(page, 'first_name'), 'This was not accepted. Check it and try again');
   await expect(trait(page, 'first_name')).toHaveValue('grace');
   await expect(trait(page, 'birthdate')).toHaveValue('1906-12-09');
+  // A date that is required is not emptied from the keyboard.
+  if (hasScript(info)) {
+    await trait(page, 'birthdate').press('Backspace');
+    await expect(trait(page, 'birthdate')).toHaveValue('1906-12-09');
+  }
 
   await answer(page, info);
   await expect(heading(page)).toHaveText('Your account');

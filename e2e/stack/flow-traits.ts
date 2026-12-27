@@ -55,7 +55,12 @@ const kinds: Record<string, Property> = {
   born: { ...text, format: 'date', title: 'Birthday' },
   age: { type: 'integer', minimum: 13, maximum: 120 },
   weight: { type: 'number', minimum: 1, multipleOf: 0.5 },
-  shirt_size: { ...text, enum: ['S', 'M', 'L'], default: 'M' },
+  shirt_size: {
+    ...text,
+    enum: ['S', 'M', 'L'],
+    default: 'M',
+    description: 'For the member gift',
+  },
   newsletter: { type: 'boolean', default: true, title: 'Send me <b>news</b>' },
   has_pet: { type: 'boolean', title: 'Do you have a pet?' },
   terms: { type: 'boolean', const: true, title: 'I accept the terms' },
@@ -63,7 +68,13 @@ const kinds: Record<string, Property> = {
 
 const words = {
   nickname: { label: { en: 'Nick name', th: 'ชื่อเล่น' } },
-  shirt_size: { label: 'ไซซ์เสื้อ', choices: { S: { en: 'Small', th: 'เล็ก' } } },
+  shirt_size: {
+    label: 'ไซซ์เสื้อ',
+    description: { th: 'สำหรับของขวัญสมาชิก' },
+    choices: { S: { en: 'Small', th: 'เล็ก' } },
+  },
+  // Its schema has no description.
+  member_code: { description: { en: 'Printed on your card', th: 'พิมพ์อยู่บนบัตรของคุณ' } },
 };
 
 export async function setupFlowTraits(

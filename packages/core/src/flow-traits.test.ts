@@ -73,6 +73,25 @@ describe('the label', () => {
   });
 });
 
+describe('the line under a field', () => {
+  const field = trait('size', { description: 'For the gift' });
+  const th: TraitWords = { size: { description: { th: 'สำหรับของขวัญ' } } };
+
+  it('is that of the application, by the language of the flow', () => {
+    expect(one(field, { language: 'th' }, th).description).toBe('สำหรับของขวัญ');
+    expect(one(field, {}, { size: { description: 'Both' } }).description).toBe('Both');
+  });
+
+  it('is else the description of the schema, or none', () => {
+    expect(one(field, {}, th).description).toBe('For the gift');
+    expect(one(trait('size'), {}, th).description).toBeUndefined();
+  });
+
+  it('is there where the schema has none', () => {
+    expect(one(trait('size'), { language: 'th' }, th).description).toBe('สำหรับของขวัญ');
+  });
+});
+
 describe('the control', () => {
   it('is an input by the format', () => {
     const typeOf = (more: Partial<Trait>) => input(one(trait('a', more))).type;
@@ -84,11 +103,10 @@ describe('the control', () => {
     expect(typeOf({ format: 'date-time' })).toBe('text');
   });
 
-  it('is a date with a year of four digits, and on the Thai page a line under it', () => {
+  it('is a date with a year of four digits, and no line about it', () => {
     const field = trait('born', { format: 'date' });
     expect(input(one(field)).max).toBe('9999-12-31');
-    expect(one(field).hint).toBeUndefined();
-    expect(one(field, { language: 'th' }).hint).toBe('ใช้ปี ค.ศ.');
+    expect(one(field, { language: 'th' }).hint).toBeUndefined();
   });
 
   it('says how a date and time is written', () => {
