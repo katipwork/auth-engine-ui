@@ -55,7 +55,7 @@ export async function startClientApp() {
           code_challenge_method: 'S256',
         });
         // What a request may carry besides, as the test gives it.
-        for (const extra of ['login_hint', 'prompt', 'ui_locales']) {
+        for (const extra of ['login_hint', 'prompt', 'max_age', 'ui_locales']) {
           const value = searchParams.get(extra);
           if (value) query.set(extra, value);
         }

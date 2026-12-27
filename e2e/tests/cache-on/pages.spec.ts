@@ -104,6 +104,24 @@ test('a person signs in with a password, and nothing of it is kept', async ({
   await expect(submitButton(page)).toBeVisible();
 });
 
+// The redirect is made inside the `<Suspense>` of the page, once the answer has begun.
+test('a tab of a browser that has signed in in another goes on', async ({
+  page,
+  context,
+}, info) => {
+  const address = await user();
+  const other = await context.newPage();
+  await begin(other, info);
+  await begin(page, info);
+  await submit(page, address);
+  await expect(account(page)).toBeVisible();
+
+  await other.reload();
+
+  // Without a script, a refresh of a second.
+  await expect(account(other)).toBeVisible();
+});
+
 test('the page of the application that needs somebody signed in sends nobody else on', async ({
   page,
 }) => {

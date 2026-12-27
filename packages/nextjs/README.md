@@ -15,7 +15,8 @@ to auth-engine. The pages work with JavaScript off.
 
 - A Next.js 16 application with the **App Router**, and React 19.2 or newer.
 - **auth-engine 0.5.0 or newer.** Its image, `ghcr.io/katipwork/auth-engine`, is private: you need
-  the right to pull it, and `docker login ghcr.io`.
+  the right to pull it, and `docker login ghcr.io`. One thing
+  needs **0.5.1**: sending on [a second tab](#a-second-tab).
 - For the steps below: Docker, `curl`, `jq`, `openssl`, `git` and [pnpm](https://pnpm.io) 11.
 
 ## A sign-in on `localhost`
@@ -279,6 +280,15 @@ settings with the `PATCH` of step 3. Use the origin of your own pages.
 
 A page is drawn from the flow that auth-engine holds. Without `?flow=` in its address it sends the
 browser to begin one. The invitation page is the exception: it begins none.
+
+### A second tab
+
+A person may have the sign-in or the sign-up page open in two tabs and sign in in one of them.
+**With auth-engine 0.5.1 or newer**, reloading the other tab takes them where that tab was headed,
+or back to the application that sent them, and they do not see its form again. auth-engine makes
+the choice, and you set nothing up. The form stays if they have been signed out again, or if the
+application wants a newer sign-in than the one they have. With 0.5.0 the other tab shows its form
+as before.
 
 ### Signing up
 

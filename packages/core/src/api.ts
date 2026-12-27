@@ -229,6 +229,7 @@ export interface components {
             error?: components["schemas"]["BrowserFlowError"];
             sign_up_url?: string;
             sign_in_url?: string;
+            signed_in_url?: string;
             password_reset_url?: string;
             /** @enum {string} */
             notice?: "password_changed" | "password_set";

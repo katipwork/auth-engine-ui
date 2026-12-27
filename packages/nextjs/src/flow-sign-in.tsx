@@ -79,7 +79,8 @@ export interface Entry {
 
 /**
  * The sign-in page of a Browser Flow, for the page that `browser_sign_in_url` names. It reads the
- * flow of `?flow=` and draws it; without one it sends the browser to auth-engine to begin.
+ * flow of `?flow=` and draws it; without one it sends the browser to auth-engine to begin. A flow
+ * with `signed_in_url` is not drawn: the browser is sent there.
  */
 export function SignIn(props: FlowPageProps) {
   return streamed(SignInFlow, props);
@@ -160,13 +161,24 @@ export async function flowPage(
       />
     );
   }
+  // Another tab, say, has signed this browser in. Whether that is so is for auth-engine to say:
+  // the page looks at this field and nothing else. 0.5.0 never sends it.
+  if (flow.signed_in_url) return sendTo(flow.signed_in_url);
   return drawGuarded(flow, options.turnstileSiteKey, (drawn) =>
     draw(auth, drawn, look, { id, way }),
   );
 }
 
-// Without `?flow=`. It is the only time that the browser is sent on by itself, so that nothing
-// that is not set up can make a loop: a flow that cannot be read is told, with a link.
+// To an address at which auth-engine begins, whether from nothing or from a flow that there is.
+async function sendTo(url: string) {
+  // A script asked for this page, as it does where the application redirects here from a Server
+  // Action or links here with `next/link`. It may not be the one to go to auth-engine.
+  if ((await headers()).get('sec-fetch-dest') === 'empty') return <LoadDocument href={url} />;
+  redirect(url);
+}
+
+// Without `?flow=`. A flow that cannot be read does not come here: it is told, with a link, so
+// that nothing that is not set up can make a loop.
 export async function beginAt(
   auth: AuthEngine,
   look: Look,
@@ -206,10 +218,7 @@ export async function beginAt(
       'there, check that the Tenant’s `browser_flows` is `enabled`, that `tenantId` is its id, ' +
       `that its \`${setting}\` is set, and that the host is that of it.`,
   );
-  // A script asked for this page, as it does where the application redirects here from a Server
-  // Action or links here with `next/link`. It may not be the one to go to auth-engine.
-  if ((await headers()).get('sec-fetch-dest') === 'empty') return <LoadDocument href={url} />;
-  redirect(url);
+  return sendTo(url);
 }
 
 /** The `?flow=` of the page, and the `?way=` that a link between the ways adds to it. */

@@ -5,7 +5,7 @@ import { streamed } from './streamed.js';
 
 /**
  * The page that `browser_sign_up_url` names. Without `?flow=` it sends the browser to auth-engine
- * to begin.
+ * to begin, and with a flow that has `signed_in_url` to that address.
  */
 export function SignUp(props: FlowPageProps) {
   return streamed(SignUpFlow, props);
