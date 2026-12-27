@@ -42,7 +42,7 @@ export type TraitControl =
 
 /** What a page needs to draw one Trait, in the language of the flow. */
 export interface TraitField {
-  /** `traits.<name>`, the name the field has in the form. */
+  /** `traits.<name>`, as the form posts it. */
   name: string;
   label: string;
   required: boolean;
@@ -214,9 +214,11 @@ function wrongOf(trait: Trait, control: TraitControl, language: Language) {
  * not put back: a box that was left unticked sends nothing. A button that sends no field, such as
  * that of a provider, leaves nothing to keep.
  */
-function posted({ error, values }: BrowserFlow) {
+function posted({ step, error, values }: BrowserFlow) {
   if (Object.keys(values).some((name) => name.startsWith(prefix))) return true;
   if (!error) return false;
+  // Only the first step of a sign-up has buttons beside the form that holds the fields.
+  if (step !== 'sign_up') return true;
   const { field = '' } = error;
   return (
     ['email', 'password', 'phone'].includes(field) ||

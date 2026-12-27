@@ -385,8 +385,9 @@ A field without words shows the `title` of the schema, or else its name made rea
 - A `pattern` is given to the browser only where it is anchored with `^` and `$`, a browser can
   read it, and it has no `\s` or `\S`, which mean more signs there. auth-engine holds every value to
   the whole schema whatever the browser did.
-- What auth-engine refuses is said under its field, and what was typed is kept, but for the
-  password. auth-engine says that a value is wrong and not why, so the words come from the field.
+- A value that auth-engine refuses gets its message under the field, and the person finds their
+  other values still there, all but the password. auth-engine says that a value is wrong and not
+  why, so the words come from the field.
 - The Thai page says under a date that the year is that of the Common Era. The browser's date field
   would take a Buddhist year as it is typed.
 - A required list or object cannot be in a form. The page then says that signing up is not

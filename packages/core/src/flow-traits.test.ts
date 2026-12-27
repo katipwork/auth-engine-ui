@@ -216,6 +216,12 @@ describe('the first value', () => {
     expect(one(trait('n', { type: 'number', default: 0 })).value).toBe('0');
   });
 
+  it('is not put back at the step `traits`, whose one form was posted', () => {
+    const field = trait('news', { type: 'boolean', default: true });
+    expect(one(field, { step: 'traits' }).value).toBe('on');
+    expect(one(field, { step: 'traits', error: { code: 'rate_limited' } }).value).toBe('');
+  });
+
   it('ticks a box by what a box or a choice sends', () => {
     const field = trait('news', { type: 'boolean', default: true });
     expect(one(field).value).toBe('on');

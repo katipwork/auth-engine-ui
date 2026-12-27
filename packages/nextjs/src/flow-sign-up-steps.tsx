@@ -19,7 +19,7 @@ import {
   type ProviderLooks,
   type TraitWords,
 } from '@katipwork/auth-engine-core';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Card, type Look } from './card.js';
 import { CancelWay } from './flow-cancel.js';
 import { EmailCodeForm, PhoneCodeForm, WayLinks } from './flow-code-forms.js';
@@ -160,10 +160,13 @@ function Register({
         unavailable && ['invalid_request', 'invalid_traits'].includes(error?.code ?? '');
       const wrong = stale ? undefined : error;
       if (wrong) reportSignUpError(flow);
-      const said = [
-        wrong && signUpFlowError(flow, usualMinLength)?.message,
-        unavailable && own.notAvailable,
-      ];
+      // Each on its own line, and one that is said twice only once.
+      const lines = [
+        ...new Set([
+          wrong && signUpFlowError(flow, usualMinLength)?.message,
+          unavailable && own.notAvailable,
+        ]),
+      ].filter(Boolean);
       return (
         <ProvidersOnly
           flow={flow}
@@ -172,7 +175,16 @@ function Register({
           heading={own.heading}
           lead={flow.client && clientFlowMessages[language].continueTo(flow.client.client_name)}
           news={cancelled}
-          message={[...new Set(said.filter(Boolean))].join(' ') || undefined}
+          message={
+            lines.length > 0
+              ? lines.map((line, at) => (
+                  <Fragment key={at}>
+                    {at > 0 ? <br /> : null}
+                    {line}
+                  </Fragment>
+                ))
+              : undefined
+          }
         >
           <div className="ae-links">
             <HaveAccount flow={flow} />

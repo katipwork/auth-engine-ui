@@ -89,7 +89,7 @@ export function ProvidersOnly({
   /** What `FlowNews` says. */
   news: ReactNode;
   /** What was wrong. */
-  message: string | undefined;
+  message: ReactNode;
   /** What stands under the buttons. */
   children?: ReactNode;
 }) {
