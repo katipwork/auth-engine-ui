@@ -1,9 +1,9 @@
 // The page around the card, the size of the card, and the font.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { newUser } from '../second-factor.js';
 import { alert, env, targetSize } from '../support.js';
-import { begin, flowId, hasScript, submit, submitButton, test, userOf } from './support.js';
+import { begin, flowId, submit, submitButton, test, userOf } from './support.js';
 
 const styleOf = (page: Page, selector: string, property: string) =>
   page
@@ -18,8 +18,8 @@ const scrolls = (page: Page) =>
   }));
 
 /** The same flow on the page that asks for the card only. */
-async function beginCard(page: Page, info: TestInfo) {
-  await begin(page, info);
+async function beginCard(page: Page) {
+  await begin(page);
   await page.goto(`${env('E2E_FLOWS_URL')}/card?flow=${flowId(page)}`);
   await expect(submitButton(page)).toBeVisible();
 }
@@ -31,10 +31,10 @@ const themes = [
   { theme: 'system', scheme: 'dark' },
 ] as const;
 
-test('the page fills the window and has the card in its middle', async ({ page }, info) => {
+test('the page fills the window and has the card in its middle', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 860 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await begin(page, info);
+  await begin(page);
 
   const painted: string[] = [];
   for (const { theme, scheme } of themes) {
@@ -62,9 +62,9 @@ test('the page fills the window and has the card in its middle', async ({ page }
   expect(Math.abs(card.y + card.height / 2 - 430)).toBeLessThanOrEqual(1);
 });
 
-test('a card too tall for the window keeps its distance from the edges', async ({ page }, info) => {
+test('a card too tall for the window keeps its distance from the edges', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 300 });
-  await begin(page, info);
+  await begin(page);
 
   const card = (await page.locator('.ae-card').boundingBox())!;
   const whole = (await page.locator('.ae-page').boundingBox())!;
@@ -73,9 +73,9 @@ test('a card too tall for the window keeps its distance from the edges', async (
   expect(await scrolls(page)).toEqual({ across: false, down: true });
 });
 
-test('on a narrow screen the card is the whole window', async ({ page }, info) => {
+test('on a narrow screen the card is the whole window', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
-  await begin(page, info);
+  await begin(page);
 
   expect(await page.locator('.ae-card').boundingBox()).toEqual({
     x: 0,
@@ -96,8 +96,8 @@ test('on a narrow screen the card is the whole window', async ({ page }, info) =
 
 test('the card is at most 420px wide, and fills a narrow container without a border', async ({
   page,
-}, info) => {
-  await begin(page, info);
+}) => {
+  await begin(page);
   const card = page.locator('.ae-card');
   await expect(card).toHaveCSS('border-top-width', '1px');
   await expect(card).toHaveCSS('border-top-left-radius', '14px');
@@ -112,11 +112,9 @@ test('the card is at most 420px wide, and fills a narrow container without a bor
   expect((await card.boundingBox())!.width).toBe(390);
 });
 
-test('the layout "card" paints nothing around the card and leaves body alone', async ({
-  page,
-}, info) => {
+test('the layout "card" paints nothing around the card and leaves body alone', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 860 });
-  await beginCard(page, info);
+  await beginCard(page);
 
   await expect(page.locator('.ae-page')).toHaveCount(0);
   expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
@@ -129,10 +127,10 @@ test('the layout "card" paints nothing around the card and leaves body alone', a
   expect(around.height).toBeCloseTo(card.height, 0);
 });
 
-test('the second step follows the layout "card" too', async ({ page }, info) => {
+test('the second step follows the layout "card" too', async ({ page }) => {
   const { email } = await newUser('FLOW_SECOND');
   const origin = env('E2E_FLOW_SECOND_URL');
-  await begin(page, info, origin);
+  await begin(page, origin);
   await submit(page, email);
   await expect(page.locator('.ae-qr')).toBeVisible();
 
@@ -144,7 +142,7 @@ test('the second step follows the layout "card" too', async ({ page }, info) => 
 });
 
 test('the margin of body comes back on the page after signing in', async ({ page }, info) => {
-  await begin(page, info);
+  await begin(page);
   expect(await styleOf(page, 'body', 'margin-top')).toBe('0px');
 
   await submit(page, userOf('ada', info));
@@ -153,27 +151,25 @@ test('the margin of body comes back on the page after signing in', async ({ page
   expect(await styleOf(page, 'body', 'margin-top')).toBe('8px');
 });
 
-test("an application's own style for body wins", async ({ page }, info) => {
+test("an application's own style for body wins", async ({ page }) => {
   // First in the head, so that it does not win by coming last.
   const write = (css: string) =>
     page.evaluate((text) => {
       document.head.insertAdjacentHTML('afterbegin', `<style>${text}</style>`);
     }, css);
 
-  await begin(page, info);
+  await begin(page);
   await write('body { margin: 24px }');
   expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
 
   // In a layer of its own, with the line that the README gives.
-  await begin(page, info);
+  await begin(page);
   await write('@layer ae-page, base; @layer base { body { margin: 24px } }');
   expect(await styleOf(page, 'body', 'margin-top')).toBe('24px');
 });
 
-test('the components have a font of their own, which an application changes', async ({
-  page,
-}, info) => {
-  await begin(page, info);
+test('the components have a font of their own, which an application changes', async ({ page }) => {
+  await begin(page);
 
   const own = '"Noto Sans Thai", "Noto Sans", system-ui, sans-serif';
   for (const selector of ['.ae-card h1', '.ae-card input', '.ae-submit']) {
@@ -188,7 +184,7 @@ test('the components have a font of their own, which an application changes', as
   }
 });
 
-test('a page in Thai says what is wrong in Thai, and passes the check', async ({ page }, info) => {
+test('a page in Thai says what is wrong in Thai, and passes the check', async ({ page }) => {
   const tenant = env('E2E_FLOWS_TENANT');
   await page.goto(`${env('E2E_FLOWS_URL')}/v1/tenants/${tenant}/browser/sign-in?language=th`);
   await expect(page.locator('.ae-root')).toHaveAttribute('lang', 'th');
@@ -197,8 +193,6 @@ test('a page in Thai says what is wrong in Thai, and passes the check', async ({
   await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
 
   await expect(alert(page)).toHaveText('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
-  // axe is a script, and the page without one has the same elements.
-  if (!hasScript(info)) return;
   const results = await new AxeBuilder({ page }).options(targetSize).include('.ae-root').analyze();
   expect(results.violations).toEqual([]);
 });

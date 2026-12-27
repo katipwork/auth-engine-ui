@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { alert, env, targetSize } from '../support.js';
-import { hydrated, hasScript, submit, submitButton, test, userOf } from './support.js';
+import { hydrated, submit, submitButton, test, userOf } from './support.js';
 
 const site = () => env('E2E_SIGN_OUT_URL');
 const other = () => env('E2E_SIGN_OUT_OTHER_URL');
@@ -18,7 +18,7 @@ async function enter(page: Page, info: TestInfo, client = 'Forum', user = 'ada')
   await expect(inside.or(submitButton(page))).toBeVisible();
   const asked = await submitButton(page).isVisible();
   if (asked) {
-    if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+    await expect(page.locator('.ae-show')).toBeVisible();
     await submit(page, userOf(user, info));
   }
   await expect(inside).toBeVisible();
@@ -26,10 +26,10 @@ async function enter(page: Page, info: TestInfo, client = 'Forum', user = 'ada')
 }
 
 /** Signs out in the application, which sends the person to the page under test. */
-async function leave(page: Page, info: TestInfo, client = 'Forum', query = '') {
+async function leave(page: Page, client = 'Forum', query = '') {
   await page.goto(`${other()}/leave?client=${client}${query}`);
   await expect(page).toHaveURL(/\/logout/);
-  await hydrated(page, info);
+  await hydrated(page);
 }
 
 async function signedInHere(page: Page, origin = site()) {
@@ -43,7 +43,7 @@ const left = (page: Page) => expect(page).toHaveURL(`${other()}/left?state=left`
 
 test('signing out ends everything in the browser, once it is pressed', async ({ page }, info) => {
   expect(await enter(page, info)).toBe(true);
-  await leave(page, info);
+  await leave(page);
 
   await expect(heading(page)).toHaveText('Sign out everywhere?');
   await expect(page.locator('.ae-lead')).toHaveText('You chose to sign out from Forum');
@@ -54,8 +54,8 @@ test('signing out ends everything in the browser, once it is pressed', async ({ 
   const posted = page.waitForRequest((request) => request.method() === 'POST');
   await button(page, 'Sign out').click();
 
-  // By the script where there is one, and by the browser itself where there is none.
-  expect((await posted).headers()['next-action'] !== undefined).toBe(hasScript(info));
+  // By the script.
+  expect((await posted).headers()['next-action'] !== undefined).toBe(true);
   await left(page);
   expect(await signedInHere(page)).toBe(false);
   expect(await enter(page, info)).toBe(true);
@@ -63,7 +63,7 @@ test('signing out ends everything in the browser, once it is pressed', async ({ 
 
 test('staying signed in ends nothing here', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   await button(page, 'Stay signed in').click();
 
   await left(page);
@@ -77,7 +77,7 @@ for (const [setting, client, origin] of [
 ] as const) {
   test(`with ${setting}, only the application is signed out of`, async ({ page }, info) => {
     await enter(page, info, client);
-    await leave(page, info, client);
+    await leave(page, client);
 
     await expect(heading(page)).toHaveText(`Signed out of ${client}`);
     await expect(page.locator('.ae-lead')).toHaveText('You are still signed in to Tea House');
@@ -92,7 +92,7 @@ for (const [setting, client, origin] of [
 
 test('a form cannot choose more than the setting of its application', async ({ page }, info) => {
   await enter(page, info, 'Shop');
-  await leave(page, info, 'Shop');
+  await leave(page, 'Shop');
   await button(page, 'Back to Shop').evaluate((element) => {
     (element as HTMLButtonElement).value = 'accept';
   });
@@ -115,7 +115,7 @@ test('a Session here of somebody else than the one signing out ends too', async 
   await submit(page, userOf('grace', info));
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
-  await leave(page, info);
+  await leave(page);
   await button(page, 'Sign out').click();
 
   await left(page);
@@ -126,7 +126,7 @@ test('opening the page, or loading it from another site, signs nobody out', asyn
   page,
 }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   const address = page.url();
 
   // As a link checker reads ahead, and as another site loads it as a picture and in a frame.
@@ -160,7 +160,7 @@ async function formOf(page: Page, address: string) {
 
 test('a form posted from another site changes nothing', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   const address = page.url();
   const fields = await formOf(page, address);
   const post = (headers: Record<string, string>) =>
@@ -201,7 +201,7 @@ test('a form posted from another site changes nothing', async ({ page }, info) =
 
 test('the keyboard alone answers', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   await page.keyboard.press('Tab');
   await expect(button(page, 'Sign out')).toBeFocused();
   await page.keyboard.press('Tab');
@@ -216,10 +216,10 @@ test('a request that was answered already says so, and does not claim more', asy
   context,
 }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   const second = await context.newPage();
   await second.goto(page.url());
-  await hydrated(second, info);
+  await hydrated(second);
   await button(page, 'Stay signed in').click();
   await left(page);
 
@@ -235,14 +235,14 @@ test('a request that was answered already says so, and does not claim more', asy
 
 test('an application that names no address to come back to', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info, 'Forum', '&back=no');
+  await leave(page, 'Forum', '&back=no');
   await button(page, 'Stay signed in').click();
   await expect(page).toHaveURL(`${site()}/logout`);
   await expect(heading(page)).toHaveText('Still signed in');
   await expect(page.locator('.ae-lead')).toHaveText('You are still signed in to Tea House');
 
   await enter(page, info);
-  await leave(page, info, 'Forum', '&back=no');
+  await leave(page, 'Forum', '&back=no');
   await button(page, 'Sign out').click();
   await expect(page).toHaveURL(`${site()}/logout?logged_out=true`);
   await expect(heading(page)).toHaveText('Signed out');
@@ -276,7 +276,7 @@ test('an unknown request has words and a way on', async ({ page }) => {
 
 test('an auth-engine that cannot be reached is told, and tried again', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   const challenge = new URL(page.url()).searchParams.get('logout_challenge')!;
   const gate = (what: string) =>
     page.request.post(`${env('E2E_SIGN_OUT_GATE_URL')}/__gate?${what}=${challenge}`);
@@ -292,14 +292,14 @@ test('an auth-engine that cannot be reached is told, and tried again', async ({ 
 
   await gate('allow');
   await page.getByRole('link', { name: 'Try again' }).click();
-  await hydrated(page, info);
+  await hydrated(page);
   await button(page, 'Sign out').click();
   await left(page);
 });
 
 test('the page is in the language that the application asked for', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info, 'Forum', '&ui_locales=th-TH%20en');
+  await leave(page, 'Forum', '&ui_locales=th-TH%20en');
 
   await expect(heading(page)).toHaveText('ออกจากระบบทั้งหมดไหม');
   await button(page, 'อยู่ในระบบต่อ').click();
@@ -310,7 +310,7 @@ test('the page is in the language that the application asked for', async ({ page
  * Loads the page again with headers that an application might add to its document. A route of
  * Playwright sees no request that a redirect led to, which is how the page is first reached.
  */
-async function reloadWith(page: Page, info: TestInfo, headers: Record<string, string>) {
+async function reloadWith(page: Page, headers: Record<string, string>) {
   await page.route('**/logout?*', async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
@@ -318,13 +318,13 @@ async function reloadWith(page: Page, info: TestInfo, headers: Record<string, st
   });
   const response = await page.reload();
   expect(response!.headers()).toMatchObject(headers);
-  await hydrated(page, info);
+  await hydrated(page);
 }
 
 test('the buttons work under a Referrer-Policy of no-referrer', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
-  await reloadWith(page, info, { 'referrer-policy': 'no-referrer' });
+  await leave(page);
+  await reloadWith(page, { 'referrer-policy': 'no-referrer' });
   await button(page, 'Sign out').click();
 
   await left(page);
@@ -333,60 +333,55 @@ test('the buttons work under a Referrer-Policy of no-referrer', async ({ page },
 
 test('a Content Security Policy lists where the redirects go', async ({ page }, info) => {
   await enter(page, info);
-  await leave(page, info);
+  await leave(page);
   const origins = `'self' ${env('E2E_SIGN_OUT_ISSUER_URL')} ${other()}`;
-  await reloadWith(page, info, { 'content-security-policy': `form-action ${origins}` });
+  await reloadWith(page, { 'content-security-policy': `form-action ${origins}` });
   await button(page, 'Sign out').click();
 
   await left(page);
 });
 
-test.describe('with a script', () => {
-  test.skip(({ javaScriptEnabled }) => javaScriptEnabled === false);
-
-  // axe is a script, and the page without one has the same elements.
-  for (const theme of ['light', 'dark']) {
-    test(`the screens pass the accessibility check in ${theme}`, async ({ page }, info) => {
-      const check = async () => {
-        await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
-        const found = await new AxeBuilder({ page })
-          .options(targetSize)
-          .include('.ae-root')
-          .analyze();
-        expect(found.violations).toEqual([]);
-      };
-      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
-      await enter(page, info);
-      await leave(page, info);
-      await check();
-      await page.goto(`${site()}/logout?logout_challenge=ogc_unknown`);
-      await check();
-      await page.goto(`${site()}/logout`);
-      await check();
-      await enter(page, info, 'Shop');
-      await leave(page, info, 'Shop');
-      await check();
-    });
-  }
-
-  test('a second press posts nothing, and a page brought back can be sent again', async ({
-    page,
-  }, info) => {
+for (const theme of ['light', 'dark']) {
+  test(`the screens pass the accessibility check in ${theme}`, async ({ page }, info) => {
+    const check = async () => {
+      await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
+      const found = await new AxeBuilder({ page })
+        .options(targetSize)
+        .include('.ae-root')
+        .analyze();
+      expect(found.violations).toEqual([]);
+    };
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
     await enter(page, info);
-    await leave(page, info);
-    let posts = 0;
-    // Never answered, so that the page stays as it is while it sends.
-    await page.route('**/logout?*', (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      posts += 1;
-    });
-    await button(page, 'Sign out').click();
-    await expect(button(page, 'Sign out')).toHaveAttribute('aria-disabled', 'true');
-    await button(page, 'Stay signed in').click({ force: true });
-    await button(page, 'Sign out').click({ force: true });
-    await expect.poll(() => posts).toBe(1);
-
-    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
-    await expect(button(page, 'Sign out')).not.toHaveAttribute('aria-disabled');
+    await leave(page);
+    await check();
+    await page.goto(`${site()}/logout?logout_challenge=ogc_unknown`);
+    await check();
+    await page.goto(`${site()}/logout`);
+    await check();
+    await enter(page, info, 'Shop');
+    await leave(page, 'Shop');
+    await check();
   });
+}
+
+test('a second press posts nothing, and a page brought back can be sent again', async ({
+  page,
+}, info) => {
+  await enter(page, info);
+  await leave(page);
+  let posts = 0;
+  // Never answered, so that the page stays as it is while it sends.
+  await page.route('**/logout?*', (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts += 1;
+  });
+  await button(page, 'Sign out').click();
+  await expect(button(page, 'Sign out')).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Stay signed in').click({ force: true });
+  await button(page, 'Sign out').click({ force: true });
+  await expect.poll(() => posts).toBe(1);
+
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
+  await expect(button(page, 'Sign out')).not.toHaveAttribute('aria-disabled');
 });

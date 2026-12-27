@@ -1,11 +1,10 @@
 // The pages in the example application built with Cache Components on, against the same released
-// auth-engine: every page once and the ways in that differ, with a script and without one. Without
-// one, what React streams stays hidden unless the stylesheet of the library shows it.
+// auth-engine: every page once and the ways in that differ.
 import { randomBytes } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { totp } from '../second-factor.js';
 import {
   env,
@@ -32,19 +31,6 @@ const account = (page: Page) => page.getByRole('heading', { name: 'Your account'
 const inside = (page: Page) => page.getByRole('heading', { name: 'Inside' });
 const newEmail = () => `${randomBytes(6).toString('hex')}@example.com`;
 
-/**
- * The page at this address as the server sends it, asked for as the browser would. All of it is
- * where it belongs: React left no place open, which only a script could fill.
- */
-async function sentWhole(page: Page, holds: string) {
-  const html = await (await page.request.get(page.url())).text();
-  expect(html, page.url()).toContain(holds);
-  expect(html, page.url()).toContain('</html>');
-  expect(html, page.url()).not.toContain('<template id="P:');
-  // What was held back comes as one.
-  expect(html.match(/ id="S:/g), page.url()).toHaveLength(1);
-}
-
 /** A User of a test's own, made as the backend of the Tenant would. */
 async function user(body: object = { password }, secretKey = 'E2E_CACHE_SECRET_KEY') {
   const address = newEmail();
@@ -61,8 +47,8 @@ async function user(body: object = { password }, secretKey = 'E2E_CACHE_SECRET_K
 }
 
 /**
- * The card is where a page that arrived whole has it: in the middle of the window. What waits for
- * it, if it were still shown, would push it a window down.
+ * The card is in the middle of the window. What waits for it, if it were still shown, would push
+ * it a window down.
  */
 async function inPlace(page: Page) {
   await expect(page.locator('.ae-waiting:visible')).toHaveCount(0);
@@ -72,29 +58,20 @@ async function inPlace(page: Page) {
   expect(Math.abs(card.y - Math.max(40, (height - card.height) / 2))).toBeLessThan(2);
 }
 
-async function begin(page: Page, info: TestInfo, path = '/login', passwordField = true) {
+async function begin(page: Page, path = '/login', passwordField = true) {
   await page.goto(`${site()}${path}`);
   await expect(page).toHaveURL(new RegExp(`${path}\\?flow=flw_`));
   await expect(page.locator('.ae-card')).toBeVisible();
   // Only a field for a password shows that a script has taken over.
-  if (passwordField) await ready(page, info);
+  if (passwordField) await ready(page);
 }
 
-test('the pages of these tests get their parts late', async ({ page }, info) => {
-  await begin(page, info);
-  expect(await readFile(env('E2E_CACHE_LATE_PARTS_LOG'), 'utf8')).toContain('late');
-});
-
-test('a person signs in with a password, and nothing of it is kept', async ({
-  page,
-  context,
-}, info) => {
+test('a person signs in with a password, and nothing of it is kept', async ({ page, context }) => {
   const address = await user();
   const received = record(page);
-  await begin(page, info);
+  await begin(page);
   const flow = new URL(page.url()).searchParams.get('flow')!;
   await inPlace(page);
-  await sentWhole(page, 'ae-providers');
   await expect(page.locator('.ae-sign-in[lang="en"]')).toBeVisible();
   await expect(page.locator('.ae-card .ae-providers button')).toBeVisible();
 
@@ -133,33 +110,29 @@ test('a person signs in with a password, and nothing of it is kept', async ({
 });
 
 // The redirect is made inside the `<Suspense>` of the page, once the answer has begun.
-test('a tab of a browser that has signed in in another goes on', async ({
-  page,
-  context,
-}, info) => {
+test('a tab of a browser that has signed in in another goes on', async ({ page, context }) => {
   test.skip(!sendsOnASecondTab(), needsSecondTab);
   const address = await user();
   const other = await context.newPage();
-  await begin(other, info);
-  await begin(page, info);
+  await begin(other);
+  await begin(page);
   await submit(page, address);
   await expect(account(page)).toBeVisible();
 
   await other.reload();
 
-  // Without a script, a refresh of a second.
   await expect(account(other)).toBeVisible();
 });
 
 test('with 0.5.0 a tab of a browser that has signed in in another keeps its form', async ({
   page,
   context,
-}, info) => {
+}) => {
   test.skip(sendsOnASecondTab(), 'auth-engine 0.5.0 only');
   const address = await user();
   const other = await context.newPage();
-  await begin(other, info);
-  await begin(page, info);
+  await begin(other);
+  await begin(page);
   await submit(page, address);
   await expect(account(page)).toBeVisible();
 
@@ -172,99 +145,86 @@ test('the page of the application that needs somebody signed in sends nobody els
   page,
 }) => {
   await page.goto(`${site()}/account`);
-  // Without a script, two refreshes of a second each: to the sign-in page, and to auth-engine.
-  await expect(page).toHaveURL(/\/login\?flow=flw_/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await expect(submitButton(page)).toBeVisible();
 });
 
-test('a wrong password is said at a form that keeps the address', async ({ page }, info) => {
+test('a wrong password is said at a form that keeps the address', async ({ page }) => {
   const address = await user();
-  await begin(page, info);
+  await begin(page);
   await submit(page, address, 'not the password');
 
   await expect(page.locator('.ae-alert')).toHaveText('The email or password is not right');
   await expect(email(page)).toHaveValue(address);
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await inPlace(page);
-  await sentWhole(page, 'type="password"');
 });
 
-test('a person signs in with a code sent by email', async ({ page }, info) => {
+test('a person signs in with a code sent by email', async ({ page }) => {
   const address = await user();
-  await begin(page, info);
+  await begin(page);
   await link(page, 'Get a code by email instead').click();
   await expect(button(page, 'Send code')).toBeVisible();
-  await sentWhole(page, 'Send code');
   await email(page).fill(address);
   await button(page, 'Send code').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
-  await sentWhole(page, 'Confirm');
   await page.getByLabel('Code').fill((await message(address)).code!);
   await button(page, 'Confirm').click();
 
   await expect(account(page)).toBeVisible();
 });
 
-test('the link of an email signs in once its button is pressed', async ({ page }, info) => {
+test('the link of an email signs in once its button is pressed', async ({ page }) => {
   const address = await user();
-  await begin(page, info);
+  await begin(page);
   await link(page, 'Get a code by email instead').click();
   await email(page).fill(address);
   await button(page, 'Send code').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
   await page.goto((await message(address)).link!);
   await expect(button(page, 'Sign in')).toBeVisible();
-  await sentWhole(page, 'Sign in');
   await inPlace(page);
   await button(page, 'Sign in').click();
 
   await expect(account(page)).toBeVisible();
 });
 
-test('a second step is set up, inside the card', async ({ page }, info) => {
+test('a second step is set up, inside the card', async ({ page }) => {
   const address = await user({ password }, 'E2E_CACHE_SECOND_SECRET_KEY');
   await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
   await expect(submitButton(page)).toBeVisible();
-  await ready(page, info);
+  await ready(page);
   await submit(page, address);
   await expect(page.locator('.ae-card .ae-qr')).toBeVisible();
-  await sentWhole(page, 'flow-secret');
   const secret = (await page.locator('.ae-card .ae-secret').textContent())!.replace(/\s/g, '');
   await page.getByLabel('6-digit code').fill(totp(secret));
   await button(page, 'Confirm').click();
 
   await expect(page.locator('.ae-card .ae-codes')).toBeVisible();
-  await sentWhole(page, 'ae-codes');
 });
 
-test('a person signs up, and confirms the address', async ({ page }, info) => {
+test('a person signs up, and confirms the address', async ({ page }) => {
   const address = newEmail();
-  await begin(page, info, '/signup');
+  await begin(page, '/signup');
   await inPlace(page);
-  await sentWhole(page, 'Create account');
   await email(page).fill(address);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await button(page, 'Create account').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
-  await sentWhole(page, 'Confirm and go on');
   await page.getByLabel('Code').fill((await message(address)).code!);
   await button(page, 'Confirm and go on').click();
 
   await expect(account(page)).toBeVisible();
 });
 
-// More than React sends in one part, so a field that came late would be missing without a script.
-test('a sign-up page with many fields of Traits is sent whole', async ({ page }, info) => {
+// A page that is larger than React sends in one part.
+test('a sign-up page with many fields of Traits takes them all', async ({ page }) => {
   test.skip(!listsTraits(), needsTraits);
   const address = newEmail();
-  await begin(page, info, '/signup');
+  await begin(page, '/signup');
 
-  await sentWhole(page, 'extra_40');
   await inPlace(page);
   await expect(page.locator('.ae-card .ae-trait')).toHaveCount(40);
-  const html = await (await page.request.get(page.url())).text();
-  const fields = html.slice(html.indexOf('ae-trait'), html.lastIndexOf('extra_40'));
-  expect(Buffer.byteLength(fields)).toBeGreaterThan(3200);
   await page.getByLabel('Extra 40').fill('the last');
   await email(page).fill(address);
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -272,52 +232,47 @@ test('a sign-up page with many fields of Traits is sent whole', async ({ page },
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
 });
 
-test('a forgotten password is replaced', async ({ page }, info) => {
+test('a forgotten password is replaced', async ({ page }) => {
   const address = await user();
-  await begin(page, info, '/forgot-password', false);
+  await begin(page, '/forgot-password', false);
   await inPlace(page);
-  await sentWhole(page, 'Send link');
   await email(page).fill(address);
   await button(page, 'Send link').click();
   await expect(heading(page)).toHaveText('Check your email');
-  await sentWhole(page, 'Check your email');
   await page.goto((await message(address)).link!);
   await expect(page).toHaveURL(/\/forgot-password\?flow=flw_/);
-  await ready(page, info);
-  await sentWhole(page, 'Save password');
+  await ready(page);
   await page.getByLabel('New password', { exact: true }).fill(chosen);
   await button(page, 'Save password').click();
 
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
-  await ready(page, info);
+  await ready(page);
   await submit(page, address, chosen);
   await expect(account(page)).toBeVisible();
 });
 
-test('an invited person chooses a first password', async ({ page }, info) => {
+test('an invited person chooses a first password', async ({ page }) => {
   const address = await user({ invite: true });
   await page.goto((await message(address)).link!);
   await expect(page).toHaveURL(/\/invitation\?flow=flw_/);
-  await ready(page, info);
+  await ready(page);
   await inPlace(page);
-  await sentWhole(page, 'Set password');
   await page.getByLabel('Password', { exact: true }).fill(chosen);
   await button(page, 'Set password').click();
 
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
 });
 
-test('consent is asked, and signing out from the other application', async ({ page }, info) => {
+test('consent is asked, and signing out from the other application', async ({ page }) => {
   const address = await user();
   const enter = `${application()}/enter?client=Cached&scope=openid+email`;
   await page.goto(enter);
   await expect(submitButton(page)).toBeVisible();
-  await ready(page, info);
+  await ready(page);
   await submit(page, address);
   await expect(heading(page)).toHaveText('Cached wants to use your account');
   await inPlace(page);
-  await sentWhole(page, 'ae-choices');
-  await hydrated(page, info);
+  await hydrated(page);
   await expect(page.locator('.ae-card .ae-choices')).toBeVisible();
   await page.getByRole('checkbox', { name: /Remember this/ }).check();
   await button(page, 'Allow').click();
@@ -330,9 +285,8 @@ test('consent is asked, and signing out from the other application', async ({ pa
   await page.goto(`${application()}/leave?client=Cached`);
   await expect(heading(page)).toHaveText('Sign out everywhere?');
   await inPlace(page);
-  await sentWhole(page, 'ae-choices');
   await expect(page.locator('.ae-card .ae-choices')).toBeVisible();
-  await hydrated(page, info);
+  await hydrated(page);
   await button(page, 'Sign out').click();
   await expect(page).toHaveURL(`${application()}/left?state=left`);
 });
@@ -352,17 +306,15 @@ test('pages with words and one way on are read, with the focus on the heading', 
     await expect(heading(page), path).toBeFocused();
     await expect(heading(page), path).toHaveAccessibleDescription(/\S/);
     await inPlace(page);
-    await sentWhole(page, 'ae-card');
   }
 });
 
-test('the card alone is shown in a page of the application', async ({ page }, info) => {
-  await begin(page, info);
+test('the card alone is shown in a page of the application', async ({ page }) => {
+  await begin(page);
   const flow = new URL(page.url()).searchParams.get('flow')!;
   await page.goto(`${site()}/card?flow=${flow}`);
 
   await expect(submitButton(page)).toBeVisible();
-  await sentWhole(page, 'ae-card');
 });
 
 for (const [path, around] of [
@@ -379,7 +331,7 @@ for (const [path, around] of [
   });
 }
 
-test('a link made with next/link begins no flow until it is followed', async ({ page }, info) => {
+test('a link made with next/link begins no flow until it is followed', async ({ page }) => {
   const began: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.includes('/browser/sign-')) began.push(request.url());
@@ -394,17 +346,16 @@ test('a link made with next/link begins no flow until it is followed', async ({ 
   await link(page, 'To sign in').click();
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
   await expect(submitButton(page)).toBeVisible();
-  await ready(page, info);
+  await ready(page);
   expect(began).toHaveLength(1);
 });
 
 /** Loads the page of a flow again, with what `change` does to the answer. */
 async function reload(
   page: Page,
-  info: TestInfo,
   change: (answer: { body: string; headers: Record<string, string> }) => void,
 ) {
-  await begin(page, info);
+  await begin(page);
   await page.route('**/login?*', async (route) => {
     const response = await route.fetch();
     const answer = { body: await response.text(), headers: response.headers() };
@@ -414,42 +365,19 @@ async function reload(
   return (await page.reload())!;
 }
 
-test('a strict style-src leaves the page as it is', async ({ page }, info) => {
+test('a strict style-src leaves the page as it is', async ({ page }) => {
   const refused: string[] = [];
   page.on('console', (entry) => {
     if (/Content Security Policy.*style/.test(entry.text())) refused.push(entry.text());
   });
-  const answer = await reload(page, info, ({ headers }) => {
+  const answer = await reload(page, ({ headers }) => {
     headers['content-security-policy'] =
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self'";
   });
   expect(answer.headers()['content-security-policy']).toContain("style-src 'self'");
-  await ready(page, info);
+  await ready(page);
 
   await expect(submitButton(page)).toBeVisible();
   await inPlace(page);
   expect(refused).toEqual([]);
 });
-
-// As its preflight has it, in the layers that it declares. `create-next-app` puts them ahead of
-// the stylesheets of this library; an application may also load them after.
-for (const [where, tag] of [
-  ['ahead of', '<head>'],
-  ['after', '</head>'],
-] as const) {
-  test(`the rule of Tailwind CSS does not win, ${where} the library`, async ({ page }, info) => {
-    const preflight =
-      '<style>@layer theme, base, components, utilities; @layer base ' +
-      "{ [hidden]:where(:not([hidden='until-found'])) { display: none !important; } }</style>";
-    await reload(page, info, (answer) => {
-      answer.body = answer.body.replace(tag, tag === '<head>' ? tag + preflight : preflight + tag);
-    });
-    await ready(page, info);
-    // That it was put there: without it this would try nothing.
-    expect(await page.content()).toContain('@layer theme, base');
-
-    await expect(submitButton(page)).toBeVisible();
-    await inPlace(page);
-    await expect(page.locator('body')).toHaveCSS('margin', '0px');
-  });
-}

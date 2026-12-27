@@ -46,11 +46,12 @@ export interface AuthEngineOptions {
    */
   providers?: ProviderLooks | undefined;
   /**
-   * How the fields of the Tenant's Traits Schema are named, by the name of the Trait, and the
-   * values of an `enum`: `{ first_name: { label: { en: 'First name', th: 'ชื่อ' } },
-   * size: { choices: { S: 'Small' } } }`. A string holds for both languages. Without words a
-   * field shows the `title` of the schema, or else its name made readable, and a value shows
-   * itself. A name that no flow lists is no error.
+   * How the fields of the Tenant's Traits Schema are named, by the name of the Trait, what stands
+   * under them, and the values of an `enum`: `{ first_name: { label: { en: 'First name', th:
+   * 'ชื่อ' } }, size: { description: 'For the gift', choices: { S: 'Small' } } }`. A string holds
+   * for both languages. Without words a field shows the `title` and the `description` of the
+   * schema, or else its name made readable and no line, and a value shows itself. A name that no
+   * flow lists is no error.
    */
   traits?: TraitWords | undefined;
   /**

@@ -47,34 +47,28 @@ export const userOf = (name: string, info: TestInfo) => `${name}-${info.project.
 export const userId = (users: string, email: string) =>
   (JSON.parse(env(users)) as Record<string, string>)[email.split('@')[0]!]!;
 
-export const hasScript = (info: TestInfo) => !info.project.name.endsWith('-no-js');
-
 export const submitButton = (page: Page, name = 'Sign in') =>
   page.getByRole('button', { name, exact: true });
 
 /** Loads the sign-in page, which sends the browser to begin a flow. */
-export async function begin(page: Page, info: TestInfo, origin = env('E2E_FLOWS_URL')) {
+export async function begin(page: Page, origin = env('E2E_FLOWS_URL')) {
   await page.goto(`${origin}/login`);
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
-  await ready(page, info);
+  await ready(page);
+}
+
+/** Waits until the script has taken over: the button that shows the password is drawn then. */
+export async function ready(page: Page) {
+  await expect(page.locator('.ae-show')).toBeVisible();
 }
 
 /**
- * Waits until the script has taken over, where there is one: the button that shows the password
- * is drawn then and not before.
+ * Waits until the script has taken over a form that a Server Action answers, where there is one:
+ * a press before that is posted by the browser itself. The property is one that React puts on what
+ * it has taken over.
  */
-export async function ready(page: Page, info: TestInfo) {
-  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
-}
-
-/**
- * Waits until the script has taken over a form that a Server Action answers, where there is a
- * script and a form: a press before that is posted by the browser itself. The property is one that
- * React puts on what it has taken over.
- */
-export async function hydrated(page: Page, info: TestInfo) {
+export async function hydrated(page: Page) {
   await page.waitForLoadState('load');
-  if (!hasScript(info)) return;
   await page.waitForFunction(() => {
     const form = document.querySelector('form:has(.ae-root)');
     return !form || Object.keys(form).some((key) => key.startsWith('__react'));

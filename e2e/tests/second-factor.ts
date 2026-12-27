@@ -12,7 +12,6 @@ export type Tenant =
   | 'FLOW_BOTH'
   | 'FLOW_NEEDS_EMAIL'
   | 'FLOW_CLOSING'
-  | 'FLOW_CLOSING_NO_JS'
   | 'FLOW_THAI'
   | 'FLOW_PHONE'
   | 'FLOW_SIGNUP_SIGNUP'

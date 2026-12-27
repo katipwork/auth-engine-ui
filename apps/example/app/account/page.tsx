@@ -2,7 +2,6 @@
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { auth } from '@/auth';
-import './account.css';
 
 async function signOut() {
   'use server';
@@ -15,7 +14,7 @@ async function Account() {
   if (!session) redirect('/login');
 
   return (
-    <main className="account">
+    <main>
       <h1>Your account</h1>
       <p>Signed in as {session.user_id}</p>
       <form action={signOut}>

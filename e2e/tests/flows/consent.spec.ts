@@ -1,11 +1,11 @@
 // Consent, and a sign-in that is for another application, against a released auth-engine that is
-// an OAuth2 provider. Every test runs with a script and without one.
+// an OAuth2 provider.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { newPhone, totp } from '../second-factor.js';
 import { alert, env, message, targetSize } from '../support.js';
-import { hydrated, hasScript, password, submit, submitButton, test } from './support.js';
+import { hydrated, password, submit, submitButton, test } from './support.js';
 
 const site = () => env('E2E_CONSENT_URL');
 const app = () => env('E2E_CONSENT_APP_URL');
@@ -72,30 +72,30 @@ async function enter(page: Page, { client = 'Board', scope, ...extra }: Entering
   await page.goto(`${app()}/enter?${query}`);
 }
 
-async function signIn(page: Page, info: TestInfo, user: User) {
+async function signIn(page: Page, user: User) {
   await expect(submitButton(page)).toBeVisible();
-  await hydrated(page, info);
+  await hydrated(page);
   await submit(page, user.email);
 }
 
 /** As far as the consent page, signed in as `user`. */
-async function ask(page: Page, info: TestInfo, user: User, entering?: Entering) {
+async function ask(page: Page, user: User, entering?: Entering) {
   await enter(page, entering);
-  await signIn(page, info, user);
-  await atConsent(page, info);
+  await signIn(page, user);
+  await atConsent(page);
 }
 
-async function atConsent(page: Page, info: TestInfo) {
+async function atConsent(page: Page) {
   await expect(page).toHaveURL(/\/consent\?consent_challenge=occ_/);
-  await hydrated(page, info);
+  await hydrated(page);
 }
 
 test('an application is told of a person once they allow it', async ({ page }, info) => {
   const user = await newUser(info);
   await enter(page);
   await expect(lead(page)).toHaveText('to continue to Board');
-  await signIn(page, info, user);
-  await atConsent(page, info);
+  await signIn(page, user);
+  await atConsent(page);
 
   await expect(heading(page)).toHaveText('Board wants to use your account');
   await expect(lead(page)).toHaveText(`Signed in as ${user.email}`);
@@ -107,14 +107,14 @@ test('an application is told of a person once they allow it', async ({ page }, i
   const posted = page.waitForRequest((request) => request.method() === 'POST');
   await button(page, 'Allow').click();
 
-  // By the script where there is one, and by the browser itself where there is none.
-  expect((await posted).headers()['next-action'] !== undefined).toBe(hasScript(info));
+  // By the script.
+  expect((await posted).headers()['next-action'] !== undefined).toBe(true);
   await expect(inside(page)).toBeVisible();
 });
 
 test('every scope has words, or is shown by its name', async ({ page }, info) => {
   const user = await userWithPhone(info);
-  await ask(page, info, user, { scope: 'openid phone offline_access read:orders' });
+  await ask(page, user, { scope: 'openid phone offline_access read:orders' });
 
   await expect(wants(page)).toHaveText([
     'Know who you areYour account id at Tea House',
@@ -129,25 +129,25 @@ test('every scope has words, or is shown by its name', async ({ page }, info) =>
 test('refusing brings the person back to the application, which is told so', async ({
   page,
 }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   await button(page, 'Do not allow').click();
   await refused(page);
 });
 
 test('what is remembered is not asked again, and what is not is', async ({ page }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   await button(page, 'Allow').click();
   await expect(inside(page)).toBeVisible();
   await enter(page);
   await expect(inside(page)).toBeVisible();
 
   await page.context().clearCookies();
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   await remember(page).uncheck();
   await button(page, 'Allow').click();
   await expect(inside(page)).toBeVisible();
   await enter(page);
-  await atConsent(page, info);
+  await atConsent(page);
   await expect(button(page, 'Allow')).toBeVisible();
 });
 
@@ -155,10 +155,10 @@ test('a request whose answer was remembered since is accepted without a question
   page,
   context,
 }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const second = await context.newPage();
   await enter(second);
-  await atConsent(second, info);
+  await atConsent(second);
   const waiting = second.url();
   await button(page, 'Allow').click();
   await expect(inside(page)).toBeVisible();
@@ -169,7 +169,7 @@ test('a request whose answer was remembered since is accepted without a question
 
 test('a Session that ended since the page was opened grants nothing', async ({ page }, info) => {
   const user = await newUser(info);
-  await ask(page, info, user);
+  await ask(page, user);
   const address = page.url();
   await (await sessionsOf(api(), env('E2E_CONSENT_SECRET_KEY'), user.id)).endAll();
   await button(page, 'Allow').click();
@@ -186,13 +186,13 @@ test('a Session of somebody else shows nothing and grants nothing', async ({
   context,
 }, info) => {
   const user = await userWithPhone(info);
-  await ask(page, info, user, { scope: 'openid email phone' });
+  await ask(page, user, { scope: 'openid email phone' });
   const address = page.url();
   // Another person signs in here, in the browser that the first asked from.
   await context.clearCookies({ name: sessionCookie });
   const second = await context.newPage();
   await second.goto(`${site()}/login`);
-  await signIn(second, info, await newUser(info));
+  await signIn(second, await newUser(info));
   await expect(second.getByRole('heading', { name: 'Your account' })).toBeVisible();
 
   await button(page, 'Allow').click();
@@ -207,7 +207,7 @@ test('a Session of somebody else shows nothing and grants nothing', async ({
 });
 
 test('the Session token is nowhere in the page', async ({ page, context }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const { value } = (await context.cookies()).find(({ name }) => name === sessionCookie)!;
   const response = await page.reload();
   expect(value.length).toBeGreaterThan(20);
@@ -235,7 +235,7 @@ async function formOf(page: Page, address: string) {
 test('a consent posted from another site, or from nobody knows where, grants nothing', async ({
   page,
 }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const address = page.url();
   const fields = await formOf(page, address);
   const post = (headers: Record<string, string>) =>
@@ -272,7 +272,7 @@ test('a consent posted from another site, or from nobody knows where, grants not
 });
 
 test('a frame of another site shows nothing to press', async ({ page }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const address = page.url();
   await page.goto(app());
   await page.setContent(`<iframe src="${address}" width="600" height="600"></iframe>`);
@@ -286,10 +286,10 @@ test('a request that was answered already, and one that is unknown, say so', asy
   page,
   context,
 }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const second = await context.newPage();
   await second.goto(page.url());
-  await hydrated(second, info);
+  await hydrated(second);
   await button(page, 'Do not allow').click();
   await refused(page);
 
@@ -308,7 +308,7 @@ test('a request that was answered already, and one that is unknown, say so', asy
 test('an auth-engine that cannot be reached is told, and keeps the choice', async ({
   page,
 }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   const challenge = new URL(page.url()).searchParams.get('consent_challenge')!;
   const gate = (what: string) =>
     page.request.post(`${env('E2E_SIGN_OUT_GATE_URL')}/__gate?${what}=${challenge}`);
@@ -318,29 +318,21 @@ test('an auth-engine that cannot be reached is told, and keeps the choice', asyn
   await gate('deny');
   // The gate is by the last part of a path: it stops the read that the press begins with.
   await button(page, 'Allow').click();
-  if (hasScript(info)) {
-    await expect(alert(page)).toHaveText(unreachable);
-    await expect(remember(page)).not.toBeChecked();
-  } else {
-    // The page that a browser with no script loads after the press cannot read the request.
-    await expect(lead(page)).toHaveText('We could not read what the application asks for');
-    await expect(alert(page)).toHaveText(unreachable);
-  }
+  await expect(alert(page)).toHaveText(unreachable);
+  await expect(remember(page)).not.toBeChecked();
 
   await gate('allow');
-  if (!hasScript(info)) await page.getByRole('link', { name: 'Try again' }).click();
-  await hydrated(page, info);
-  if (!hasScript(info)) await remember(page).uncheck();
+  await hydrated(page);
   await button(page, 'Allow').click();
   await expect(inside(page)).toBeVisible();
   // It was not remembered.
   await enter(page);
-  await atConsent(page, info);
+  await atConsent(page);
 });
 
 test('pages that `allowed_urls` do not list grant nothing', async ({ page }, info) => {
   const user = await newUser(info, 'E2E_CONSENT_UNLISTED_SECRET_KEY');
-  await ask(page, info, user, { client: 'Unlisted', scope: 'openid' });
+  await ask(page, user, { client: 'Unlisted', scope: 'openid' });
   await remember(page).uncheck();
   await button(page, 'Allow').click();
 
@@ -355,11 +347,11 @@ test('the page is in the language of the Tenant or of the application', async ({
   await enter(page, { ui_locales: 'th' });
   await expect(lead(page)).toHaveText('เพื่อไปต่อที่Board');
   await expect(button(page, 'ยกเลิก')).toBeVisible();
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByLabel('อีเมล').fill(user.email);
   await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password);
   await button(page, 'เข้าสู่ระบบ').click();
-  await atConsent(page, info);
+  await atConsent(page);
   // A consent request says no language: that of this Tenant is English.
   await expect(heading(page)).toHaveText('Board wants to use your account');
 });
@@ -367,7 +359,7 @@ test('the page is in the language of the Tenant or of the application', async ({
 test('Cancel stands on every step of a sign-in that has it', async ({ page }, info) => {
   const user = await newUser(info);
   const cancel = async () => {
-    await hydrated(page, info);
+    await hydrated(page);
     await button(page, 'Cancel').click();
     await refused(page);
     await page.context().clearCookies();
@@ -380,14 +372,14 @@ test('Cancel stands on every step of a sign-in that has it', async ({ page }, in
   // A code: asked for, and then typed.
   const askCode = async () => {
     await enter(page, { login_hint: user.email });
-    await hydrated(page, info);
+    await hydrated(page);
     await page.getByRole('link', { name: 'Get a code by email instead' }).click();
     await expect(lead(page)).toHaveText('to continue to Board');
   };
   await askCode();
   await cancel();
   await askCode();
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByLabel('Email').fill(user.email);
   await button(page, 'Send code').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
@@ -402,7 +394,7 @@ test('Cancel stands on every step of a sign-in that has it', async ({ page }, in
   await forgot();
   await cancel();
   await forgot();
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByLabel('Email').fill(user.email);
   await page.locator('.ae-submit').click();
   await expect(page.locator('.ae-countdown')).toBeVisible();
@@ -412,7 +404,7 @@ test('Cancel stands on every step of a sign-in that has it', async ({ page }, in
   // five minutes, so this is of another User.
   const invited = await newUser(info);
   await forgot();
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByLabel('Email').fill(invited.email);
   await page.locator('.ae-submit').click();
   await expect(page.locator('.ae-countdown')).toBeVisible();
@@ -424,17 +416,17 @@ test('Cancel stands on every step of a sign-in that has it', async ({ page }, in
 test('Cancel stands at the link of an email too', async ({ page }, info) => {
   const user = await newUser(info);
   await enter(page);
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByRole('link', { name: 'Get a code by email instead' }).click();
   await expect(heading(page)).toHaveText('Get a code by email');
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByLabel('Email').fill(user.email);
   await button(page, 'Send code').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
 
   await page.goto((await message(user.email)).link!);
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
-  await hydrated(page, info);
+  await hydrated(page);
   await button(page, 'Cancel').click();
   await refused(page);
 });
@@ -443,9 +435,9 @@ const kept = (page: Page) =>
   page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('ae-')));
 const codeField = (page: Page) => page.getByLabel('6-digit code');
 
-async function screen(page: Page, info: TestInfo, name: string) {
+async function screen(page: Page, name: string) {
   await expect(heading(page)).toHaveText(name);
-  await hydrated(page, info);
+  await hydrated(page);
 }
 
 /**
@@ -455,29 +447,29 @@ async function screen(page: Page, info: TestInfo, name: string) {
 async function toNumberCode(page: Page, info: TestInfo) {
   const user = await newUser(info, 'E2E_CONSENT_SECOND_SECRET_KEY');
   await enter(page, { client: 'Club' });
-  await signIn(page, info, user);
+  await signIn(page, user);
 
-  await screen(page, info, 'Add an authenticator app');
+  await screen(page, 'Add an authenticator app');
   await expect(button(page, 'Cancel')).toBeVisible();
   const secret = (await page.locator('.ae-secret').textContent())!;
   await codeField(page).fill(totp(secret));
   await button(page, 'Confirm').click();
 
   // The Recovery Codes come before the consent page, and are not to be left behind.
-  await screen(page, info, 'Keep your recovery codes');
+  await screen(page, 'Keep your recovery codes');
   await expect(button(page, 'Cancel')).toHaveCount(0);
   await page.getByLabel('I have saved these codes').check();
   await button(page, 'Continue').click();
 
-  await screen(page, info, 'Add a phone number');
+  await screen(page, 'Add a phone number');
   await expect(button(page, 'Cancel')).toBeVisible();
   // As it is written in the country, which a script rewrites before it is sent.
   const phone = newPhone();
-  const written = hasScript(info) ? phone.replace('+66', '0') : phone;
+  const written = phone.replace('+66', '0');
   await page.getByLabel('Phone number').fill(written);
   await button(page, 'Send code').click();
 
-  await screen(page, info, 'Enter the 6-digit code');
+  await screen(page, 'Enter the 6-digit code');
   await expect(button(page, 'Cancel')).toBeVisible();
   return { user, secret, phone };
 }
@@ -488,15 +480,15 @@ test('after the second step, a sign-in for an application goes on to consent, or
   const { user, secret, phone } = await toNumberCode(page, info);
   await codeField(page).fill((await message(phone)).code!);
   await button(page, 'Confirm').click();
-  await atConsent(page, info);
+  await atConsent(page);
   await expect(heading(page)).toHaveText('Club wants to use your account');
 
   // The same person again, who has a Second Factor now.
   const again = async () => {
     await page.context().clearCookies();
     await enter(page, { client: 'Club' });
-    await signIn(page, info, user);
-    await screen(page, info, 'Confirm it is you');
+    await signIn(page, user);
+    await screen(page, 'Confirm it is you');
   };
   await again();
   await button(page, 'Cancel').click();
@@ -506,7 +498,7 @@ test('after the second step, a sign-in for an application goes on to consent, or
   // The app gives one code once: that of the next thirty seconds.
   await codeField(page).fill(totp(secret, 1));
   await button(page, 'Confirm').click();
-  await atConsent(page, info);
+  await atConsent(page);
   await expect(heading(page)).toHaveText('Club wants to use your account');
 });
 
@@ -515,7 +507,7 @@ test('a sign-in that is cancelled leaves nothing of a phone number in the tab', 
 }, info) => {
   await toNumberCode(page, info);
   // Kept by a script, so that the field can give the number back as it was written.
-  if (hasScript(info)) expect(await kept(page)).not.toEqual([]);
+  expect(await kept(page)).not.toEqual([]);
   await button(page, 'Cancel').click();
   await refused(page);
 
@@ -532,8 +524,8 @@ test('a person signs in to an application that uses Auth.js', async ({ page }, i
   await page.getByRole('button', { name: 'Sign in with Tea House' }).click();
 
   await expect(lead(page)).toHaveText('to continue to Authjs');
-  await signIn(page, info, user);
-  await atConsent(page, info);
+  await signIn(page, user);
+  await atConsent(page);
   await expect(heading(page)).toHaveText('Authjs wants to use your account');
   await button(page, 'Allow').click();
 
@@ -544,7 +536,7 @@ test('a person signs in to an application that uses Auth.js', async ({ page }, i
 });
 
 test('the keyboard alone answers', async ({ page }, info) => {
-  await ask(page, info, await newUser(info));
+  await ask(page, await newUser(info));
   await page.keyboard.press('Tab');
   await expect(remember(page)).toBeFocused();
   await page.keyboard.press('Space');
@@ -557,29 +549,24 @@ test('the keyboard alone answers', async ({ page }, info) => {
   await refused(page);
 });
 
-test.describe('with a script', () => {
-  test.skip(({ javaScriptEnabled }) => javaScriptEnabled === false);
-
-  // axe is a script, and the page without one has the same elements.
-  for (const theme of ['light', 'dark']) {
-    test(`the screens pass the accessibility check in ${theme}`, async ({ page }, info) => {
-      const check = async () => {
-        await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
-        const found = await new AxeBuilder({ page })
-          .options(targetSize)
-          .include('.ae-root')
-          .analyze();
-        expect(found.violations).toEqual([]);
-      };
-      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
-      await enter(page);
-      await hydrated(page, info);
-      await check();
-      await signIn(page, info, await newUser(info));
-      await atConsent(page, info);
-      await check();
-      await page.goto(`${site()}/consent?consent_challenge=occ_unknown`);
-      await check();
-    });
-  }
-});
+for (const theme of ['light', 'dark']) {
+  test(`the screens pass the accessibility check in ${theme}`, async ({ page }, info) => {
+    const check = async () => {
+      await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
+      const found = await new AxeBuilder({ page })
+        .options(targetSize)
+        .include('.ae-root')
+        .analyze();
+      expect(found.violations).toEqual([]);
+    };
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
+    await enter(page);
+    await hydrated(page);
+    await check();
+    await signIn(page, await newUser(info));
+    await atConsent(page);
+    await check();
+    await page.goto(`${site()}/consent?consent_challenge=occ_unknown`);
+    await check();
+  });
+}

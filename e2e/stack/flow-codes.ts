@@ -24,7 +24,6 @@ const codeUsers = [
 /** The numbers of each project that has an account. */
 export const codeNumbers = {
   flows: { sms: '+66812345678', typed: '+66812340101' },
-  'flows-no-js': { sms: '+66812340201', typed: '+66812340202' },
 } as const;
 
 type Created = Awaited<ReturnType<typeof createTenant>>;

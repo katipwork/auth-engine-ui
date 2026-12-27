@@ -1,5 +1,5 @@
 // The fields of a Tenant's Traits: at signing up, and after a sign-in of somebody who lacks a
-// required one. Against auth-engine 0.6.0 or newer, with a script and without one.
+// required one. Against auth-engine 0.6.0 or newer.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +13,7 @@ import {
   notAvailable as cannotSignIn,
   targetSize,
 } from '../support.js';
-import { expectLogged, hasScript, password, submit, test } from './support.js';
+import { expectLogged, password, submit, test } from './support.js';
 
 test.skip(() => !listsTraits(), needsTraits);
 
@@ -29,16 +29,16 @@ const passwordField = (page: Page) => page.getByLabel('Password', { exact: true 
 // By the name of the input: a label that is marked holds the mark too.
 const trait = (page: Page, name: string) => page.locator(`[name="traits.${name}"]`);
 
-/** Waits until the script has taken over the form, where there is one. */
-async function ready(page: Page, info: TestInfo) {
-  if (hasScript(info)) await expect(page.locator('form[novalidate]').first()).toBeVisible();
+/** Waits until the script has taken over the form. */
+async function ready(page: Page) {
+  await expect(page.locator('form[novalidate]').first()).toBeVisible();
 }
 
-async function begin(page: Page, info: TestInfo, tenant: Tenant, language?: 'th') {
+async function begin(page: Page, tenant: Tenant, language?: 'th') {
   const thai = `/v1/tenants/${env(`E2E_TRAITS_${tenant}_TENANT`)}/browser/sign-up?language=th`;
   await page.goto(`${originOf(tenant)}${language ? thai : '/signup'}`);
   await expect(page).toHaveURL(/\/signup\?flow=flw_/);
-  await ready(page, info);
+  await ready(page);
 }
 
 /** Whether the field was refused: it has the focus, and what was said is read with it. */
@@ -65,9 +65,8 @@ async function confirm(page: Page, to: string, name = 'Confirm and go on') {
   await button(page, name).click();
 }
 
-/** In both themes. axe is a script of the page, so it runs only where the page takes one. */
-async function axe(page: Page, info: TestInfo) {
-  if (!hasScript(info)) return;
+/** In both themes. */
+async function axe(page: Page) {
   await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
@@ -79,9 +78,9 @@ async function axe(page: Page, info: TestInfo) {
   }
 }
 
-test('a person gives a name and a date of birth, with nothing added', async ({ page }, info) => {
+test('a person gives a name and a date of birth, with nothing added', async ({ page }) => {
   const address = newEmail();
-  await begin(page, info, 'NAMES');
+  await begin(page, 'NAMES');
 
   // Under the fields of the way, in the order of the flow, marked where required.
   const names = await page
@@ -99,7 +98,7 @@ test('a person gives a name and a date of birth, with nothing added', async ({ p
   await expect(page.getByLabel('Date of birth')).not.toHaveAttribute('required');
   await expect(page.getByLabel('Date of birth')).toHaveAttribute('type', 'date');
   await expect(page.getByText('ค.ศ.')).toHaveCount(0);
-  await axe(page, info);
+  await axe(page);
 
   await email(page).fill(address);
   await passwordField(page).fill(password);
@@ -117,12 +116,12 @@ test('a person gives a name and a date of birth, with nothing added', async ({ p
 });
 
 for (const way of ['email', 'phone'] as const) {
-  test(`the fields are asked for with a code by ${way} too`, async ({ page }, info) => {
+  test(`the fields are asked for with a code by ${way} too`, async ({ page }) => {
     const to = way === 'email' ? newEmail() : newPhone();
-    await begin(page, info, 'NAMES');
+    await begin(page, 'NAMES');
     const chosen = way === 'email' ? 'Sign up without a password' : 'Use a phone number instead';
     await link(page, chosen).click();
-    await ready(page, info);
+    await ready(page);
     await page.locator(`input[name=${way}]`).fill(to);
     await trait(page, 'first_name').fill('Ada');
     await trait(page, 'last_name').fill('Lovelace');
@@ -135,8 +134,8 @@ for (const way of ['email', 'phone'] as const) {
 
 test('each kind of Trait has its field, named by the application and the schema', async ({
   page,
-}, info) => {
-  await begin(page, info, 'KINDS');
+}) => {
+  await begin(page, 'KINDS');
 
   await expect(page.getByLabel('Nick name')).toHaveAccessibleDescription('What we call you');
   await expect(page.getByLabel('Member code')).toHaveAttribute('type', 'text');
@@ -159,13 +158,11 @@ test('each kind of Trait has its field, named by the application and the schema'
     'required',
     '',
   );
-  await axe(page, info);
+  await axe(page);
 });
 
-test('the Thai page has the words of the application, or else of the schema', async ({
-  page,
-}, info) => {
-  await begin(page, info, 'KINDS', 'th');
+test('the Thai page has the words of the application, or else of the schema', async ({ page }) => {
+  await begin(page, 'KINDS', 'th');
 
   await expect(page.locator('.ae-sign-in')).toHaveAttribute('lang', 'th');
   await expect(page.getByLabel('ชื่อเล่น')).toBeVisible();
@@ -178,12 +175,12 @@ test('the Thai page has the words of the application, or else of the schema', as
   await expect(trait(page, 'nickname')).toHaveAccessibleDescription('What we call you');
   await expect(page.getByLabel('Birthday')).toHaveAccessibleDescription('');
   await expect(page.getByText('ค.ศ.', { exact: false })).toHaveCount(1); // of the date-time
-  await axe(page, info);
+  await axe(page);
 });
 
-test('every kind is taken, and kept as its type', async ({ page }, info) => {
+test('every kind is taken, and kept as its type', async ({ page }) => {
   const address = newEmail();
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
   await email(page).fill(address);
   await passwordField(page).fill(password);
   const typed = {
@@ -216,9 +213,9 @@ test('every kind is taken, and kept as its type', async ({ page }, info) => {
 });
 
 // The browser cannot judge this one, so what is said is what auth-engine answered.
-test('a wrong value is said under its field, and the others are kept', async ({ page }, info) => {
+test('a wrong value is said under its field, and the others are kept', async ({ page }) => {
   const address = newEmail();
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
   await email(page).fill(address);
   await passwordField(page).fill(password);
   await trait(page, 'nickname').fill('Ada');
@@ -232,7 +229,7 @@ test('a wrong value is said under its field, and the others are kept', async ({ 
 
   await refused(trait(page, 'member_code'), 'This was not accepted. Check it and try again');
   await expect(alert(page)).toBeEmpty();
-  await ready(page, info);
+  await ready(page);
   await expect(email(page)).toHaveValue(address);
   await expect(passwordField(page)).toHaveValue('');
   await expect(trait(page, 'nickname')).toHaveValue('Ada');
@@ -243,16 +240,15 @@ test('a wrong value is said under its field, and the others are kept', async ({ 
   await expect(trait(page, 'newsletter')).not.toBeChecked();
   await expect(trait(page, 'has_pet')).toHaveValue('true');
   await expect(trait(page, 'terms')).toBeChecked();
-  await axe(page, info);
+  await axe(page);
 });
 
-test('with a script, what is wrong is said before the form is sent', async ({ page }, info) => {
-  test.skip(!hasScript(info), 'the script');
+test('what is wrong is said before the form is sent', async ({ page }) => {
   const posted: string[] = [];
   page.on('request', (request) => {
     if (request.method() === 'POST') posted.push(request.url());
   });
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
   await email(page).fill(newEmail());
   await passwordField(page).fill(password);
   // Longer than the schema takes, which the input does not cut short.
@@ -300,14 +296,13 @@ async function watchPicker(page: Page) {
     }>;
 }
 
-test('a date is picked, by a press or a key, and is not typed', async ({ page }, info) => {
-  test.skip(!hasScript(info), 'the script');
+test('a date is picked, by a press or a key, and is not typed', async ({ page }) => {
   const seen = await watchPicker(page);
   const posted: string[] = [];
   page.on('request', (request) => {
     if (request.method() === 'POST') posted.push(request.url());
   });
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
   const born = trait(page, 'born');
   let opened = 0;
   const opensOnce = async (act: () => Promise<unknown>) => {
@@ -351,11 +346,10 @@ test('a date is picked, by a press or a key, and is not typed', async ({ page },
   await page.keyboard.press('Shift+Tab');
   await expect(born).toBeFocused();
   expect((await seen()).opened).toBe(opened);
-  await axe(page, info);
+  await axe(page);
 });
 
-test('a date is typed where the browser cannot be asked for its picker', async ({ page }, info) => {
-  test.skip(!hasScript(info), 'the script');
+test('a date is typed where the browser cannot be asked for its picker', async ({ page }) => {
   await page.addInitScript(() => {
     Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker');
   });
@@ -363,7 +357,7 @@ test('a date is typed where the browser cannot be asked for its picker', async (
   page.on('request', (request) => {
     if (request.method() === 'POST') posted.push(request.url());
   });
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
   await email(page).fill(newEmail());
   await passwordField(page).fill(password);
   await trait(page, 'has_pet').selectOption('true');
@@ -380,8 +374,7 @@ test('a date is typed where the browser cannot be asked for its picker', async (
   await expect(trait(page, 'born')).toHaveValue('1990-12-10');
 });
 
-test('a date is typed once the picker has failed to open', async ({ page }, info) => {
-  test.skip(!hasScript(info), 'the script');
+test('a date is typed once the picker has failed to open', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLInputElement.prototype.showPicker = () => {
       throw new DOMException('Not here', 'SecurityError');
@@ -391,7 +384,7 @@ test('a date is typed once the picker has failed to open', async ({ page }, info
   page.on('request', (request) => {
     if (request.method() === 'POST') posted.push(request.url());
   });
-  await begin(page, info, 'KINDS');
+  await begin(page, 'KINDS');
 
   // The Enter that finds it out sends nothing.
   await trait(page, 'born').press('Enter');
@@ -400,14 +393,11 @@ test('a date is typed once the picker has failed to open', async ({ page }, info
   expect(posted).toEqual([]);
 });
 
-test('a phone number and a field are both checked before an SMS is sent', async ({
-  page,
-}, info) => {
-  test.skip(!hasScript(info), 'the script');
+test('a phone number and a field are both checked before an SMS is sent', async ({ page }) => {
   const phone = newPhone();
-  await begin(page, info, 'NAMES');
+  await begin(page, 'NAMES');
   await link(page, 'Use a phone number instead').click();
-  await ready(page, info);
+  await ready(page);
   await page.locator('input[name=phone]').fill(phone.replace('+66', '0'));
   await button(page, 'Send code').click();
 
@@ -444,28 +434,26 @@ async function withProvider(page: Page) {
   await button(page, 'Allow').click();
 }
 
-async function answer(page: Page, info: TestInfo) {
+async function answer(page: Page) {
   await expect(heading(page)).toHaveText(more);
-  await ready(page, info);
+  await ready(page);
   await trait(page, 'first_name').fill('Grace');
   await trait(page, 'birthdate').fill('1906-12-09');
   await button(page, 'Continue').click();
 }
 
-test('somebody new from a provider is asked for what is missing, and goes on', async ({
-  page,
-}, info) => {
+test('somebody new from a provider is asked for what is missing, and goes on', async ({ page }) => {
   await page.goto(`${owing()}/login`);
-  await ready(page, info);
+  await ready(page);
   await withProvider(page);
 
   await expect(heading(page)).toHaveText(more);
   await expect(heading(page)).toBeFocused();
-  await ready(page, info);
+  await ready(page);
   // Only what is missing, and the way back.
   await expect(page.locator('.ae-field')).toHaveCount(2);
   await expect(button(page, 'Back to sign in')).toBeVisible();
-  await axe(page, info);
+  await axe(page);
 
   // Without a capital: the browser cannot judge that, and auth-engine does.
   await trait(page, 'first_name').fill('grace');
@@ -475,41 +463,39 @@ test('somebody new from a provider is asked for what is missing, and goes on', a
   await expect(trait(page, 'first_name')).toHaveValue('grace');
   await expect(trait(page, 'birthdate')).toHaveValue('1906-12-09');
   // A date that is required is not emptied from the keyboard.
-  if (hasScript(info)) {
-    await trait(page, 'birthdate').press('Backspace');
-    await expect(trait(page, 'birthdate')).toHaveValue('1906-12-09');
-  }
+  await trait(page, 'birthdate').press('Backspace');
+  await expect(trait(page, 'birthdate')).toHaveValue('1906-12-09');
 
-  await answer(page, info);
+  await answer(page);
   await expect(heading(page)).toHaveText('Your account');
 });
 
-test('and goes on to another application', async ({ page }, info) => {
+test('and goes on to another application', async ({ page }) => {
   await page.goto(`${env('E2E_SIGN_OUT_OTHER_URL')}/enter?client=Archive&scope=openid+email`);
-  await ready(page, info);
+  await ready(page);
   await withProvider(page);
 
-  await answer(page, info);
+  await answer(page);
   await expect(heading(page)).toHaveText('Inside');
 });
 
 test('somebody who has a password is asked once', async ({ page, context }, info) => {
   await page.goto(`${owing()}/login`);
-  await ready(page, info);
+  await ready(page);
   await submit(page, known('owed', info));
-  await answer(page, info);
+  await answer(page);
   await expect(heading(page)).toHaveText('Your account');
 
   await context.clearCookies();
   await page.goto(`${owing()}/login`);
-  await ready(page, info);
+  await ready(page);
   await submit(page, known('owed', info));
   await expect(heading(page)).toHaveText('Your account');
 });
 
 test('where nothing is missing any more, there is only the button', async ({ page }, info) => {
   await page.goto(`${owing()}/login`);
-  await ready(page, info);
+  await ready(page);
   await submit(page, known('settled', info));
   await expect(heading(page)).toHaveText(more);
   // Their backend gives it meanwhile.

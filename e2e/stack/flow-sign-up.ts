@@ -45,9 +45,8 @@ export async function setupFlowSignUp(
       configuration: { ...ways, enumeration_protection: 'disabled' },
     },
     CLOSED: { log: 'sign-up-closed', configuration: { sign_up: 'closed' } },
-    // Those that a test closes while its page is open, one for each project.
+    // One that a test closes while its page is open.
     CLOSING: { log: 'sign-up-closing', configuration: {} },
-    CLOSING_NO_JS: { log: 'sign-up-closing-no-js', configuration: {} },
     // A Second Factor for every account.
     SECOND: { log: 'sign-up-second', configuration: { second_factor_policy: 'required' } },
     // A required Trait that the User manages, and one that only the backend can give.
@@ -118,11 +117,10 @@ export async function setupSignUpForApplication(
   engine: { senderUrl: string },
   { engineUrl, tenant, register, site }: Provider,
 ) {
-  // Those that a test closes while their page is open are one for each project.
+  // One is closed by a test while its page is open.
   for (const [name, application] of [
     ['APP', 'Cafe'],
     ['APP_CLOSING', 'Bakery'],
-    ['APP_CLOSING_NO_JS', 'Bakery without a script'],
   ] as const) {
     const created = await tenant({
       email_code_sign_in: 'enabled',

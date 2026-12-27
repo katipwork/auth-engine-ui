@@ -1,11 +1,11 @@
 // Two tabs of one browser, each with a flow of its own, and a sign-in in one of them: the other
 // is sent on when its page is loaded again, by `signed_in_url` of its flow. Against a released
-// auth-engine, with a script and without one. A tab is sent on only by a Session that is newer
-// than its flow, so the tabs that are to be sent on are opened before the sign-in.
+// auth-engine. A tab is sent on only by a Session that is newer than its flow, so the tabs that are
+// to be sent on are opened before the sign-in.
 //
 // auth-engine sends a tab on from 0.5.1 on. Against 0.5.0 those tests are skipped, and the form
 // is held to stay.
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { newUser } from '../second-factor.js';
 import { env, message, needsSecondTab, sendsOnASecondTab } from '../support.js';
@@ -28,8 +28,8 @@ async function openForCart(page: Page, what: 'sign-in' | 'sign-up') {
   await expect(page).toHaveURL(/\?flow=flw_/);
 }
 
-async function signInInAnotherTab(page: Page, info: TestInfo, email: string, origin = site()) {
-  await begin(page, info, origin);
+async function signInInAnotherTab(page: Page, email: string, origin = site()) {
+  await begin(page, origin);
   await submit(page, email);
   await expect(page).toHaveURL(`${origin}/account`);
 }
@@ -45,13 +45,13 @@ async function reloadAndBeSentOn(page: Page) {
 }
 
 for (const what of ['sign-in', 'sign-up'] as const) {
-  test(`with 0.5.0 a tab at the ${what} page keeps its form`, async ({ page, context }, info) => {
+  test(`with 0.5.0 a tab at the ${what} page keeps its form`, async ({ page, context }) => {
     test.skip(sendsOnASecondTab(), 'auth-engine 0.5.0 only');
     const { email } = await newUser(tenant);
     const other = await context.newPage();
     await openForCart(other, what);
     await expect(other.getByLabel('Email')).toBeVisible();
-    await signInInAnotherTab(page, info, email);
+    await signInInAnotherTab(page, email);
 
     const answer = await other.reload();
 
@@ -60,16 +60,13 @@ for (const what of ['sign-in', 'sign-up'] as const) {
     await expect(other.getByLabel('Email')).toBeVisible();
   });
 
-  test(`a tab at the ${what} page goes on to where it was going`, async ({
-    page,
-    context,
-  }, info) => {
+  test(`a tab at the ${what} page goes on to where it was going`, async ({ page, context }) => {
     test.skip(!sendsOnASecondTab(), needsSecondTab);
     const { email } = await newUser(tenant);
     const other = await context.newPage();
     await openForCart(other, what);
     await expect(other.getByLabel('Email')).toBeVisible();
-    await signInInAnotherTab(page, info, email);
+    await signInInAnotherTab(page, email);
 
     await reloadAndBeSentOn(other);
 
@@ -78,7 +75,7 @@ for (const what of ['sign-in', 'sign-up'] as const) {
   });
 }
 
-test('a tab that waits for a code to sign in goes on', async ({ page, context }, info) => {
+test('a tab that waits for a code to sign in goes on', async ({ page, context }) => {
   test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email } = await newUser(tenant);
   const other = await context.newPage();
@@ -88,14 +85,14 @@ test('a tab that waits for a code to sign in goes on', async ({ page, context },
   await other.getByLabel('Email').fill(email);
   await other.getByRole('button', { name: 'Send code' }).click();
   await expect(other.getByLabel('6-digit code')).toBeVisible();
-  await signInInAnotherTab(page, info, email);
+  await signInInAnotherTab(page, email);
 
   await reloadAndBeSentOn(other);
 
   await expect(other).toHaveURL(cart());
 });
 
-test('a tab that waits for a code to sign up goes on', async ({ page, context }, info) => {
+test('a tab that waits for a code to sign up goes on', async ({ page, context }) => {
   test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email } = await newUser(tenant);
   const newcomer = `new-${email}`;
@@ -107,7 +104,7 @@ test('a tab that waits for a code to sign up goes on', async ({ page, context },
   await expect(other.getByLabel('6-digit code')).toBeVisible();
   // The code is not typed: the person signs in with the account that they had.
   expect((await message(newcomer)).code).toBeDefined();
-  await signInInAnotherTab(page, info, email);
+  await signInInAnotherTab(page, email);
 
   await reloadAndBeSentOn(other);
 
@@ -120,8 +117,8 @@ test('a tab goes on where auth-engine is on another port', async ({ page, contex
   const origin = env('E2E_FLOWS_LOCAL_URL');
   const email = `ada-${info.project.name}@example.com`;
   const other = await context.newPage();
-  await begin(other, info, origin);
-  await signInInAnotherTab(page, info, email, origin);
+  await begin(other, origin);
+  await signInInAnotherTab(page, email, origin);
 
   await reloadAndBeSentOn(other);
 
@@ -131,12 +128,12 @@ test('a tab goes on where auth-engine is on another port', async ({ page, contex
 test('a Session that has ended meanwhile leads to the form, and to no loop', async ({
   page,
   context,
-}, info) => {
+}) => {
   test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email, id } = await newUser(tenant);
   const other = await context.newPage();
   await openForCart(other, 'sign-in');
-  await signInInAnotherTab(page, info, email);
+  await signInInAnotherTab(page, email);
   // Where the tab would be sent, taken while the Session still works.
   const sent = await context.request.get(other.url(), { maxRedirects: 0 });
   expect(sent.status()).toBe(307);
@@ -150,7 +147,7 @@ test('a Session that has ended meanwhile leads to the form, and to no loop', asy
   // Also one that was on its way there when the Session ended.
   await other.goto(signedInUrl);
   await expect(other).toHaveURL(/\/login\?flow=flw_/);
-  await ready(other, info);
+  await ready(other);
   await submit(other, email);
   await expect(other).toHaveURL(cart());
 });
@@ -180,35 +177,29 @@ async function enter(page: Page, extra: Record<string, string> = {}) {
   await page.goto(`${application()}/enter?${query}`);
 }
 
-async function allow(page: Page, info: TestInfo) {
+async function allow(page: Page) {
   await expect(consentHeading(page)).toBeVisible();
-  await hydrated(page, info);
+  await hydrated(page);
   await page.getByRole('button', { name: 'Allow', exact: true }).click();
   await expect(inside(page)).toBeVisible();
 }
 
-test('a tab that signs in for another application goes back to it', async ({
-  page,
-  context,
-}, info) => {
+test('a tab that signs in for another application goes back to it', async ({ page, context }) => {
   test.skip(!sendsOnASecondTab(), needsSecondTab);
   const email = await userOfTheApplication();
   const other = await context.newPage();
   await enter(other);
   await expect(submitButton(other)).toBeVisible();
-  await signInInAnotherTab(page, info, email, env('E2E_CONSENT_URL'));
+  await signInInAnotherTab(page, email, env('E2E_CONSENT_URL'));
 
   await reloadAndBeSentOn(other);
 
-  await allow(other, info);
+  await allow(other);
 });
 
-test('where the application asks to sign in again, the form stays', async ({
-  page,
-  context,
-}, info) => {
+test('where the application asks to sign in again, the form stays', async ({ page, context }) => {
   const email = await userOfTheApplication();
-  await signInInAnotherTab(page, info, email, env('E2E_CONSENT_URL'));
+  await signInInAnotherTab(page, email, env('E2E_CONSENT_URL'));
   const other = await context.newPage();
   await enter(other, { prompt: 'login' });
   await expect(submitButton(other)).toBeVisible();
@@ -216,28 +207,25 @@ test('where the application asks to sign in again, the form stays', async ({
   await other.reload();
 
   await expect(submitButton(other)).toBeVisible();
-  await ready(other, info);
+  await ready(other);
   await submit(other, email);
-  await allow(other, info);
+  await allow(other);
 });
 
 // A Session that is newer than the flow and yet too old for what was asked: the page is not the
 // one that judges.
-test('a sign-in that is too old for the application keeps the form', async ({
-  page,
-  context,
-}, info) => {
+test('a sign-in that is too old for the application keeps the form', async ({ page, context }) => {
   const email = await userOfTheApplication();
   const other = await context.newPage();
   await enter(other, { max_age: '2' });
   await expect(submitButton(other)).toBeVisible();
-  await signInInAnotherTab(page, info, email, env('E2E_CONSENT_URL'));
+  await signInInAnotherTab(page, email, env('E2E_CONSENT_URL'));
   await page.waitForTimeout(3_000);
 
   await other.reload();
 
   await expect(submitButton(other)).toBeVisible();
-  await ready(other, info);
+  await ready(other);
   await submit(other, email);
-  await allow(other, info);
+  await allow(other);
 });

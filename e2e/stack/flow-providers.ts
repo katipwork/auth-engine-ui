@@ -132,9 +132,8 @@ export async function setupFlowProviders(
   });
   await create('UNLINKED', { line: oidc() }, { link_by_email: 'disabled' });
   await create('CLOSED', { line: oidc() }, { sign_up: 'closed' });
-  // Those that a test closes while a person is at the provider, one for each project.
+  // One that a test closes while a person is at the provider.
   await create('CLOSING', { line: oidc() }, { link_by_email: 'disabled' });
-  await create('CLOSING_NO_JS', { line: oidc() }, { link_by_email: 'disabled' });
   await create('SECOND', { line: oidc() }, { second_factor_policy: 'required' });
   await create(
     'IDENTIFIER',

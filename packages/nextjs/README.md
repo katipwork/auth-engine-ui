@@ -17,7 +17,7 @@ npm install @katipwork/auth-engine-nextjs
 A person can sign up, sign in (with a password, a code, the link in an email, or a provider such
 as Google), pass a second step, and replace a forgotten password. auth-engine keeps the state of a
 sign-in. Your server reads it and draws a plain HTML form, and the browser posts that form straight
-to auth-engine. The pages work with JavaScript off.
+to auth-engine.
 
 ## What you need
 
@@ -170,7 +170,6 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { auth } from '@/auth';
-import './account.css';
 
 async function signOut() {
   'use server';
@@ -183,7 +182,7 @@ async function Account() {
   if (!session) redirect('/login');
 
   return (
-    <main className="account">
+    <main>
       <p>Signed in as {session.user_id}</p>
       <form action={signOut}>
         <button type="submit">Sign out</button>
@@ -202,17 +201,10 @@ export default function Page() {
 ```
 
 A new application has Cache Components on, and Next.js then asks for that `<Suspense>` around
-whatever a page of your own reads at each request. What it streams is hidden until a script shows
-it, so for visitors without JavaScript the page needs this line:
+whatever a page of your own reads at each request.
 
-<!-- prettier-ignore -->
-```css
-/* app/account/account.css */
-@media (scripting: none) { @layer base { [hidden][id^='S:']:has(.account) { display: block !important; } } }
-```
-
-With Cache Components off you may leave out the `<Suspense>` and the line: the page then answers
-with a redirect or an error status of its own. The pages of this library need neither, on or off.
+With Cache Components off you may leave out the `<Suspense>`: the page then answers with a redirect
+or an error status of its own. The pages of this library need none of your own, on or off.
 
 The pages and auth-engine's `/v1/` have to be on one origin. In development a rewrite of Next.js
 does that. Add the rewrite to the `next.config.ts` that you have: the two lines of `authEngine`
@@ -257,18 +249,11 @@ redirect. With it on, each component holds its own `<Suspense>`: what is around 
 an empty page colour stands in its place (nothing, with `layout="card"`), and the page follows in
 the same answer. Then:
 
-- **Without JavaScript**, the stylesheet of the library shows what only a script would have moved
-  into place. It stays where Next.js sent it, after everything else in `<body>`: with
-  `layout="card"`, the card is below your footer, not where you put it.
 - A page is answered `200`, and a browser is sent on to auth-engine by the page rather than by the
-  status: without JavaScript, after a second.
+  status.
 - A nonce-based Content Security Policy
   [does not work](https://nextjs.org/docs/app/guides/content-security-policy) with Cache
   Components. That is so for all of Next.js.
-
-To show the streamed page without a script, the stylesheet names the elements that React streams
-into (`id="S:0"`), in the `base` cascade layer. Import your global stylesheet in the root layout,
-as `create-next-app` does, so that the order of your layers is set before this one.
 
 ## The other pages
 
@@ -398,8 +383,8 @@ A field without words shows the `title` of the schema, or else its name made rea
 - A required list or object cannot be in a form. The page then says that signing up is not
   available, keeps the [provider](#google-github-and-other-providers) buttons, and your server's log
   names the Trait.
-- With a script, what was typed for a Trait is not carried over to another way of signing up, as an
-  email address or a phone number is.
+- What was typed for a Trait is not carried over to another way of signing up, as an email address
+  or a phone number is.
 - These pages have no account settings: a person cannot change a Trait here later.
 
 **Somebody who signs up with a provider, or whose account is older than the requirement,** has no
@@ -468,11 +453,8 @@ No page to add: `<SignIn />` offers what the Tenant has turned on.
 - The email also has a link. It leads to auth-engine at `/v1/` on your origin, and on to the
   sign-in page, which asks for a click before it signs anybody in.
 - **Phone numbers.** auth-engine takes `+66812345678` only. With `defaultCountry: 'TH'` a script
-  turns `081 234 5678` into that form. Without a script the number is typed with its country code.
-  The numbering rules, about 45 kB compressed, are fetched only where a phone number is asked for.
-- Without a script also: "Send again" is always there, and auth-engine answers with the wait; an
-  address typed on one way is typed again on the next; a code has to be six digits with no space
-  or dash.
+  turns `081 234 5678` into that form. The numbering rules, about 45 kB compressed, are fetched only
+  where a phone number is asked for.
 - The flow does not say which way an answer is about. A wait after an email address was sent is
   shown on the password form, also when a code was asked for.
 
@@ -491,13 +473,11 @@ A kind has to be in `identifier_kinds` too, and needs a sender. Where somebody e
 address or number that is typed, no code is sent to it, and the page does not say so. A sign-in that
 waits at this step ends after ten minutes or five wrong codes, and the first step says so.
 
-- The QR code is an SVG drawn by your server, so it shows with no script and its secret goes to no
-  other service.
+- The QR code is an SVG drawn by your server, so its secret goes to no other service.
 - The secret and the Recovery Codes are in the HTML of their page, and in the data that React sends
   with it. They are in no address, and nothing writes them to a log. Do not log the bodies of these
   pages.
-- The Recovery Codes are shown until the person ticks the box and goes on, on a reload too. "Copy"
-  and "Download" need a script; without one the codes can be selected or printed.
+- The Recovery Codes are shown until the person ticks the box and goes on, on a reload too.
 - The pages are answered `no-store`, and a script loads them again should the browser bring one
   back. **Without a script** Chromium still showed the Recovery Codes to somebody who went back.
 - A refused code, of the app or a Recovery Code, is told on the form of the app, because the flow
@@ -671,9 +651,8 @@ Add the hosts of your pages to the widget in Cloudflare's dashboard.
 - The site key has to belong to the Tenant's secret. `createAuthEngine` refuses an auth-engine
   Secret Key and the test secrets that Cloudflare publishes; it cannot tell your own Turnstile
   secret from a site key, so take care.
-- **A script is needed.** Without one a guarded form says so in place of its button, and the other
-  ways work. A Tenant that guards `registration` or `reset_request` cannot sign up, or send links
-  to, people whose browsers run no script. Provider buttons are not guarded.
+- **A script is needed** for a guarded form. Without one it says so in place of its button.
+  Provider buttons are not guarded.
 - A press before the check is done waits for it, unless the person changes a field or presses
   something else. A sent form is held for a minute, since Cloudflare takes a token once.
 - On a guarded form the visitor's browser talks to `challenges.cloudflare.com`, and auth-engine

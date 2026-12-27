@@ -1,12 +1,12 @@
 // Signing in and up with a Sign-in Provider in a Browser Flow, against a released auth-engine and
-// a provider of OpenID Connect that the tests have of their own. Every test runs with a script and
-// without one. Google and GitHub cannot be stood in for: their buttons and addresses are tried.
+// a provider of OpenID Connect that the tests have of their own. Google and GitHub cannot be stood
+// in for: their buttons and addresses are tried.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { totp } from '../second-factor.js';
 import { alert, env, message, notAvailable, targetSize } from '../support.js';
-import { expectLogged, hasScript, password, submit, test } from './support.js';
+import { expectLogged, password, submit, test } from './support.js';
 import { fakeTurnstile, requestsToCloudflare, solve } from './turnstile-fake.js';
 
 type Tenant =
@@ -15,7 +15,6 @@ type Tenant =
   | 'UNLINKED'
   | 'CLOSED'
   | 'CLOSING'
-  | 'CLOSING_NO_JS'
   | 'SECOND'
   | 'IDENTIFIER'
   | 'ONLY'
@@ -58,18 +57,17 @@ async function newUser(tenant: Tenant) {
 }
 
 /** A form that the script has taken over says for itself what is missing in it. */
-async function ready(page: Page, info: TestInfo) {
-  if (!hasScript(info)) return;
+async function ready(page: Page) {
   await page.waitForFunction(() => {
     const forms = [...document.querySelectorAll('.ae-root form')];
     return forms.every((form) => Object.keys(form).some((key) => key.startsWith('__react')));
   });
 }
 
-async function open(page: Page, info: TestInfo, tenant: Tenant, path = 'login') {
+async function open(page: Page, tenant: Tenant, path = 'login') {
   await page.goto(`${originOf(tenant)}/${path}`);
   await expect(page).toHaveURL(new RegExp(`/${path}\\?flow=flw_`));
-  await ready(page, info);
+  await ready(page);
 }
 
 /** At the provider, as the account of `email`. */
@@ -89,9 +87,8 @@ async function signedIn(page: Page) {
   return (await page.getByText(/^Signed in as /).textContent())!.split(' ').at(-1)!;
 }
 
-/** In both themes. axe is a script of the page, so it runs only where the page takes one. */
-async function axe(page: Page, info: TestInfo) {
-  if (!hasScript(info)) return;
+/** In both themes. */
+async function axe(page: Page) {
   await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
@@ -103,8 +100,8 @@ async function axe(page: Page, info: TestInfo) {
   }
 }
 
-test('one form has a button for each provider, above the other ways', async ({ page }, info) => {
-  await open(page, info, 'MAIN');
+test('one form has a button for each provider, above the other ways', async ({ page }) => {
+  await open(page, 'MAIN');
 
   const form = page.locator('form', { has: page.locator('input[value=provider]') });
   await expect(form).toHaveCount(1);
@@ -125,19 +122,19 @@ test('one form has a button for each provider, above the other ways', async ({ p
   const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
   expect(await top('.ae-providers')).toBeLessThan(await top('.ae-or'));
   expect(await top('.ae-or')).toBeLessThan(await top('input[name=email]'));
-  await axe(page, info);
+  await axe(page);
 });
 
 test('the buttons have the order of the application, and say in Thai what they do', async ({
   page,
-}, info) => {
+}) => {
   // The names that the application gives come first, in its order, then Google and GitHub.
   const order = ['staff-sso', 'LINE', 'Google', 'GitHub'];
   const buttons = page.locator('.ae-providers button');
 
-  await open(page, info, 'ORDER');
+  await open(page, 'ORDER');
   await expect(buttons).toHaveText(order.map((name) => `เข้าสู่ระบบด้วย ${name}`));
-  await open(page, info, 'ORDER', 'signup');
+  await open(page, 'ORDER', 'signup');
   await expect(buttons).toHaveText(order.map((name) => `ดำเนินการต่อด้วย ${name}`));
 });
 
@@ -149,18 +146,15 @@ async function unguarded(page: Page) {
 }
 
 for (const path of ['login', 'signup']) {
-  test(`a provider waits for no check where all is guarded, at ${path}`, async ({ page }, info) => {
+  test(`a provider waits for no check where all is guarded, at ${path}`, async ({ page }) => {
     // Cloudflare answers nothing, so that whatever would wait for it waits for good.
     await page.route('https://challenges.cloudflare.com/**', () => {});
     const cloudflare = requestsToCloudflare(page);
     const posted = page.waitForRequest((request) => request.method() === 'POST');
-    await open(page, info, 'GUARDED', path);
+    await open(page, 'GUARDED', path);
     await unguarded(page);
-    if (path === 'signup' && !hasScript(info)) {
-      await expect(page.locator('.ae-needs-script')).toHaveCount(1);
-    }
-    expect(cloudflare).toHaveLength(path === 'signup' && hasScript(info) ? 1 : 0);
-    await axe(page, info);
+    expect(cloudflare).toHaveLength(path === 'signup' ? 1 : 0);
+    await axe(page);
 
     await provider(page).click();
     const body = new URLSearchParams((await posted).postData()!);
@@ -173,8 +167,7 @@ for (const path of ['login', 'signup']) {
 
 test('a press that waits for the check is let go of by the button of a provider', async ({
   page,
-}, info) => {
-  test.skip(!hasScript(info), 'Turnstile needs a script.');
+}) => {
   await fakeTurnstile(page, { mode: 'hold' });
   const posts: string[] = [];
   page.on('request', (request) => {
@@ -187,7 +180,7 @@ test('a press that waits for the check is let go of by the button of a provider'
     route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.continue(),
   );
 
-  await open(page, info, 'GUARDED');
+  await open(page, 'GUARDED');
   await page.getByRole('link', { name: 'Get a code by email instead' }).click();
   await page.getByLabel('Email').fill(someone());
   await button(page, 'Send code').click();
@@ -203,17 +196,15 @@ test('a press that waits for the check is let go of by the button of a provider'
   expect(posts).toEqual(['provider']);
 });
 
-test('a sign-up that is guarded, with no site key, shows its providers alone', async ({
-  page,
-}, info) => {
-  await open(page, info, 'GUARDED_NO_KEY', 'signup');
+test('a sign-up that is guarded, with no site key, shows its providers alone', async ({ page }) => {
+  await open(page, 'GUARDED_NO_KEY', 'signup');
   await expect(provider(page)).toBeVisible();
   await expect(
     page.locator('.ae-or, .ae-turnstile, .ae-root input:not([type=hidden])'),
   ).toHaveCount(0);
   await unguarded(page);
   // At signing in a password is never guarded, and stays under the divider.
-  await open(page, info, 'GUARDED_NO_KEY');
+  await open(page, 'GUARDED_NO_KEY');
   await expect(page.locator('.ae-or')).toHaveCount(1);
   await expect(page.locator('input[name=password]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Get a code by email instead' })).toHaveCount(0);
@@ -223,8 +214,8 @@ test('a sign-up that is guarded, with no site key, shows its providers alone', a
   expect(await signedIn(page)).toMatch(/^usr_/);
 });
 
-test('the marks need no inline style, and stay in a forced palette', async ({ page }, info) => {
-  await open(page, info, 'MAIN');
+test('the marks need no inline style, and stay in a forced palette', async ({ page }) => {
+  await open(page, 'MAIN');
   const mark = page.locator('.ae-mark-google');
   const unguarded = await mark.screenshot();
   const refused: string[] = [];
@@ -245,7 +236,7 @@ test('the marks need no inline style, and stay in a forced palette', async ({ pa
   });
   const reloaded = await page.reload();
   expect(reloaded!.headers()['content-security-policy']).toContain("style-src 'self'");
-  await ready(page, info);
+  await ready(page);
   // Served by the application itself, as its production build has it.
   const picture = await mark.evaluate((element) => getComputedStyle(element).backgroundImage);
   const address = new URL(picture.slice('url("'.length, -'")'.length));
@@ -268,9 +259,9 @@ test('the marks need no inline style, and stay in a forced palette', async ({ pa
   }
 });
 
-test('somebody new gets an account, and is signed in by it again', async ({ page }, info) => {
+test('somebody new gets an account, and is signed in by it again', async ({ page }) => {
   const email = someone();
-  await open(page, info, 'MAIN', 'signup');
+  await open(page, 'MAIN', 'signup');
   await provider(page).click();
   await atProvider(page, email);
 
@@ -279,16 +270,16 @@ test('somebody new gets an account, and is signed in by it again', async ({ page
   expect(user.external_identities.map((identity) => identity.provider)).toEqual(['line']);
 
   await page.context().clearCookies();
-  await open(page, info, 'MAIN');
+  await open(page, 'MAIN');
   await provider(page).click();
   await atProvider(page, email);
   expect(await signedIn(page)).toBe(id);
 });
 
 for (const path of ['login', 'signup']) {
-  test(`somebody known is signed in from /${path}`, async ({ page }, info) => {
+  test(`somebody known is signed in from /${path}`, async ({ page }) => {
     const user = await newUser('MAIN');
-    await open(page, info, 'MAIN', path);
+    await open(page, 'MAIN', path);
     await provider(page).click();
     await atProvider(page, user.email);
 
@@ -296,27 +287,25 @@ for (const path of ['login', 'signup']) {
   });
 }
 
-test('back from the provider, another way or the same one can be taken', async ({ page }, info) => {
+test('back from the provider, another way or the same one can be taken', async ({ page }) => {
   const user = await newUser('MAIN');
-  await open(page, info, 'MAIN');
+  await open(page, 'MAIN');
   await provider(page).click();
   await expect(page).toHaveURL(/\/authorize\?/);
   await page.goBack();
-  await ready(page, info);
+  await ready(page);
   await expect(provider(page)).not.toHaveAttribute('aria-disabled');
   await provider(page).click();
   await expect(page).toHaveURL(/\/authorize\?/);
   await page.goBack();
-  await ready(page, info);
+  await ready(page);
   await submit(page, user.email);
 
   expect(await signedIn(page)).toBe(user.id);
 });
 
-test('a second press is held back, and the button pressed is the one sent', async ({
-  page,
-}, info) => {
-  await open(page, info, 'MAIN');
+test('a second press is held back, and the button pressed is the one sent', async ({ page }) => {
+  await open(page, 'MAIN');
   const posted: string[] = [];
   // Answered with nothing to show, so that the page stays as it is while it sends.
   await page.route('**/browser/flows/**', (route) => {
@@ -327,7 +316,6 @@ test('a second press is held back, and the button pressed is the one sent', asyn
   await expect.poll(() => posted.length).toBe(1);
   expect(new URLSearchParams(posted[0]).get('provider')).toBe('line');
   expect(new URLSearchParams(posted[0]).get('method')).toBe('provider');
-  if (!hasScript(info)) return;
   await expect(provider(page)).toHaveAttribute('aria-disabled', 'true');
   await provider(page, 'staff-sso').click({ force: true });
   await provider(page).press('Enter');
@@ -341,11 +329,9 @@ test('a second press is held back, and the button pressed is the one sent', asyn
   expect(new URLSearchParams(posted[1]).get('provider')).toBe('staff-sso');
 });
 
-test('Enter in a field signs in with the password, and goes to no provider', async ({
-  page,
-}, info) => {
+test('Enter in a field signs in with the password, and goes to no provider', async ({ page }) => {
   const user = await newUser('MAIN');
-  await open(page, info, 'MAIN');
+  await open(page, 'MAIN');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Password', { exact: true }).press('Enter');
@@ -353,11 +339,9 @@ test('Enter in a field signs in with the password, and goes to no provider', asy
   expect(await signedIn(page)).toBe(user.id);
 });
 
-test('a change of mind at the provider is told as news and not as a failure', async ({
-  page,
-}, info) => {
+test('a change of mind at the provider is told as news and not as a failure', async ({ page }) => {
   for (const path of ['login', 'signup']) {
-    await open(page, info, 'MAIN', path);
+    await open(page, 'MAIN', path);
     await provider(page).click();
     await atProvider(page, someone(), { answer: 'Refuse' });
 
@@ -367,12 +351,12 @@ test('a change of mind at the provider is told as news and not as a failure', as
     await expect(page.locator(':focus')).toHaveAccessibleDescription(new RegExp(cancelled));
     await expect(alert(page)).toBeEmpty();
     await expect(provider(page)).toBeVisible();
-    await axe(page, info);
+    await axe(page);
   }
 });
 
-test('what a provider got wrong is said over the form', async ({ page }, info) => {
-  await open(page, info, 'WRONG');
+test('what a provider got wrong is said over the form', async ({ page }) => {
+  await open(page, 'WRONG');
   await provider(page).click();
   await atProvider(page, someone(), { answer: 'Answer wrongly' });
   await expect(alert(page)).toHaveText('That did not work. Try again, or choose another way');
@@ -389,9 +373,9 @@ test('what a provider got wrong is said over the form', async ({ page }, info) =
   await expect(page).toHaveURL(/\/login\?flow=flw_/);
 });
 
-test('an address that has an account and is not linked says what to do', async ({ page }, info) => {
+test('an address that has an account and is not linked says what to do', async ({ page }) => {
   const user = await newUser('UNLINKED');
-  await open(page, info, 'UNLINKED');
+  await open(page, 'UNLINKED');
   await provider(page).click();
   await atProvider(page, user.email);
 
@@ -402,8 +386,8 @@ test('an address that has an account and is not linked says what to do', async (
 
 test('where sign-up is closed, somebody new is told and somebody known gets in', async ({
   page,
-}, info) => {
-  await open(page, info, 'CLOSED');
+}) => {
+  await open(page, 'CLOSED');
   await provider(page).click();
   await atProvider(page, someone());
   await expect(alert(page)).toHaveText(noAccount);
@@ -414,10 +398,10 @@ test('where sign-up is closed, somebody new is told and somebody known gets in',
   expect(await signedIn(page)).toBe(user.id);
 });
 
-test('at `closed` what was wrong with the provider is said too', async ({ page }, info) => {
-  const tenant = hasScript(info) ? 'CLOSING' : 'CLOSING_NO_JS';
+test('at `closed` what was wrong with the provider is said too', async ({ page }) => {
+  const tenant = 'CLOSING';
   const user = await newUser(tenant);
-  await open(page, info, tenant, 'signup');
+  await open(page, tenant, 'signup');
   await provider(page).click();
   await expect(page).toHaveURL(/\/authorize\?/);
   await admin(tenant, 'PATCH', '/tenant/configuration', { sign_up: 'closed' });
@@ -429,7 +413,7 @@ test('at `closed` what was wrong with the provider is said too', async ({ page }
   await expect(page.locator('.ae-providers')).toHaveCount(0);
 
   await admin(tenant, 'PATCH', '/tenant/configuration', { sign_up: 'open' });
-  await open(page, info, tenant, 'signup');
+  await open(page, tenant, 'signup');
   await provider(page).click();
   await expect(page).toHaveURL(/\/authorize\?/);
   await admin(tenant, 'PATCH', '/tenant/configuration', { sign_up: 'closed' });
@@ -441,9 +425,9 @@ test('at `closed` what was wrong with the provider is said too', async ({ page }
   await expect(alert(page)).toBeEmpty();
 });
 
-test('a Second Factor follows in the same flow', async ({ page }, info) => {
+test('a Second Factor follows in the same flow', async ({ page }) => {
   const email = someone();
-  await open(page, info, 'SECOND');
+  await open(page, 'SECOND');
   await provider(page).click();
   await atProvider(page, email);
 
@@ -458,7 +442,7 @@ test('a Second Factor follows in the same flow', async ({ page }, info) => {
   const id = await signedIn(page);
 
   await page.context().clearCookies();
-  await open(page, info, 'SECOND');
+  await open(page, 'SECOND');
   await provider(page).click();
   await atProvider(page, email);
   await expect(heading(page)).toHaveText('Confirm it is you');
@@ -467,14 +451,14 @@ test('a Second Factor follows in the same flow', async ({ page }, info) => {
   expect(await signedIn(page)).toBe(id);
 });
 
-test('a missing Identifier follows in the same flow', async ({ page }, info) => {
+test('a missing Identifier follows in the same flow', async ({ page }) => {
   const phone = `+668${Math.floor(10_000_000 + Math.random() * 89_999_999)}`;
-  await open(page, info, 'IDENTIFIER');
+  await open(page, 'IDENTIFIER');
   await provider(page).click();
   await atProvider(page, someone());
 
   await expect(page.getByLabel('Phone number')).toBeVisible();
-  await ready(page, info);
+  await ready(page);
   await page.getByLabel('Phone number').fill(phone);
   await button(page, 'Send code').click();
   const { code } = await message(phone);
@@ -483,37 +467,37 @@ test('a missing Identifier follows in the same flow', async ({ page }, info) => 
   await signedIn(page);
 });
 
-test('a consent follows in a sign-in for an application', async ({ page }, info) => {
+test('a consent follows in a sign-in for an application', async ({ page }) => {
   await page.goto(`${env('E2E_SIGN_OUT_OTHER_URL')}/enter?client=Portal&scope=openid+email`);
   await expect(page.locator('.ae-lead')).toHaveText('to continue to Portal');
-  await ready(page, info);
+  await ready(page);
   await provider(page).click();
   await atProvider(page, someone());
 
   await expect(page).toHaveURL(/\/consent\?consent_challenge=occ_/);
-  await ready(page, info);
+  await ready(page);
   await button(page, 'Allow').click();
   await expect(page.getByRole('heading', { name: 'Inside' })).toBeVisible();
 });
 
-test('a Tenant with only providers shows them alone, with no divider', async ({ page }, info) => {
+test('a Tenant with only providers shows them alone, with no divider', async ({ page }) => {
   for (const path of ['login', 'signup']) {
-    await open(page, info, 'ONLY', path);
+    await open(page, 'ONLY', path);
 
     await expect(provider(page, 'Google')).toBeVisible();
     await expect(page.locator('.ae-or')).toHaveCount(0);
     await expect(page.locator('input[type=email]')).toHaveCount(0);
-    await axe(page, info);
+    await axe(page);
   }
   const user = await newUser('ONLY');
-  await open(page, info, 'ONLY');
+  await open(page, 'ONLY');
   await provider(page).click();
   await atProvider(page, user.email);
   expect(await signedIn(page)).toBe(user.id);
 });
 
-test('GitHub is asked at its own address', async ({ page }, info) => {
-  await open(page, info, 'MAIN');
+test('GitHub is asked at its own address', async ({ page }) => {
+  await open(page, 'MAIN');
   const sent: string[] = [];
   // auth-engine's answer is read and not followed: nothing is asked of GitHub.
   await page.route('**/browser/flows/**', async (route) => {
@@ -531,9 +515,9 @@ test('GitHub is asked at its own address', async ({ page }, info) => {
   );
 });
 
-test('without a public URL at auth-engine, a provider is not available', async ({ page }, info) => {
+test('without a public URL at auth-engine, a provider is not available', async ({ page }) => {
   await page.goto(`${env('E2E_PROVIDERS_UNSTARTED_URL')}/login`);
-  await ready(page, info);
+  await ready(page);
   await provider(page, 'Google').click();
 
   await expect(alert(page)).toHaveText(notAvailable);

@@ -1,10 +1,10 @@
-// A forgotten password and an invitation through Browser Flows, with a script and without one.
+// A forgotten password and an invitation through Browser Flows.
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { alert, env, message, targetSize, wrongCredentials } from '../support.js';
-import { expectLogged, hasScript, password, submit, submitButton, test } from './support.js';
+import { expectLogged, password, submit, submitButton, test } from './support.js';
 
 const origin = () => env('E2E_PASSWORD_FLOWS_URL');
 const chosen = 'a password chosen anew';
@@ -48,9 +48,9 @@ const unknown = (address: string) =>
     (_, start: string) => `prt_${start === 'AAAAAAAA' ? 'B' : 'A'}AAAAAAA`,
   );
 
-/** Waits for the script, where there is one, to have taken over a field for a password. */
-async function scripted(page: Page, info: TestInfo) {
-  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+/** Waits for the script to have taken over a field for a password. */
+async function scripted(page: Page) {
+  await expect(page.locator('.ae-show')).toBeVisible();
 }
 
 async function begin(page: Page) {
@@ -65,10 +65,10 @@ async function ask(page: Page, email: string) {
   await expect(heading(page, 'Check your email')).toBeVisible();
 }
 
-async function open(page: Page, info: TestInfo, address: string) {
+async function open(page: Page, address: string) {
   await page.goto(address);
   await expect(page).toHaveURL(/\/(forgot-password|invitation)\?flow=flw_/);
-  await scripted(page, info);
+  await scripted(page);
 }
 
 async function save(page: Page, secret: string, label = 'New password', name = 'Save password') {
@@ -78,10 +78,7 @@ async function save(page: Page, secret: string, label = 'New password', name = '
 
 const signedInPage = (page: Page) => expect(page).toHaveURL(/\/login\?flow=flw_/);
 
-test('a forgotten password is replaced, from asking to signing in', async ({
-  page,
-  browser,
-}, info) => {
+test('a forgotten password is replaced, from asking to signing in', async ({ page, browser }) => {
   const person = await user();
   const elsewhere = await (await browser.newContext()).newPage();
   await elsewhere.goto(`${origin()}/login`);
@@ -109,23 +106,21 @@ test('a forgotten password is replaced, from asking to signing in', async ({
   await expect(page.locator('.ae-countdown')).toHaveText(linkLimit);
   await expect(button(page, 'Send again')).toHaveCount(0);
 
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   await expect(heading(page, 'Set a new password')).toBeVisible();
   await expect(page.getByText('At least 10 characters')).toBeVisible();
   await expect(newPassword(page)).toHaveAttribute('autocomplete', 'new-password');
-  await expect(page.locator('.ae-show')).toHaveCount(hasScript(info) ? 1 : 0);
+  await expect(page.locator('.ae-show')).toHaveCount(1);
   expect(await page.content()).not.toContain('prt_');
-  if (hasScript(info)) {
-    await button(page, 'Show password').click();
-    await expect(newPassword(page)).toHaveAttribute('type', 'text');
-  }
+  await button(page, 'Show password').click();
+  await expect(newPassword(page)).toHaveAttribute('type', 'text');
   await save(page, chosen);
 
   await signedInPage(page);
   await expect(notice(page)).toHaveText(resetDone);
   await expect(notice(page)).toHaveRole('status');
   await expect(alert(page)).toBeEmpty();
-  // Read out when the page has loaded, with and without a script.
+  // Read out when the page has loaded.
   await expect(page.getByLabel('Email')).toBeFocused();
   await expect(page.getByLabel('Email')).toHaveAccessibleDescription(resetDone);
   expect(await sessions(person.id)).toBe(0);
@@ -139,16 +134,14 @@ test('a forgotten password is replaced, from asking to signing in', async ({
   await expect(page).toHaveURL(`${origin()}/account`);
 });
 
-test('the person signed in on this browser is signed out by their reset', async ({
-  page,
-}, info) => {
+test('the person signed in on this browser is signed out by their reset', async ({ page }) => {
   const person = await user();
   await page.goto(`${origin()}/login`);
   await submit(page, person.email);
   await expect(page).toHaveURL(`${origin()}/account`);
 
   await ask(page, person.email);
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   await save(page, chosen);
 
   await signedInPage(page);
@@ -157,14 +150,14 @@ test('the person signed in on this browser is signed out by their reset', async 
   await signedInPage(page);
 });
 
-test('somebody else signed in on this browser stays so', async ({ page }, info) => {
+test('somebody else signed in on this browser stays so', async ({ page }) => {
   const [here, other] = [await user(), await user()];
   await page.goto(`${origin()}/login`);
   await submit(page, here.email);
   await expect(page).toHaveURL(`${origin()}/account`);
 
   await ask(page, other.email);
-  await open(page, info, await linkTo(other.email));
+  await open(page, await linkTo(other.email));
   await save(page, chosen);
   await signedInPage(page);
 
@@ -172,10 +165,10 @@ test('somebody else signed in on this browser stays so', async ({ page }, info) 
   await expect(page.getByText(`Signed in as ${here.id}`)).toBeVisible();
 });
 
-test('an invited person chooses a first password, and signs in with it', async ({ page }, info) => {
+test('an invited person chooses a first password, and signs in with it', async ({ page }) => {
   const person = await user({ invite: true });
 
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   await expect(page).toHaveURL(/\/invitation\?flow=/);
   await expect(heading(page, 'Welcome')).toBeVisible();
   await expect(page.locator('.ae-lead')).toHaveText(
@@ -214,24 +207,18 @@ test('another email can be used after asking', async ({ page }) => {
   await expect(submitButton(page)).toBeVisible();
 });
 
-test('a password that is refused is said, and the link works for another', async ({
-  page,
-}, info) => {
+test('a password that is refused is said, and the link works for another', async ({ page }) => {
   const person = await user();
   await ask(page, person.email);
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   const refusal = 'Use at least 10 characters';
 
-  if (hasScript(info)) {
-    await save(page, 'too short');
-    await expect(newPassword(page)).toHaveAccessibleDescription(new RegExp(refusal));
-    // Past the script, so that it is auth-engine that refuses.
-    await page.locator('form').evaluate((form: HTMLFormElement) => form.submit());
-    await page.waitForLoadState();
-    await scripted(page, info);
-  } else {
-    await save(page, 'too short');
-  }
+  await save(page, 'too short');
+  await expect(newPassword(page)).toHaveAccessibleDescription(new RegExp(refusal));
+  // Past the script, so that it is auth-engine that refuses.
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.submit());
+  await page.waitForLoadState();
+  await scripted(page);
 
   await expect(page.locator('.ae-field-error')).toHaveText(refusal);
   await expect(newPassword(page)).toBeFocused();
@@ -262,17 +249,17 @@ for (const [which, spoil] of [
   ['used', (address: string) => address],
   ['unknown', unknown],
 ] as const) {
-  test(`the ${which} link of a reset ends where another is asked for`, async ({ page }, info) => {
+  test(`the ${which} link of a reset ends where another is asked for`, async ({ page }) => {
     const person = await user();
     await ask(page, person.email);
     const address = await linkTo(person.email);
     if (which === 'used') {
-      await open(page, info, address);
+      await open(page, address);
       await save(page, chosen);
       await expect(notice(page)).toHaveText(resetDone);
     }
 
-    await open(page, info, spoil(address));
+    await open(page, spoil(address));
     await save(page, 'yet another password');
 
     await expect(heading(page, 'This link no longer works')).toBeFocused();
@@ -282,16 +269,16 @@ for (const [which, spoil] of [
     await expect(page.getByLabel('Email')).toBeVisible();
   });
 
-  test(`the ${which} link of an invitation says whom to ask`, async ({ page }, info) => {
+  test(`the ${which} link of an invitation says whom to ask`, async ({ page }) => {
     const person = await user({ invite: true });
     const address = await linkTo(person.email);
     if (which === 'used') {
-      await open(page, info, address);
+      await open(page, address);
       await save(page, chosen, 'Password', 'Set password');
       await expect(notice(page)).toHaveText(invitationDone);
     }
 
-    await open(page, info, spoil(address));
+    await open(page, spoil(address));
     await save(page, chosen, 'Password', 'Set password');
 
     await expect(heading(page, 'This link no longer works')).toBeFocused();
@@ -303,13 +290,13 @@ for (const [which, spoil] of [
   });
 }
 
-test('a flow that changed its kind is drawn as what it is now', async ({ page, context }, info) => {
+test('a flow that changed its kind is drawn as what it is now', async ({ page, context }) => {
   const person = await user();
   await ask(page, person.email);
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   const other = await context.newPage();
   await other.goto(page.url());
-  await scripted(other, info);
+  await scripted(other);
   await save(page, chosen);
   await expect(notice(page)).toHaveText(resetDone);
 
@@ -420,10 +407,10 @@ test('the language of the link that began the flow is that of the page', async (
   await expect(button(page, 'ส่งลิงก์')).toBeVisible();
 });
 
-test('the keyboard alone goes the whole way', async ({ page }, info) => {
+test('the keyboard alone goes the whole way', async ({ page }) => {
   const person = await user();
   await page.goto(`${origin()}/login`);
-  if (hasScript(info)) await expect(page.locator('.ae-show')).toBeVisible();
+  await expect(page.locator('.ae-show')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(link(page, 'Forgot password?')).toBeFocused();
@@ -435,7 +422,7 @@ test('the keyboard alone goes the whole way', async ({ page }, info) => {
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Check your email')).toBeFocused();
 
-  await open(page, info, await linkTo(person.email));
+  await open(page, await linkTo(person.email));
   await page.keyboard.press('Tab');
   await expect(newPassword(page)).toBeFocused();
   await page.keyboard.type(chosen);
@@ -450,52 +437,45 @@ test('the keyboard alone goes the whole way', async ({ page }, info) => {
   await expect(page).toHaveURL(`${origin()}/account`);
 });
 
-test.describe('with a script', () => {
-  test.skip(({ javaScriptEnabled }) => javaScriptEnabled === false);
+for (const theme of ['light', 'dark']) {
+  test(`the screens pass the accessibility check in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
+    await page.setViewportSize({ width: 320, height: 640 });
+    const check = async () => {
+      await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
+      const { violations } = await new AxeBuilder({ page })
+        .options(targetSize)
+        .include('.ae-root')
+        .analyze();
+      expect(violations).toEqual([]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    };
+    const person = await user();
 
-  // axe is a script, and the page without one has the same elements.
-  for (const theme of ['light', 'dark']) {
-    test(`the screens pass the accessibility check in ${theme}`, async ({ page }, info) => {
-      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme as 'light' | 'dark' });
-      await page.setViewportSize({ width: 320, height: 640 });
-      const check = async () => {
-        await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
-        const { violations } = await new AxeBuilder({ page })
-          .options(targetSize)
-          .include('.ae-root')
-          .analyze();
-        expect(violations).toEqual([]);
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        expect(overflow).toBeLessThanOrEqual(0);
-      };
-      const person = await user();
+    await begin(page);
+    await check();
+    await ask(page, person.email);
+    await check();
+    const address = await linkTo(person.email);
+    await open(page, address);
+    await save(page, 'short');
+    await check();
+    await save(page, chosen);
+    await expect(notice(page)).toHaveText(resetDone);
+    await check();
+    await open(page, address);
+    await save(page, chosen);
+    await expect(heading(page, 'This link no longer works')).toBeVisible();
+    await check();
+    await page.goto(`${origin()}/invitation`);
+    await check();
+  });
+}
 
-      await begin(page);
-      await check();
-      await ask(page, person.email);
-      await check();
-      const address = await linkTo(person.email);
-      await open(page, info, address);
-      await save(page, 'short');
-      await check();
-      await save(page, chosen);
-      await expect(notice(page)).toHaveText(resetDone);
-      await check();
-      await open(page, info, address);
-      await save(page, chosen);
-      await expect(heading(page, 'This link no longer works')).toBeVisible();
-      await check();
-      await page.goto(`${origin()}/invitation`);
-      await check();
-    });
-  }
-});
-
-test('in development, the link of a reset opens with a rewrite and no proxy', async ({
-  page,
-}, info) => {
+test('in development, the link of a reset opens with a rewrite and no proxy', async ({ page }) => {
   // `next dev` compiles a page when it is first asked for.
   test.slow();
   const developed = env('E2E_PASSWORD_FLOWS_DEV_URL');
@@ -509,7 +489,7 @@ test('in development, the link of a reset opens with a rewrite and no proxy', as
 
   const emailed = await linkTo(person.email);
   expect(new URL(emailed).origin).toBe(developed);
-  await open(page, info, emailed);
+  await open(page, emailed);
   await save(page, chosen);
   await signedInPage(page);
   await expect(notice(page)).toHaveText(resetDone);

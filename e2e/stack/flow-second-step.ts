@@ -40,9 +40,8 @@ export async function setupFlowSecondStep(
     ],
     // An email address, of people who have a number only.
     FLOW_NEEDS_EMAIL: [{ required_identifier_kinds: ['email'], ...phones }, 'needs-email'],
-    // Those whose Second Factor a test turns off, one for each project.
+    // One whose Second Factor a test turns off.
     FLOW_CLOSING: [{ second_factor_policy: 'required' }, 'second-closing'],
-    FLOW_CLOSING_NO_JS: [{ second_factor_policy: 'required' }, 'second-closing-no-js'],
     // A name that is long in an otpauth address, since every Thai letter is nine characters there.
     FLOW_THAI: [{ second_factor_policy: 'required', default_language: 'th' }, 'second-thai'],
   } as const;

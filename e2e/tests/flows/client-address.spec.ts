@@ -2,13 +2,13 @@
 // client writes in X-Forwarded-For must not become that address, behind the proxy of the README.
 import { expect } from '@playwright/test';
 import { alert, env, wrongCredentials } from '../support.js';
-import { begin, hasScript, ready, submit, test } from './support.js';
+import { begin, ready, submit, test } from './support.js';
 
 test('behind the documented proxy, a forged address does not get round the wait', async ({
   page,
-}, info) => {
-  const origin = env(hasScript(info) ? 'E2E_ADDRESS_URL' : 'E2E_ADDRESS_NO_JS_URL');
-  await begin(page, info, origin);
+}) => {
+  const origin = env('E2E_ADDRESS_URL');
+  await begin(page, origin);
 
   /** A wrong password for an address of its own, so that only the client address is counted. */
   const guess = async (attempt: number) => {
@@ -17,7 +17,7 @@ test('behind the documented proxy, a forged address does not get round the wait'
     await submit(page, `guess-${attempt}@example.com`, 'guess');
     await posted;
     await page.waitForLoadState();
-    await ready(page, info);
+    await ready(page);
   };
 
   for (let attempt = 1; attempt <= 20; attempt += 1) {

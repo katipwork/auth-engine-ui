@@ -22,7 +22,7 @@ export const password = 'correct horse battery staple';
 export const brandName = 'Tea <b>House</b> & Co';
 export const longBrandName = 'Extraordinarily'.repeat(6);
 /** The projects of Playwright that run the tests of flows. Each has Users of its own. */
-export const flowProjects = ['flows', 'flows-no-js'];
+export const flowProjects = ['flows'];
 const flowUsers = ['ada', 'wrong', 'wait', 'keyboard'];
 
 type Engine = Awaited<ReturnType<typeof startAuthEngine>>;
@@ -137,16 +137,11 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   // And one whose server auth-engine does not trust as a proxy.
   const untrustedOrigin = await twoPorts(local, engine.untrustingUrl);
   const noCookie = await tenant({ session_cookie: 'disabled' });
-  // Two of them, one for each project: their wrong passwords are counted for one address.
-  for (const [name, variable] of [
-    ['address', 'E2E_ADDRESS_URL'],
-    ['address-no-js', 'E2E_ADDRESS_NO_JS_URL'],
-  ] as const) {
-    const created = await createTenant(engine.url, engine.instanceCredential, {
-      session_cookie: 'enabled',
-    });
-    process.env[variable] = await oneHost(created, name);
-  }
+  // A Tenant of its own: its wrong passwords are counted for one address.
+  const address = await createTenant(engine.url, engine.instanceCredential, {
+    session_cookie: 'enabled',
+  });
+  process.env['E2E_ADDRESS_URL'] = await oneHost(address, 'address');
   // Set up for flows in every way but that they are not turned on.
   const off = await tenant();
 
@@ -167,7 +162,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupConsent(engine, onStop, provider);
   await setupSignUpForApplication(engine, provider);
   await setupFlowProviders(engine, onStop, provider, { projects: flowProjects, password });
-  await setupCacheComponents(engine, provider, logs);
+  await setupCacheComponents(engine, provider);
 
   const mainOrigin = await oneHost(main, 'main');
   Object.assign(process.env, {

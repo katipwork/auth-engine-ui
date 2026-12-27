@@ -20,24 +20,14 @@ export default defineConfig({
       testIgnore: ['flows/**', '**/tests/cache-on/**'],
       use: { ...devices['Desktop Chrome'] },
     },
-    // The pages of Browser Flows, with a script and without one: they are the same pages.
+    // The pages of Browser Flows.
     { name: 'flows', testMatch: 'flows/**/*.spec.ts', use: { ...devices['Desktop Chrome'] } },
-    {
-      name: 'flows-no-js',
-      testMatch: 'flows/**/*.spec.ts',
-      use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
-    },
     // Every page once, and the ways in that differ, in the application built with Cache
-    // Components on: with a script and without one.
+    // Components on.
     {
       name: 'cache-on',
       testMatch: '**/tests/cache-on/*.spec.ts',
       use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'cache-on-no-js',
-      testMatch: '**/tests/cache-on/*.spec.ts',
-      use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
     },
   ],
 });
