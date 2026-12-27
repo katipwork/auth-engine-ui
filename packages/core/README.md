@@ -50,6 +50,7 @@ node scripts/vendor-openapi.js <path to openapi.yaml> <release>
 pnpm nx test @katipwork/auth-engine-core -u
 ```
 
-The browser tests run against the image of the release that is named there.
+The browser tests run against the image of the release that is named there, and CI runs them against
+the lowest release that is supported too.
 
 See [the repository](https://github.com/katipwork/auth-engine-ui). Licence: Apache-2.0.

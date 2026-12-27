@@ -9,11 +9,14 @@ import { startSiteverify } from './siteverify.js';
 const run = promisify(execFile);
 const docker = async (...args: string[]) => (await run('docker', args)).stdout.trim();
 
-// The release that the types of core come from is the one the tests run against.
+// The release that the types of core come from is the one the tests run against, unless
+// `E2E_AUTH_ENGINE_RELEASE` names another, as CI does for the lowest that is supported.
 const vendored = new URL('../../packages/core/openapi/auth-engine.json', import.meta.url);
-const release = (JSON.parse(readFileSync(vendored, 'utf8')) as { 'x-auth-engine-release': string })[
-  'x-auth-engine-release'
-];
+export const release =
+  process.env['E2E_AUTH_ENGINE_RELEASE'] ||
+  (JSON.parse(readFileSync(vendored, 'utf8')) as { 'x-auth-engine-release': string })[
+    'x-auth-engine-release'
+  ];
 const image = `ghcr.io/katipwork/auth-engine:${release}`;
 const postgres = 'postgres:17-alpine';
 

@@ -60,3 +60,11 @@ export async function message(to: string, language = 'en', count = 1): Promise<M
     .toBeGreaterThanOrEqual(count);
   return found.at(-1)!;
 }
+
+/** Whether auth-engine sends on a tab whose browser has signed in in another, from 0.5.1 on. */
+export function sendsOnASecondTab() {
+  const [major, minor, patch] = env('E2E_AUTH_ENGINE_RELEASE').split('.').map(Number);
+  return major! > 0 || minor! > 5 || (minor === 5 && patch! >= 1);
+}
+
+export const needsSecondTab = 'auth-engine 0.5.1 or newer sends a second tab on';

@@ -7,7 +7,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { totp } from '../second-factor.js';
-import { env, message, record, expectNoToken } from '../support.js';
+import {
+  env,
+  message,
+  record,
+  expectNoToken,
+  needsSecondTab,
+  sendsOnASecondTab,
+} from '../support.js';
 import { hydrated, password, ready, submit, submitButton, test } from '../flows/support.js';
 
 const site = () => env('E2E_CACHE_URL');
@@ -109,6 +116,7 @@ test('a tab of a browser that has signed in in another goes on', async ({
   page,
   context,
 }, info) => {
+  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const address = await user();
   const other = await context.newPage();
   await begin(other, info);
@@ -120,6 +128,23 @@ test('a tab of a browser that has signed in in another goes on', async ({
 
   // Without a script, a refresh of a second.
   await expect(account(other)).toBeVisible();
+});
+
+test('with 0.5.0 a tab of a browser that has signed in in another keeps its form', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(sendsOnASecondTab(), 'auth-engine 0.5.0 only');
+  const address = await user();
+  const other = await context.newPage();
+  await begin(other, info);
+  await begin(page, info);
+  await submit(page, address);
+  await expect(account(page)).toBeVisible();
+
+  await other.reload();
+
+  await expect(submitButton(other)).toBeVisible();
 });
 
 test('the page of the application that needs somebody signed in sends nobody else on', async ({

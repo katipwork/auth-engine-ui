@@ -50,13 +50,18 @@ jobs:
       - run: pnpm exec nx affected -t lint typecheck test build --output-style=static
 
   e2e:
-    name: Browser tests
+    name: Browser tests (auth-engine ${{ matrix.auth-engine }})
     # The image of auth-engine is private. A pull request from a fork cannot pull it.
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest that the README says is supported, and the newest.
+        auth-engine: ['0.5.0', '0.5.1']
     permissions:
       contents: read
       packages: read
@@ -81,6 +86,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: pnpm e2e --output-style=static
+        env:
+          E2E_AUTH_ENGINE_RELEASE: ${{ matrix.auth-engine }}
 
   e2e-on-a-fork:
     name: Browser tests are skipped for a fork
