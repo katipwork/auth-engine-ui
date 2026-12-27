@@ -3,6 +3,7 @@ import type { BrowserFlow, BrowserFlowError } from './browser-flow.js';
 import { codeFlowError, flowWays, type FlowErrorWords, type FlowWay } from './flow-codes.js';
 import { messages } from './messages.js';
 import { signUpMessages } from './sign-up-messages.js';
+import { traitMessages } from './trait-messages.js';
 
 /**
  * The `error` of a sign-up flow that is to be said. At a later step than `sign_up`, one about the
@@ -72,10 +73,16 @@ export function signUpFlowError(
         : { field: 'email', message: own.emailTaken };
     case 'registration_closed':
       return { message: own.closedHeading };
-    // These pages collect no Traits, which the person can do nothing about.
+    // Where the form has fields of Traits, the person may change what they typed.
     case 'invalid_traits':
-    case 'trait_not_user_managed':
     case 'traits_too_large':
+      return {
+        message: flow.methods.some(({ fields }) => fields.some((field) => field.trait))
+          ? traitMessages[language].refused
+          : own.notAvailable,
+      };
+    // These the person can do nothing about.
+    case 'trait_not_user_managed':
     case 'traits_schema_not_set':
       return { message: own.notAvailable };
   }

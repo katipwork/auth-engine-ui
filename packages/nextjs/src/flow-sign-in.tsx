@@ -252,9 +252,10 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   flow = asProviderSaid(flow);
   const reset = drawPasswordStep(flow, look);
   if (reset) return reset;
-  const second = drawSecondStep(flow, look, query, defaultCountryOf(auth));
+  const { traits } = auth[internals].options;
+  const second = drawSecondStep(flow, look, query, defaultCountryOf(auth), traits);
   if (second) return second;
-  const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks);
+  const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks, traits);
   if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
     return <Credentials auth={auth} flow={flow} look={look} query={query} looks={looks} />;

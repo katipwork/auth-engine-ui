@@ -5,6 +5,7 @@ import {
   type Language,
   type ProviderLooks,
   type SignOutSetting,
+  type TraitWords,
 } from '@katipwork/auth-engine-core';
 
 export interface AuthEngineOptions {
@@ -44,6 +45,14 @@ export interface AuthEngineOptions {
    * what `logo` can be.
    */
   providers?: ProviderLooks | undefined;
+  /**
+   * How the fields of the Tenant's Traits Schema are named, by the name of the Trait, and the
+   * values of an `enum`: `{ first_name: { label: { en: 'First name', th: 'ชื่อ' } },
+   * size: { choices: { S: 'Small' } } }`. A string holds for both languages. Without words a
+   * field shows the `title` of the schema, or else its name made readable, and a value shows
+   * itself. A name that no flow lists is no error.
+   */
+  traits?: TraitWords | undefined;
   /**
    * What signing out of another application signs a person out of, on the `<SignOut />` page:
    * `'everything'` (when left out), `'application'`, or one of them for each client id.
@@ -122,6 +131,47 @@ function checkProviders(providers: unknown) {
   }
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isWords = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+function checkText(text: unknown, where: string) {
+  if (isWords(text)) return;
+  const entries = isRecord(text) ? Object.entries(text) : [];
+  if (entries.length > 0 && entries.every(([of, said]) => /^(en|th)$/.test(of) && isWords(said))) {
+    return;
+  }
+  throw new Error(
+    `createAuthEngine: \`${where}\` has to be words, or \`{ en?, th? }\` with words for each.`,
+  );
+}
+
+function checkTraits(traits: unknown) {
+  if (!isRecord(traits)) {
+    throw new Error(
+      'createAuthEngine: `traits` has to be `{ <name>: { label?, choices? } }`, by the names of ' +
+        'the Traits of the Tenant.',
+    );
+  }
+  for (const [name, words] of Object.entries(traits)) {
+    if (!isRecord(words) || Object.keys(words).some((key) => !/^(label|choices)$/.test(key))) {
+      throw new Error(`createAuthEngine: \`traits.${name}\` has to be \`{ label?, choices? }\`.`);
+    }
+    const { label, choices } = words;
+    if (label !== undefined) checkText(label, `traits.${name}.label`);
+    if (choices === undefined) continue;
+    if (!isRecord(choices)) {
+      throw new Error(
+        `createAuthEngine: \`traits.${name}.choices\` has to be \`{ <value>: <words> }\`.`,
+      );
+    }
+    for (const [value, text] of Object.entries(choices)) {
+      checkText(text, `traits.${name}.choices.${value}`);
+    }
+  }
+}
+
 const refuseSecretKey = (publishableKey: string | undefined) => {
   if (publishableKey?.trim().startsWith('sk_')) {
     throw new Error(
@@ -168,6 +218,7 @@ export function checkOptions(options: AuthEngineOptions): void {
     );
   }
   if (options.providers !== undefined) checkProviders(options.providers);
+  if (options.traits !== undefined) checkTraits(options.traits);
   if (options.signOut !== undefined && !isSignOutSetting(options.signOut)) {
     throw new Error(
       "createAuthEngine: `signOut` has to be 'everything', 'application', or " +

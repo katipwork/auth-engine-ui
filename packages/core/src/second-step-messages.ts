@@ -43,6 +43,8 @@ export interface SecondStepMessages {
   codeSentPhone: (phone: string) => string;
   emailHeld: string;
   phoneHeld: string;
+  /** Where required Traits are asked for. */
+  traitsHeading: string;
 }
 
 export const secondStepMessages: Record<Language, SecondStepMessages> = {
@@ -85,6 +87,7 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     codeSentPhone: (phone) => `If this number can be used, we sent a code to ${phone}`,
     emailHeld: 'This account already has this address',
     phoneHeld: 'This account already has this number',
+    traitsHeading: 'A little more about you',
   },
   th: {
     ended: 'การเข้าสู่ระบบครั้งนี้สิ้นสุดแล้ว กรุณาเข้าสู่ระบบใหม่',
@@ -124,5 +127,6 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     codeSentPhone: (phone) => `ถ้าใช้เบอร์นี้ได้ เราส่งรหัสไปที่ ${phone} แล้ว`,
     emailHeld: 'บัญชีนี้มีอีเมลนี้อยู่แล้ว',
     phoneHeld: 'บัญชีนี้มีเบอร์นี้อยู่แล้ว',
+    traitsHeading: 'ขอข้อมูลเพิ่มอีกนิด',
   },
 };

@@ -247,3 +247,32 @@ describe('appName and logo', () => {
     expect(() => createAuthEngine({ ...options, appName })).toThrow(/^createAuthEngine: `appName`/);
   });
 });
+
+describe('the words of Traits', () => {
+  test.each([
+    {},
+    { first_name: {} },
+    { first_name: { label: 'ชื่อ' } },
+    { first_name: { label: { en: 'First name', th: 'ชื่อ' } } },
+    { shirt_size: { choices: { S: { th: 'เล็ก' }, M: 'M' } } },
+  ])('%j is taken', (traits) => {
+    expect(() => createAuthEngine({ ...options, traits })).not.toThrow();
+  });
+
+  test.each([
+    ['first_name', /`traits` has to be/],
+    [[], /`traits` has to be/],
+    [{ a: 'A' }, /`traits.a` has to be/],
+    [{ a: { title: 'A' } }, /`traits.a` has to be/],
+    [{ a: { label: ' ' } }, /`traits.a.label` has to be/],
+    [{ a: { label: {} } }, /`traits.a.label` has to be/],
+    [{ a: { label: { fr: 'A' } } }, /`traits.a.label` has to be/],
+    [{ a: { label: { en: 1 } } }, /`traits.a.label` has to be/],
+    [{ a: { choices: ['S'] } }, /`traits.a.choices` has to be/],
+    [{ a: { choices: { S: '' } } }, /`traits.a.choices.S` has to be/],
+  ])('%j is refused', (traits, said) => {
+    const create = () => createAuthEngine({ ...options, traits: traits as never });
+    expect(create).toThrow(said);
+    expect(create).toThrow(/^createAuthEngine: /);
+  });
+});

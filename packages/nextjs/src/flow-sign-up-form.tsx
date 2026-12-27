@@ -13,6 +13,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { FieldError } from './field-error.js';
 import { useReady } from './flow-code-forms.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
+import { TraitFields, useTraitChecks, type TraitsProps } from './flow-trait-fields.js';
 import { NewPasswordField } from './new-password-field.js';
 
 export function SignUpFlowForm({
@@ -25,6 +26,7 @@ export function SignUpFlowForm({
   refusal,
   focused,
   describedBy,
+  traits = {},
 }: {
   language: Language;
   /** The `action` of the flow, and nothing else. */
@@ -41,11 +43,14 @@ export function SignUpFlowForm({
   focused: 'email' | 'password' | undefined;
   /** The id of what was said above the form. */
   describedBy: string | undefined;
+  /** The fields of the Tenant's Traits, under those of this way. */
+  traits?: TraitsProps;
 }) {
   const ready = useReady();
   const [invalid, setInvalid] = useState<boolean>();
   const [unsent, setUnsent] = useState<PasswordRefusal>();
   const [edited, setEdited] = useState(false);
+  const checks = useTraitChecks(traits);
   const id = useId();
   const words = messages[language];
   const said = invalid ? words.enterEmail : invalid === undefined ? emailError : undefined;
@@ -57,9 +62,10 @@ export function SignUpFlowForm({
     const wrong = checkNewPassword(field('password').value, minLength);
     setInvalid(wrongEmail ? true : undefined);
     setUnsent(wrong);
-    if (wrongEmail || wrong) {
+    const wrongTrait = checks.check(event.currentTarget);
+    if (wrongEmail || wrong || wrongTrait) {
       event.preventDefault();
-      field(wrongEmail ? 'email' : 'password').focus();
+      (wrongEmail ? field('email') : wrong ? field('password') : wrongTrait!).focus();
     }
   };
 
@@ -102,6 +108,7 @@ export function SignUpFlowForm({
           setEdited(true);
         }}
       />
+      <TraitFields checks={checks} />
       <FlowSubmit>{signUpMessages[language].createAccount}</FlowSubmit>
     </FlowForm>
   );

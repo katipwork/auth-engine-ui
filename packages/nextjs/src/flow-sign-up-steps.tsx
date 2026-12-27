@@ -10,10 +10,14 @@ import {
   signUpFlowError,
   signUpMessages,
   signUpWayOf,
+  traitErrorOf,
+  traitFieldsOf,
+  unavailableWaysOf,
   type BrowserFlow,
   type FlowWay,
   type PhoneCountry,
   type ProviderLooks,
+  type TraitWords,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
@@ -46,6 +50,7 @@ export function drawSignUpStep(
   query: Query,
   defaultCountry: PhoneCountry | undefined,
   looks: ProviderLooks,
+  words: TraitWords | undefined,
 ): ReactNode {
   if (flow.kind !== 'sign_up') return null;
   switch (flow.step) {
@@ -57,6 +62,7 @@ export function drawSignUpStep(
           query={query}
           defaultCountry={defaultCountry}
           looks={looks}
+          traitWords={words}
         />
       );
     case 'closed':
@@ -86,16 +92,36 @@ function HaveAccount({ flow }: { flow: BrowserFlow }) {
   ) : null;
 }
 
-// Writes down what was wrong where it is not of the person's doing.
-function reportSignUpError(flow: BrowserFlow) {
+// Writes down what was wrong where it is not of the person's doing. `listed` says that the flow
+// lists the fields of Traits, as auth-engine does from 0.6.0 on.
+function reportSignUpError(flow: BrowserFlow, listed = false) {
   const { error } = flow;
   if (error?.code !== 'invalid_traits') return reportFlowError(flow);
+  if (listed) {
+    reportOnce(
+      'A registration was refused with "invalid_traits" about no field that the page draws: the ' +
+        'Traits as a whole do not meet the Traits Schema of the Tenant.',
+    );
+    return;
+  }
   // auth-engine names a Trait only where the User manages it themselves.
   const trait = error.field?.replace(/^traits\./, '').replace(/[^\w.-]/g, '');
   reportOnce(
     `A registration was refused with "invalid_traits": the Tenant's Traits Schema requires ` +
       `${trait ? `the Trait "${trait}"` : 'a Trait'}, and these pages collect none. Make it ` +
-      'optional in the schema, or close sign-up and create the Users from your backend.',
+      'optional in the schema, close sign-up and create the Users from your backend, or run ' +
+      'auth-engine 0.6.0 or newer, which lists the fields of Traits.',
+  );
+}
+
+// A way that says it cannot register anybody is not drawn.
+function reportUnavailable(fields: string[]) {
+  const named = fields.map((name) => JSON.stringify(name)).join(', ');
+  reportOnce(
+    'Nobody can sign up with a form under the Traits Schema of the Tenant' +
+      (named
+        ? `: it requires what no form can carry, ${named}.`
+        : '. The log of auth-engine has the cause.'),
   );
 }
 
@@ -106,12 +132,20 @@ const leads = {
 } as const;
 
 function Register({
-  flow,
+  flow: read,
   look,
   query,
   defaultCountry,
   looks,
-}: Step & { query: Query; defaultCountry: PhoneCountry | undefined; looks: ProviderLooks }) {
+  traitWords,
+}: Step & {
+  query: Query;
+  defaultCountry: PhoneCountry | undefined;
+  looks: ProviderLooks;
+  traitWords: TraitWords | undefined;
+}) {
+  const { flow, fields: unavailable } = unavailableWaysOf(read);
+  if (unavailable) reportUnavailable(unavailable);
   const { language, action, csrf_token: csrfToken, values } = flow;
   const words = messages[language];
   const own = signUpMessages[language];
@@ -121,7 +155,15 @@ function Register({
   const error = cancelled ? undefined : told;
   if (!way) {
     if (providersOf(flow).length > 0) {
-      if (error) reportSignUpError(flow);
+      // What was posted by a form that could not have worked says nothing more than that.
+      const stale =
+        unavailable && ['invalid_request', 'invalid_traits'].includes(error?.code ?? '');
+      const wrong = stale ? undefined : error;
+      if (wrong) reportSignUpError(flow);
+      const said = [
+        wrong && signUpFlowError(flow, usualMinLength)?.message,
+        unavailable && own.notAvailable,
+      ];
       return (
         <ProvidersOnly
           flow={flow}
@@ -130,7 +172,7 @@ function Register({
           heading={own.heading}
           lead={flow.client && clientFlowMessages[language].continueTo(flow.client.client_name)}
           news={cancelled}
-          message={error && signUpFlowError(flow, usualMinLength)?.message}
+          message={[...new Set(said.filter(Boolean))].join(' ') || undefined}
         >
           <div className="ae-links">
             <HaveAccount flow={flow} />
@@ -155,8 +197,13 @@ function Register({
     flow.methods
       .find(({ method }) => method === 'password')
       ?.fields.find(({ name }) => name === 'password')?.min_password_length ?? usualMinLength;
-  if (error) reportSignUpError(flow);
-  const said = error && signUpFlowError(flow, minLength);
+  const fields = traitFieldsOf(flow, way, traitWords);
+  const refused = error && traitErrorOf(flow, fields);
+  // What is wrong with a Trait is said under its field, and nowhere else.
+  if (error && !refused) reportSignUpError(flow, fields.length > 0);
+  const said = error && !refused ? signUpFlowError(flow, minLength) : undefined;
+  const traits = { fields, refused };
+  const focused = error !== undefined && !refused;
   // Under its field where the form of this way has one, and else over the form.
   const under = (field: 'email' | 'password' | 'phone') =>
     said?.field === field &&
@@ -230,8 +277,9 @@ function Register({
           phone={values['phone'] ?? ''}
           error={under('phone')}
           message={message}
-          focused={error !== undefined}
+          focused={focused}
           defaultCountry={defaultCountry}
+          traits={traits}
         />
       ) : way === 'email_code' ? (
         <>
@@ -243,8 +291,9 @@ function Register({
             csrfToken={csrfToken}
             email={values['email'] ?? ''}
             error={under('email')}
-            focused={error !== undefined}
+            focused={focused}
             describedBy={message ? 'flow-message' : undefined}
+            traits={traits}
           />
         </>
       ) : (
@@ -259,8 +308,9 @@ function Register({
             emailError={under('email')}
             minLength={minLength}
             refusal={refusal}
-            focused={error ? (under('password') ? 'password' : 'email') : undefined}
+            focused={focused ? (under('password') ? 'password' : 'email') : undefined}
             describedBy={message ? 'flow-message' : undefined}
+            traits={traits}
           />
         </>
       )}

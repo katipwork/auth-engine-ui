@@ -14,7 +14,12 @@ import { isToken, serverClient, sessionCookie } from './upstream.js';
 
 export { AuthEngineError };
 export type { AuthEngineOptions };
-export type { SignOutMode, SignOutSetting } from '@katipwork/auth-engine-core';
+export type {
+  SignOutMode,
+  SignOutSetting,
+  TraitText,
+  TraitWords,
+} from '@katipwork/auth-engine-core';
 /** Who is signed in, as auth-engine tells it. */
 export type Session = SessionDetails;
 

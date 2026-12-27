@@ -3,6 +3,7 @@ import { beginSignUpUrl, browserFlowMessages, type BrowserFlow } from './browser
 import { signUpErrorOf, signUpFlowError, signUpWayOf } from './flow-sign-up.js';
 import { messages } from './messages.js';
 import { signUpMessages } from './sign-up-messages.js';
+import { traitMessages } from './trait-messages.js';
 
 type Method = BrowserFlow['methods'][number];
 const method = (name: Method['method'], ...fields: string[]) => ({
@@ -118,6 +119,17 @@ describe('what was wrong', () => {
     'code_sign_in_disabled',
   ])('of %s is that signing up is not available', (code) => {
     expect(said(code)).toEqual({ message: own.notAvailable });
+  });
+
+  it('of the Traits, where the form has fields for them, is that they were not accepted', () => {
+    const fields = [{ name: 'traits.a', required: false, trait: { type: 'string' as const } }];
+    const methods: BrowserFlow['methods'] = [{ method: 'password', fields }];
+    for (const code of ['invalid_traits', 'traits_too_large']) {
+      expect(said(code, undefined, { methods })).toEqual({ message: traitMessages.en.refused });
+    }
+    expect(said('traits_schema_not_set', undefined, { methods })).toEqual({
+      message: own.notAvailable,
+    });
   });
 
   it('of a closed sign-up says so', () => {

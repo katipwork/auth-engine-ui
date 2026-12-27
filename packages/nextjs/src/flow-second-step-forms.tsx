@@ -11,6 +11,7 @@ import {
 import { useEffect, useId, useState, type ReactNode, type SubmitEvent } from 'react';
 import { dropKept, postAs, useReady } from './flow-code-forms.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
+import { TraitFields, useTraitChecks, type TraitsProps } from './flow-trait-fields.js';
 
 /** What a form of a flow is posted with. */
 interface Posted {
@@ -82,6 +83,37 @@ export function RecoveryFlowForm({
         ) : null}
       </div>
       <FlowSubmit>{words.confirmCode}</FlowSubmit>
+    </FlowForm>
+  );
+}
+
+/** The required Traits that are missing. With none left to ask, the button alone. */
+export function TraitsForm({
+  language,
+  action,
+  csrfToken,
+  traits,
+}: Posted & { traits: TraitsProps }) {
+  const ready = useReady();
+  const checks = useTraitChecks(traits);
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    const wrong = checks.check(event.currentTarget);
+    if (!wrong) return;
+    event.preventDefault();
+    wrong.focus();
+  };
+
+  return (
+    <FlowForm
+      action={action}
+      csrfToken={csrfToken}
+      method="traits"
+      noValidate={ready}
+      onSubmit={submit}
+    >
+      <TraitFields checks={checks} />
+      <FlowSubmit>{secondStepMessages[language].goOn}</FlowSubmit>
     </FlowForm>
   );
 }

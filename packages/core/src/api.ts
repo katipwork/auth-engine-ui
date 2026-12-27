@@ -221,7 +221,7 @@ export interface components {
             /** @enum {string} */
             kind: "sign_in" | "sign_up" | "password_reset" | "invitation";
             /** @enum {string} */
-            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code";
+            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits";
             methods: components["schemas"]["BrowserFlowMethod"][];
             providers?: components["schemas"]["SignInOptionsProvider"][];
             action: string;
@@ -253,14 +253,38 @@ export interface components {
             recovery_codes?: string[];
         };
         BrowserFlowMethod: {
+            unavailable?: components["schemas"]["BrowserFlowUnavailable"];
             /** @enum {string} */
-            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider";
+            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider" | "traits";
             fields: components["schemas"]["BrowserFlowField"][];
+        };
+        BrowserFlowUnavailable: {
+            fields: string[];
         };
         BrowserFlowField: {
             name: string;
             required: boolean;
             min_password_length?: number;
+            trait?: components["schemas"]["BrowserFlowTrait"];
+        };
+        BrowserFlowTrait: {
+            /** @enum {string} */
+            type: "string" | "number" | "integer" | "boolean";
+            title?: string;
+            description?: string;
+            /** @enum {string} */
+            format?: "date" | "date-time" | "email" | "uri" | "uuid";
+            enum?: unknown[];
+            minLength?: number;
+            maxLength?: number;
+            /** Format: double */
+            minimum?: number;
+            /** Format: double */
+            maximum?: number;
+            pattern?: string;
+            /** Format: double */
+            multipleOf?: number;
+            default?: unknown;
         };
         BrowserFlowError: {
             code: string;

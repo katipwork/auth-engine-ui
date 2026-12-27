@@ -1,0 +1,66 @@
+/* The fields of Traits, in the card of sign-in.css. A choice looks as the other fields do. */
+.ae-sign-in .ae-trait select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ae-role-size-control);
+  margin: 0;
+  padding: var(--ae-role-space-stack) var(--ae-role-space-field);
+  padding-inline: 12px 36px;
+  color: var(--ae-role-color-text);
+  /* An arrow of its own, as far in as the sign of a date field: that of a browser stands at the
+     very edge. Two halves of a triangle. */
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ae-role-color-text) 50%) right 19px center / 5px
+      5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ae-role-color-text) 50%) right 14px center / 5px
+      5px no-repeat,
+    var(--ae-role-color-surface);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-control-border);
+  border-radius: var(--ae-role-radius);
+  font: inherit;
+}
+
+.ae-sign-in .ae-trait select[aria-invalid='true'] {
+  border-color: var(--ae-role-color-danger);
+  border-width: var(--ae-role-border-width-invalid);
+}
+
+/* No picture is drawn behind a control there. */
+@media (forced-colors: active) {
+  .ae-sign-in .ae-trait select {
+    appearance: auto;
+  }
+}
+
+/* A date field has room of its own inside, which would make it higher than the others; that of
+   Safari is lower when it is empty, and centres its text. */
+.ae-sign-in .ae-trait input[type='date'] {
+  min-height: var(--ae-role-size-control);
+  padding-block: 0;
+  text-align: start;
+}
+
+/* A box has no border of its own to colour. */
+.ae-sign-in .ae-trait input[type='checkbox'][aria-invalid='true'] {
+  box-shadow: 0 0 0 var(--ae-role-border-width-invalid) var(--ae-role-color-danger);
+}
+
+.ae-sign-in .ae-trait .ae-hint,
+.ae-sign-in .ae-trait > label {
+  overflow-wrap: anywhere;
+}
+
+.ae-sign-in .ae-trait .ae-check > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Where some fields may be left empty, those that may not are marked. A screen reader hears that
+   of the field itself, and nothing of the mark. */
+.ae-sign-in form:has(.ae-trait) .ae-field:has(:required) > label:not(.ae-check)::after,
+.ae-sign-in form:has(.ae-trait) .ae-check:has(:required) > span::after {
+  content: ' *';
+  content: ' *' / '';
+  color: var(--ae-role-color-danger);
+}

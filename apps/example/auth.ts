@@ -20,6 +20,8 @@ export const auth = createAuthEngine({
   providers: process.env['EXAMPLE_PROVIDERS']
     ? JSON.parse(process.env['EXAMPLE_PROVIDERS'])
     : undefined,
+  // The JSON of `{ "first_name": { "label": { "en": "First name", "th": "ชื่อ" } } }`.
+  traits: process.env['EXAMPLE_TRAITS'] ? JSON.parse(process.env['EXAMPLE_TRAITS']) : undefined,
   // For `/logout`, where another application sends a person who signs out there.
   signOut: signOut?.startsWith('{') ? JSON.parse(signOut) : (signOut as SignOutSetting | undefined),
   // Only where a proxy in front writes X-Forwarded-For itself.

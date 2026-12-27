@@ -4,8 +4,11 @@ import {
   messages,
   secondStepFlowError,
   secondStepMessages,
+  traitErrorOf,
+  traitFieldsOf,
   type BrowserFlow,
   type PhoneCountry,
+  type TraitWords,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { Card, type Look } from './card.js';
@@ -21,6 +24,7 @@ import {
   RecoveryCodesForm,
   RecoveryFlowForm,
   StartOverForm,
+  TraitsForm,
 } from './flow-second-step-forms.js';
 import './flow-codes.css';
 import './second-step.css';
@@ -43,6 +47,7 @@ export function drawSecondStep(
   look: Look,
   query: Query,
   defaultCountry: PhoneCountry | undefined,
+  words: TraitWords | undefined,
 ): ReactNode {
   switch (flow.step) {
     case 'second_factor':
@@ -57,6 +62,8 @@ export function drawSecondStep(
       );
     case 'identifier_code':
       return <IdentifierCode flow={flow} look={look} />;
+    case 'traits':
+      return <Traits flow={flow} look={look} words={words} />;
     default:
       return null;
   }
@@ -383,6 +390,34 @@ function IdentifierCode({ flow, look }: Step) {
           </FlowForm>
         ) : null}
       </div>
+      <BackToSignIn flow={flow} />
+    </Screen>
+  );
+}
+
+// Asked last, after any way of signing in, of a person who lacks what is required of them now.
+function Traits({ flow, look, words }: Step & { words: TraitWords | undefined }) {
+  const { language, action, csrf_token: csrfToken } = flow;
+  drawnWays(flow, ['traits', 'start_over', 'cancel']);
+  const fields = traitFieldsOf(flow, 'traits', words);
+  const refused = traitErrorOf(flow, fields);
+  const said = refused ? { underField: refused.message, overForm: undefined } : wrong(flow, 'code');
+  return (
+    <Screen
+      flow={flow}
+      look={look}
+      heading={secondStepMessages[language].traitsHeading}
+      lead=""
+      said={said}
+      field={false}
+    >
+      <TraitsForm
+        key={action}
+        language={language}
+        action={action}
+        csrfToken={csrfToken}
+        traits={{ fields, refused }}
+      />
       <BackToSignIn flow={flow} />
     </Screen>
   );

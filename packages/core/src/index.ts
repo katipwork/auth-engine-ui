@@ -85,3 +85,12 @@ export {
   type FlowProvider,
   type ProviderLooks,
 } from './flow-providers.js';
+export {
+  traitErrorOf,
+  traitFieldsOf,
+  unavailableWaysOf,
+  type TraitControl,
+  type TraitField,
+  type TraitText,
+  type TraitWords,
+} from './flow-traits.js';

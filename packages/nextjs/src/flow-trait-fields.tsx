@@ -1,0 +1,130 @@
+'use client';
+
+// The fields of a Tenant's Traits, under those of the way itself. They work without their script,
+// which says what is wrong before the form is sent: the forms of a flow are `noValidate` once it
+// has taken over, and a date that is half typed would otherwise be sent as none.
+import type { TraitField } from '@katipwork/auth-engine-core';
+import { useId, useState } from 'react';
+import { FieldError } from './field-error.js';
+import './code-sign-in.css';
+import './second-step.css';
+import './flow-traits.css';
+
+/** What was wrong with one of the fields the last time. */
+export type Refused = { name: string; message: string } | undefined;
+
+export interface TraitsProps {
+  fields?: TraitField[] | undefined;
+  refused?: Refused;
+}
+
+type Control = HTMLInputElement | HTMLSelectElement;
+
+function wrongWith(control: Control, field: TraitField): string | undefined {
+  const { validity, value } = control;
+  const { control: drawn, invalid } = field;
+  // Something typed that the browser cannot read leaves the value empty, but not missing.
+  if (validity.valueMissing && !validity.badInput) return invalid.empty;
+  // As JSON Schema counts them, where an input would count an emoji twice.
+  const most = drawn.kind === 'input' ? drawn.maxCharacters : undefined;
+  if (validity.tooShort || (most !== undefined && [...value].length > most)) return invalid.wrong;
+  return validity.valid ? undefined : (invalid.other ?? invalid.wrong);
+}
+
+/** What is said of each field, and the check of them when the form is sent. */
+export function useTraitChecks({ fields = [], refused }: TraitsProps) {
+  // Once a field is checked or typed over, what auth-engine said of it is gone.
+  const [said, setSaid] = useState<Record<string, string | undefined>>({});
+  return {
+    fields,
+    refused: refused?.name,
+    of: (name: string) =>
+      Object.hasOwn(said, name) ? said[name] : refused?.name === name ? refused.message : undefined,
+    typed: (name: string) => setSaid((all) => ({ ...all, [name]: undefined })),
+    /** Says what is wrong, and gives back the first field that it is wrong with. */
+    check(form: HTMLFormElement): Control | undefined {
+      let first: Control | undefined;
+      const all: Record<string, string | undefined> = {};
+      for (const field of fields) {
+        const control = form.elements.namedItem(field.name) as Control;
+        all[field.name] = wrongWith(control, field);
+        if (all[field.name]) first ??= control;
+      }
+      setSaid(all);
+      return first;
+    },
+  };
+}
+
+export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChecks> }) {
+  const id = useId();
+  return checks.fields.map((field, at) => {
+    const { name, label, required, description, hint, control, value } = field;
+    const ownId = `${id}${at}`;
+    const error = checks.of(name);
+    const described = [
+      hint && `${ownId}hint`,
+      description && `${ownId}description`,
+      error && `${ownId}error`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const shared = {
+      id: ownId,
+      name,
+      required,
+      autoFocus: checks.refused === name,
+      'aria-invalid': error ? true : undefined,
+      'aria-describedby': described || undefined,
+      onChange: () => checks.typed(name),
+    };
+    return (
+      // `ae-trait` also says of the form that some of its fields may be left empty.
+      <div className="ae-field ae-trait" key={name}>
+        {control.kind === 'checkbox' ? (
+          <label className="ae-check">
+            <input type="checkbox" {...shared} defaultChecked={value === 'on'} />
+            <span>{label}</span>
+          </label>
+        ) : (
+          <>
+            <label htmlFor={ownId}>{label}</label>
+            {control.kind === 'select' ? (
+              <select {...shared} defaultValue={value}>
+                {/* Nothing is chosen for the person. */}
+                <option value="" />
+                {control.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                {...shared}
+                type={control.type}
+                defaultValue={value}
+                min={control.min}
+                max={control.max}
+                step={control.step}
+                minLength={control.minLength}
+                pattern={control.pattern}
+              />
+            )}
+          </>
+        )}
+        {hint ? (
+          <span className="ae-hint" id={`${ownId}hint`}>
+            {hint}
+          </span>
+        ) : null}
+        {description ? (
+          <span className="ae-hint" id={`${ownId}description`}>
+            {description}
+          </span>
+        ) : null}
+        <FieldError id={`${ownId}error`}>{error}</FieldError>
+      </div>
+    );
+  });
+}

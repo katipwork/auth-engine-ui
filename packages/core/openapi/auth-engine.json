@@ -8,7 +8,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   },
-  "x-auth-engine-release": "0.5.1",
+  "x-auth-engine-release": "0.6.0",
   "servers": [
     {
       "url": "/v1"
@@ -666,7 +666,8 @@
               "enrolment",
               "recovery_codes",
               "identifier",
-              "identifier_code"
+              "identifier_code",
+              "traits"
             ]
           },
           "methods": {
@@ -775,6 +776,9 @@
           "fields"
         ],
         "properties": {
+          "unavailable": {
+            "$ref": "#/components/schemas/BrowserFlowUnavailable"
+          },
           "method": {
             "type": "string",
             "enum": [
@@ -792,13 +796,28 @@
               "email",
               "phone",
               "change_address",
-              "provider"
+              "provider",
+              "traits"
             ]
           },
           "fields": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BrowserFlowField"
+            }
+          }
+        }
+      },
+      "BrowserFlowUnavailable": {
+        "type": "object",
+        "required": [
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -818,7 +837,69 @@
           },
           "min_password_length": {
             "type": "integer"
+          },
+          "trait": {
+            "$ref": "#/components/schemas/BrowserFlowTrait"
           }
+        }
+      },
+      "BrowserFlowTrait": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "number",
+              "integer",
+              "boolean"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "date",
+              "date-time",
+              "email",
+              "uri",
+              "uuid"
+            ]
+          },
+          "enum": {
+            "type": "array",
+            "items": {}
+          },
+          "minLength": {
+            "type": "integer"
+          },
+          "maxLength": {
+            "type": "integer"
+          },
+          "minimum": {
+            "type": "number",
+            "format": "double"
+          },
+          "maximum": {
+            "type": "number",
+            "format": "double"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "multipleOf": {
+            "type": "number",
+            "format": "double"
+          },
+          "default": {}
         }
       },
       "BrowserFlowError": {

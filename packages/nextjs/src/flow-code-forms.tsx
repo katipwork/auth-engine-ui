@@ -20,6 +20,7 @@ import {
   type SubmitEvent,
 } from 'react';
 import { FlowForm, FlowSubmit } from './flow-form.js';
+import { TraitFields, useTraitChecks, type TraitsProps } from './flow-trait-fields.js';
 import { PhoneField, phoneNumberIn } from './phone-field.js';
 
 const never = () => () => {};
@@ -53,7 +54,10 @@ export function EmailCodeForm({
   describedBy,
   method = 'email_code',
   autoComplete = 'username',
+  traits = {},
 }: Posted & {
+  /** The fields of the Tenant's Traits, under that of the address. */
+  traits?: TraitsProps;
   method?: string;
   autoComplete?: 'username' | 'email';
   email: string;
@@ -66,16 +70,19 @@ export function EmailCodeForm({
 }) {
   const ready = useReady();
   const [invalid, setInvalid] = useState<boolean>();
+  const checks = useTraitChecks(traits);
   const id = useId();
   const words = messages[language];
   const said = invalid ? words.enterEmail : invalid === undefined ? error : undefined;
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     const input = event.currentTarget.elements.namedItem('email') as HTMLInputElement;
-    if (input.validity.valid) return;
+    const wrongEmail = !input.validity.valid;
+    const wrongTrait = checks.check(event.currentTarget);
+    if (!wrongEmail && !wrongTrait) return;
     event.preventDefault();
-    setInvalid(true);
-    input.focus();
+    if (wrongEmail) setInvalid(true);
+    (wrongEmail ? input : wrongTrait!).focus();
   };
 
   return (
@@ -108,6 +115,7 @@ export function EmailCodeForm({
           </span>
         ) : null}
       </div>
+      <TraitFields checks={checks} />
       <FlowSubmit>{words.sendCode}</FlowSubmit>
     </FlowForm>
   );
@@ -160,7 +168,10 @@ export function PhoneCodeForm({
   focused,
   defaultCountry,
   method = 'phone_code',
+  traits = {},
 }: Posted & {
+  /** The fields of the Tenant's Traits, under that of the number. */
+  traits?: TraitsProps;
   method?: string;
   flowId: string;
   phone: string;
@@ -177,6 +188,7 @@ export function PhoneCodeForm({
   const [invalid, setInvalid] = useState<boolean>();
   // The numbering rules could not be fetched, which says nothing about the number.
   const [unloaded, setUnloaded] = useState(false);
+  const checks = useTraitChecks(traits);
   const field = useRef<HTMLInputElement>(null);
   const converting = useRef(false);
   // The number to post in place of what the field holds, for the one submit that follows.
@@ -192,7 +204,12 @@ export function PhoneCodeForm({
     if (defaultCountry) void loadNumbering().catch(() => {});
   }, [flowId, defaultCountry]);
 
-  const convert = async (form: HTMLFormElement, input: HTMLInputElement) => {
+  // `held` is a field of a Trait that keeps the form from being sent, once the number has been read.
+  const convert = async (
+    form: HTMLFormElement,
+    input: HTMLInputElement,
+    held: HTMLElement | undefined,
+  ) => {
     converting.current = true;
     setUnloaded(false);
     const typed = input.value;
@@ -215,6 +232,7 @@ export function PhoneCodeForm({
     if (number === null) return setUnloaded(true);
     setInvalid(!number);
     if (!number) return input.focus();
+    if (held) return held.focus();
     if (number !== typed) keep(sentAs(flowId), { sent: number, typed });
     converted.current = number;
     // Submits at once, so that the number is used here and by no later press.
@@ -228,7 +246,7 @@ export function PhoneCodeForm({
     event.preventDefault();
     // A second press while the rules are on their way.
     if (converting.current) return;
-    void convert(form, field.current!);
+    void convert(form, field.current!, checks.check(form));
   };
 
   return (
@@ -253,6 +271,7 @@ export function PhoneCodeForm({
           describedBy={message ? 'flow-message' : undefined}
           onChange={() => setInvalid(false)}
         />
+        <TraitFields checks={checks} />
         <FlowSubmit>{words.sendCode}</FlowSubmit>
       </FlowForm>
     </>
