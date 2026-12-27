@@ -7,7 +7,12 @@ auth-engine, the id of a Tenant and its Publishable Key, and put a component on 
 **You need an auth-engine to talk to, and the right to pull its image**,
 `ghcr.io/katipwork/auth-engine`, which is private. These packages are only its pages.
 
-**Not ready for use. It is not published on npm.** Every name below may still change.
+```sh
+npm install @katipwork/auth-engine-nextjs
+```
+
+**While the version begins with 0, names may change** in a minor version
+([changelog](https://github.com/katipwork/auth-engine-ui/blob/main/CHANGELOG.md)).
 
 A person can sign up, sign in (with a password, a code, the link in an email, or a provider such
 as Google), pass a second step, and replace a forgotten password. auth-engine keeps the state of a
@@ -17,10 +22,13 @@ to auth-engine. The pages work with JavaScript off.
 ## What you need
 
 - A Next.js 16 application with the **App Router**, and React 19.2 or newer.
-- **auth-engine 0.5.0 or newer.** Its image, `ghcr.io/katipwork/auth-engine`, is private: you need
-  the right to pull it, and `docker login ghcr.io`.
-  One thing needs **0.5.1**: sending on [a second tab](#a-second-tab).
-- For the steps below: Docker, `curl`, `jq`, `openssl`, `git` and [pnpm](https://pnpm.io) 11.
+- **auth-engine**, in a version of this table. Its image, `ghcr.io/katipwork/auth-engine`, is
+  private: you need the right to pull it, and `docker login ghcr.io`.
+- For the steps below: Docker, `curl`, `jq` and `openssl`.
+
+| Release of the library | Lowest auth-engine | What needs a newer one                          |
+| ---------------------- | ------------------ | ----------------------------------------------- |
+| 0.1.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab) |
 
 ## A sign-in on `localhost`
 
@@ -102,28 +110,14 @@ curl -sf -X POST $API/admin/users -H "X-Auth-Engine-Key: $SECRET_KEY" -H "$json"
 Do not name the sign-in page as `browser_default_return_url`: somebody who is signed in would be
 sent round and round.
 
-### 4. Install the packages
+### 4. Install the package
 
-The packages are not published, so build them and install the files. From the folder that holds
-your application:
-
-```sh
-cd ..   # out of auth-engine-local
-git clone https://github.com/katipwork/auth-engine-ui
-cd auth-engine-ui
-pnpm install
-pnpm nx build @katipwork/auth-engine-nextjs
-for package in tokens core nextjs; do
-  pnpm --dir packages/$package pack --pack-destination "$PWD/tarballs"
-done
-cd ..
-```
-
-Then, in your application (to start a new one: `npx create-next-app@16 my-app --yes`):
+In your application (to start a new one, beside `auth-engine-local`:
+`cd .. && npx create-next-app@16 my-app --yes`):
 
 ```sh
 cd my-app
-npm install ../auth-engine-ui/tarballs/*.tgz
+npm install @katipwork/auth-engine-nextjs
 ```
 
 ### 5. Add the files

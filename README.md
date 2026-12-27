@@ -8,13 +8,17 @@ tokens and the same flow logic.
 **You need an auth-engine to talk to, and the right to pull its image.** These packages are only its
 pages, and the image, `ghcr.io/katipwork/auth-engine`, is private.
 
-**Not ready for use, and nothing is published to npm.** Progress is in the
+```sh
+npm install @katipwork/auth-engine-nextjs
+```
+
+**While the version begins with 0, names may change** in a minor version. The three packages have
+one version and are released together; see the [changelog](CHANGELOG.md). Progress is in the
 [issues](https://github.com/katipwork/auth-engine-ui/issues).
 
 **To get a sign-in in a Next.js application, follow the
 [README of the Next.js package](packages/nextjs#readme):** it goes from an empty folder to a
-working sign-in on `localhost`, and then covers the other pages and going live. **The lowest
-version of auth-engine that is supported is 0.5.0.**
+working sign-in on `localhost`, and then covers the other pages and going live.
 
 ## Packages
 
@@ -30,6 +34,13 @@ No package imports from `nextjs`. The lint enforces these borders.
 [`e2e`](e2e) holds the browser tests that run against it.
 
 ## Supported versions
+
+**auth-engine.** A release of the library supports the lowest version of auth-engine named here
+and newer ones.
+
+| Release of the library | Lowest auth-engine | What needs a newer one                                    |
+| ---------------------- | ------------------ | --------------------------------------------------------- |
+| 0.1.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken |
 
 **Next.js 16, App Router only.** The Pages Router is not supported. Next.js 16 is the Active LTS
 major. Next.js 15 is not supported: its security releases end on 31 January 2027

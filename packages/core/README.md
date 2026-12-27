@@ -1,6 +1,7 @@
 # @katipwork/auth-engine-core
 
-**Not ready for use.** This package is not published, and every name below may still change.
+While the version begins with 0, a minor version may change names. An application does not
+install this package itself: `@katipwork/auth-engine-nextjs` brings it.
 
 Framework-free logic of the auth-engine sign-in pages. auth-engine keeps the state of a sign-in in
 a Browser Flow; a library of any framework reads the flow on its server, draws a plain HTML form

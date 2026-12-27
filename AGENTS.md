@@ -29,6 +29,7 @@ first.
   `type:` tag in its `package.json`; the constraints are in `eslint.config.mjs`.
 - TypeScript is strict. Relative imports in the packages end in `.js`, because they are built with
   `tsc` to native ES modules.
-- Nothing is published to npm, and nothing is described as ready for use.
+- Packages reach npm only by a release, as `docs/releasing.md` says. A change that an application
+  can see gets a version plan (`pnpm nx release plan`).
 - Third-party GitHub Actions are pinned to a commit, and workflows get the least permissions.
 - English in code, documents and commits.

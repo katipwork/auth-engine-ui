@@ -1,6 +1,7 @@
 # @katipwork/auth-engine-tokens
 
-**Not ready for use.** This package is not published, and every name below may still change.
+While the version begins with 0, a minor version may change names.
+`@katipwork/auth-engine-nextjs` brings this package.
 
 Design tokens of the auth-engine sign-in pages: one source for colour, type, spacing, radius,
 border, shadow, focus and motion, as CSS custom properties and as typed constants. It depends on
