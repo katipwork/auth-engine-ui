@@ -2,6 +2,7 @@ import { rootClass } from '@katipwork/auth-engine-tokens';
 import { Suspense, type ReactNode } from 'react';
 import type { Layout } from './card.js';
 import './streamed.css';
+import { Whole } from './whole.js';
 
 /**
  * Whether the application has Cache Components off. Next.js writes the answer in place of this
@@ -20,7 +21,8 @@ function cacheComponentsOff() {
 /**
  * A page that is read at each request, held so that an application with Cache Components on can
  * prerender what is around it. With them off it is returned as it is, so that the first answer is
- * the whole page, or a redirect.
+ * the whole page, or a redirect. With them on it is sent as one piece, for a visitor with no
+ * script.
  */
 export function streamed<Props extends { layout?: Layout }>(
   Page: (props: Props) => Promise<ReactNode>,
@@ -29,7 +31,9 @@ export function streamed<Props extends { layout?: Layout }>(
   if (cacheComponentsOff()) return Page(props);
   return (
     <Suspense fallback={props.layout === 'card' ? null : <Waiting />}>
-      <Page {...props} />
+      <Whole>
+        <Page {...props} />
+      </Whole>
     </Suspense>
   );
 }

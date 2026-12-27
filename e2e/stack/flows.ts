@@ -165,7 +165,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupConsent(engine, onStop, provider);
   await setupSignUpForApplication(engine, provider);
   await setupFlowProviders(engine, onStop, provider);
-  await setupCacheComponents(engine, provider);
+  await setupCacheComponents(engine, provider, logs);
 
   const mainOrigin = await oneHost(main, 'main');
   Object.assign(process.env, {

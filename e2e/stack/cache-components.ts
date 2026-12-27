@@ -1,6 +1,7 @@
 // The example application built a second time, with Cache Components on, and one Tenant that has
 // every page: `apps/example` is told which build to serve by `EXAMPLE_CACHE_COMPONENTS`.
 import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 import { addProvider } from './flow-codes.js';
 import type { setupSignOut } from './sign-out.js';
 
@@ -9,6 +10,7 @@ type Provider = Awaited<ReturnType<typeof setupSignOut>>;
 export async function setupCacheComponents(
   engine: { senderUrl: string },
   { engineUrl, tenant, register, site }: Provider,
+  logs: string,
 ) {
   const created = await tenant({
     email_code_sign_in: 'enabled',
@@ -30,7 +32,15 @@ export async function setupCacheComponents(
   });
   // Not a name of another test: one application holds them all.
   await register(created, 'Cached', { scope: ['openid', 'email'], skip_consent: false });
-  const origin = await site(created, 'everything', { EXAMPLE_CACHE_COMPONENTS: 'true' });
+  // What the server components send comes late, so that a page shows whether it waits for all.
+  const lateParts = new URL('late-parts.mjs', import.meta.url).href;
+  const log = join(logs, 'late-parts');
+  const server = {
+    EXAMPLE_CACHE_COMPONENTS: 'true',
+    NODE_OPTIONS: `${process.env['NODE_OPTIONS'] ?? ''} --import=${lateParts}`,
+    LATE_PARTS_LOG: log,
+  };
+  const origin = await site(created, 'everything', server);
   await created.configure({
     browser_sign_up_url: `${origin}/signup`,
     browser_password_reset_url: `${origin}/forgot-password`,
@@ -39,7 +49,7 @@ export async function setupCacheComponents(
   await addProvider(engineUrl, created.secretKey);
   // With a second step after the first: a Second Factor for every account.
   const second = await tenant({ second_factor_policy: 'required' });
-  const secondOrigin = await site(second, 'everything', { EXAMPLE_CACHE_COMPONENTS: 'true' });
+  const secondOrigin = await site(second, 'everything', server);
   Object.assign(process.env, {
     E2E_CACHE_SECOND_URL: secondOrigin,
     E2E_CACHE_SECOND_SECRET_KEY: second.secretKey,
@@ -48,5 +58,6 @@ export async function setupCacheComponents(
     E2E_CACHE_PUBLISHABLE_KEY: created.publishableKey,
     E2E_CACHE_TENANT: created.id,
     E2E_CACHE_API_URL: engineUrl,
+    E2E_CACHE_LATE_PARTS_LOG: log,
   });
 }

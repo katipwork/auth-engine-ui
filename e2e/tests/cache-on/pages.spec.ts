@@ -30,6 +30,19 @@ const account = (page: Page) => page.getByRole('heading', { name: 'Your account'
 const inside = (page: Page) => page.getByRole('heading', { name: 'Inside' });
 const newEmail = () => `${randomBytes(6).toString('hex')}@example.com`;
 
+/**
+ * The page at this address as the server sends it, asked for as the browser would. All of it is
+ * where it belongs: React left no place open, which only a script could fill.
+ */
+async function sentWhole(page: Page, holds: string) {
+  const html = await (await page.request.get(page.url())).text();
+  expect(html, page.url()).toContain(holds);
+  expect(html, page.url()).toContain('</html>');
+  expect(html, page.url()).not.toContain('<template id="P:');
+  // What was held back comes as one.
+  expect(html.match(/ id="S:/g), page.url()).toHaveLength(1);
+}
+
 /** A User of a test's own, made as the backend of the Tenant would. */
 async function user(body: object = { password }, secretKey = 'E2E_CACHE_SECRET_KEY') {
   const address = newEmail();
@@ -65,6 +78,11 @@ async function begin(page: Page, info: TestInfo, path = '/login', passwordField 
   if (passwordField) await ready(page, info);
 }
 
+test('the pages of these tests get their parts late', async ({ page }, info) => {
+  await begin(page, info);
+  expect(await readFile(env('E2E_CACHE_LATE_PARTS_LOG'), 'utf8')).toContain('late');
+});
+
 test('a person signs in with a password, and nothing of it is kept', async ({
   page,
   context,
@@ -74,6 +92,7 @@ test('a person signs in with a password, and nothing of it is kept', async ({
   await begin(page, info);
   const flow = new URL(page.url()).searchParams.get('flow')!;
   await inPlace(page);
+  await sentWhole(page, 'ae-providers');
   await expect(page.locator('.ae-sign-in[lang="en"]')).toBeVisible();
   await expect(page.locator('.ae-card .ae-providers button')).toBeVisible();
 
@@ -165,6 +184,7 @@ test('a wrong password is said at a form that keeps the address', async ({ page 
   await expect(email(page)).toHaveValue(address);
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await inPlace(page);
+  await sentWhole(page, 'type="password"');
 });
 
 test('a person signs in with a code sent by email', async ({ page }, info) => {
@@ -172,9 +192,11 @@ test('a person signs in with a code sent by email', async ({ page }, info) => {
   await begin(page, info);
   await link(page, 'Get a code by email instead').click();
   await expect(button(page, 'Send code')).toBeVisible();
+  await sentWhole(page, 'Send code');
   await email(page).fill(address);
   await button(page, 'Send code').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
+  await sentWhole(page, 'Confirm');
   await page.getByLabel('Code').fill((await message(address)).code!);
   await button(page, 'Confirm').click();
 
@@ -190,6 +212,7 @@ test('the link of an email signs in once its button is pressed', async ({ page }
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
   await page.goto((await message(address)).link!);
   await expect(button(page, 'Sign in')).toBeVisible();
+  await sentWhole(page, 'Sign in');
   await inPlace(page);
   await button(page, 'Sign in').click();
 
@@ -203,21 +226,25 @@ test('a second step is set up, inside the card', async ({ page }, info) => {
   await ready(page, info);
   await submit(page, address);
   await expect(page.locator('.ae-card .ae-qr')).toBeVisible();
+  await sentWhole(page, 'flow-secret');
   const secret = (await page.locator('.ae-card .ae-secret').textContent())!.replace(/\s/g, '');
   await page.getByLabel('6-digit code').fill(totp(secret));
   await button(page, 'Confirm').click();
 
   await expect(page.locator('.ae-card .ae-codes')).toBeVisible();
+  await sentWhole(page, 'ae-codes');
 });
 
 test('a person signs up, and confirms the address', async ({ page }, info) => {
   const address = newEmail();
   await begin(page, info, '/signup');
   await inPlace(page);
+  await sentWhole(page, 'Create account');
   await email(page).fill(address);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await button(page, 'Create account').click();
   await expect(heading(page)).toHaveText('Enter the 6-digit code');
+  await sentWhole(page, 'Confirm and go on');
   await page.getByLabel('Code').fill((await message(address)).code!);
   await button(page, 'Confirm and go on').click();
 
@@ -228,12 +255,15 @@ test('a forgotten password is replaced', async ({ page }, info) => {
   const address = await user();
   await begin(page, info, '/forgot-password', false);
   await inPlace(page);
+  await sentWhole(page, 'Send link');
   await email(page).fill(address);
   await button(page, 'Send link').click();
   await expect(heading(page)).toHaveText('Check your email');
+  await sentWhole(page, 'Check your email');
   await page.goto((await message(address)).link!);
   await expect(page).toHaveURL(/\/forgot-password\?flow=flw_/);
   await ready(page, info);
+  await sentWhole(page, 'Save password');
   await page.getByLabel('New password', { exact: true }).fill(chosen);
   await button(page, 'Save password').click();
 
@@ -249,6 +279,7 @@ test('an invited person chooses a first password', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/invitation\?flow=flw_/);
   await ready(page, info);
   await inPlace(page);
+  await sentWhole(page, 'Set password');
   await page.getByLabel('Password', { exact: true }).fill(chosen);
   await button(page, 'Set password').click();
 
@@ -264,6 +295,7 @@ test('consent is asked, and signing out from the other application', async ({ pa
   await submit(page, address);
   await expect(heading(page)).toHaveText('Cached wants to use your account');
   await inPlace(page);
+  await sentWhole(page, 'ae-choices');
   await hydrated(page, info);
   await expect(page.locator('.ae-card .ae-choices')).toBeVisible();
   await page.getByRole('checkbox', { name: /Remember this/ }).check();
@@ -277,6 +309,7 @@ test('consent is asked, and signing out from the other application', async ({ pa
   await page.goto(`${application()}/leave?client=Cached`);
   await expect(heading(page)).toHaveText('Sign out everywhere?');
   await inPlace(page);
+  await sentWhole(page, 'ae-choices');
   await expect(page.locator('.ae-card .ae-choices')).toBeVisible();
   await hydrated(page, info);
   await button(page, 'Sign out').click();
@@ -298,6 +331,7 @@ test('pages with words and one way on are read, with the focus on the heading', 
     await expect(heading(page), path).toBeFocused();
     await expect(heading(page), path).toHaveAccessibleDescription(/\S/);
     await inPlace(page);
+    await sentWhole(page, 'ae-card');
   }
 });
 
@@ -307,6 +341,7 @@ test('the card alone is shown in a page of the application', async ({ page }, in
   await page.goto(`${site()}/card?flow=${flow}`);
 
   await expect(submitButton(page)).toBeVisible();
+  await sentWhole(page, 'ae-card');
 });
 
 for (const [path, around] of [
