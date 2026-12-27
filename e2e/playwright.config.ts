@@ -8,7 +8,12 @@ export default defineConfig({
   globalTimeout: 10 * 60_000,
   workers: 2,
   // The proxy of the main application. The setup says where it listens, before the tests run.
-  use: { ...(process.env['E2E_URL'] ? { baseURL: process.env['E2E_URL'] } : {}) },
+  use: {
+    ...(process.env['E2E_URL'] ? { baseURL: process.env['E2E_URL'] } : {}),
+    // Kept by CI, for a test that fails only now and then. All that a trace holds of a stack,
+    // such as its cookies, is made for one run and is gone with it.
+    trace: process.env['CI'] ? 'retain-on-failure' : 'off',
+  },
   projects: [
     {
       name: 'chromium',
