@@ -14,7 +14,7 @@ import {
 } from '../support.js';
 import { expectLogged, expectNotLogged, password, submit, test } from './support.js';
 
-type Tenant = 'NAMES' | 'KINDS' | 'CHOICES' | 'HIDDEN' | 'NONE';
+type Tenant = 'NAMES' | 'KINDS' | 'REQUIRED' | 'CHOICES' | 'HIDDEN' | 'NONE';
 type Traits = Record<string, unknown>;
 
 const originOf = (tenant: Tenant) => env(`E2E_SETTINGS_${tenant}_URL`);
@@ -68,6 +68,11 @@ async function addPhone(tenant: Tenant, email: string, phone: string) {
   const added = await call('/user/identifiers', { phone }, token);
   const { code } = await message(phone);
   await call(`/user/identifiers/${added['identifier_id']}/verification`, { code }, token);
+}
+
+/** Replaces the Traits Schema of a Tenant, as its backend would. */
+async function setSchema(tenant: Tenant, schema: object, managed: string[]) {
+  await admin(tenant, 'PUT', '/tenant/traits-schema', { schema, user_managed: managed });
 }
 
 const traitsOf = async (tenant: Tenant, id: string) =>
@@ -268,7 +273,7 @@ test.describe('where auth-engine has the setting-flow', () => {
     await trait(page, 'age').fill('');
     await trait(page, 'shirt_size').selectOption('');
     await trait(page, 'newsletter').selectOption('');
-    await button(page, 'Clear Birthday').click();
+    await trait(page, 'born').press('Backspace');
     await expect(trait(page, 'born')).toHaveValue('');
     await save(page).click();
     await saved(page);
@@ -385,17 +390,11 @@ test.describe('where auth-engine has the setting-flow', () => {
 
   test('a value that is no longer a choice stays until another is picked', async ({ page }) => {
     const size = (values: string[]) =>
-      fetch(`${env('E2E_TRAITS_API_URL')}/v1/admin/tenant/traits-schema`, {
-        method: 'PUT',
-        headers: {
-          'X-Auth-Engine-Key': env('E2E_SETTINGS_CHOICES_KEY'),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          schema: { type: 'object', properties: { size: { type: 'string', enum: values } } },
-          user_managed: ['size'],
-        }),
-      }).then((response) => expect(response.ok).toBe(true));
+      setSchema(
+        'CHOICES',
+        { type: 'object', properties: { size: { type: 'string', enum: values } } },
+        ['size'],
+      );
     await size(['S', 'M']);
     const { email, id } = await user('CHOICES', { size: 'M' });
     await size(['S', 'L']);
@@ -422,22 +421,15 @@ test.describe('where auth-engine has the setting-flow', () => {
     await open(page, 'HIDDEN', email);
     await ready(page);
     // Now required, and not for the person to give.
-    const response = await fetch(`${env('E2E_TRAITS_API_URL')}/v1/admin/tenant/traits-schema`, {
-      method: 'PUT',
-      headers: {
-        'X-Auth-Engine-Key': env('E2E_SETTINGS_HIDDEN_KEY'),
-        'Content-Type': 'application/json',
+    await setSchema(
+      'HIDDEN',
+      {
+        type: 'object',
+        properties: { first_name: { type: 'string' }, plan: { type: 'string' } },
+        required: ['plan'],
       },
-      body: JSON.stringify({
-        schema: {
-          type: 'object',
-          properties: { first_name: { type: 'string' }, plan: { type: 'string' } },
-          required: ['plan'],
-        },
-        user_managed: ['first_name'],
-      }),
-    });
-    expect(response.ok).toBe(true);
+      ['first_name'],
+    );
 
     await trait(page, 'first_name').fill('Unrepeatable');
     await save(page).click();
@@ -467,28 +459,54 @@ test.describe('where auth-engine has the setting-flow', () => {
     await expect(page.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', '?');
   });
 
-  test('the whole of it works with the keyboard', async ({ page }) => {
-    const names = { first_name: 'Ada', last_name: 'Lovelace', birthdate: '1990-12-10' };
-    const { email, id } = await user('NAMES', names);
-    await open(page, 'NAMES', email);
+  test('a required text or date cannot be emptied', async ({ page }) => {
+    const kept = { nickname: 'Addie', born: '1990-12-10' };
+    const { email, id } = await user('REQUIRED', kept);
+    const posted = posts(page);
+    await open(page, 'REQUIRED', email);
     await ready(page);
+    const before = posted.length;
+
+    await expect(page.getByRole('button', { name: /^Clear/ })).toHaveCount(0);
+    await trait(page, 'born').press('Backspace');
+    await expect(trait(page, 'born')).toHaveValue('1990-12-10');
+    await trait(page, 'nickname').fill('');
+    await save(page).click();
+    await refused(trait(page, 'nickname'), 'Fill in this field');
+    expect(posted).toHaveLength(before);
+    expect(await traitsOf('REQUIRED', id)).toEqual(kept);
+  });
+
+  test('the whole of it works with the keyboard', async ({ page }) => {
+    const { email, id } = await user('KINDS', stored);
+    await open(page, 'KINDS', email);
+    await ready(page);
+    // By Tab alone, from the heading down.
+    const tabTo = async (target: Locator) => {
+      for (let pressed = 0; pressed < 40; pressed += 1) {
+        await page.keyboard.press('Tab');
+        if (await target.evaluate((element) => element === document.activeElement)) return;
+      }
+      await expect(target).toBeFocused();
+    };
 
     await heading(page).focus();
-    await page.keyboard.press('Tab');
-    await expect(trait(page, 'first_name')).toBeFocused();
+    await tabTo(trait(page, 'nickname'));
     await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.type('Augusta');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(trait(page, 'birthdate')).toBeFocused();
-    // Emptied from the field itself.
-    await page.keyboard.press('Backspace');
-    await expect(trait(page, 'birthdate')).toHaveValue('');
-    await trait(page, 'last_name').focus();
+    await page.keyboard.type('Ada');
+    await tabTo(button(page, 'Clear Birthday'));
+    await page.keyboard.press('Enter');
+    await expect(trait(page, 'born')).toHaveValue('');
+    await tabTo(trait(page, 'shirt_size'));
+    await page.keyboard.press('L');
+    await expect(trait(page, 'shirt_size')).toHaveValue('L');
+    await tabTo(save(page));
     await page.keyboard.press('Enter');
     await saved(page);
 
-    expect(await traitsOf('NAMES', id)).toEqual({ first_name: 'Augusta', last_name: 'Lovelace' });
+    const kept: Traits = { ...stored, nickname: 'Ada', shirt_size: 'L' };
+    delete kept['born'];
+    expect(await traitsOf('KINDS', id)).toEqual(kept);
   });
 
   test('the page is in Thai', async ({ page }) => {

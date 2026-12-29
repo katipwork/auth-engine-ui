@@ -106,9 +106,9 @@ describe('a choice', () => {
 
 it('gives a date that may be emptied words for emptying it', () => {
   const date: Partial<Trait> = { format: 'date' };
-  expect(one(trait('born', date)).empties).toBe('Clear');
-  expect(one(trait('born', date, true)).empties).toBeUndefined();
-  expect(one(trait('nick')).empties).toBeUndefined();
+  expect(one(trait('born', date)).clearLabel).toBe('Clear');
+  expect(one(trait('born', date, true)).clearLabel).toBeUndefined();
+  expect(one(trait('nick')).clearLabel).toBeUndefined();
 });
 
 describe('a refusal', () => {

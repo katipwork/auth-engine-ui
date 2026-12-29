@@ -4,9 +4,8 @@
 // which says what is wrong before the form is sent: the forms of a flow are `noValidate` once it
 // has taken over, and a date that is half typed would otherwise be sent as none.
 import type { TraitField } from '@katipwork/auth-engine-core';
-import { useId, useRef, useState, type ComponentProps } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { FieldError } from './field-error.js';
-import { useReady } from './flow-code-forms.js';
 import './code-sign-in.css';
 import './second-step.css';
 import './flow-traits.css';
@@ -31,6 +30,15 @@ function wrongWith(control: Control, field: TraitField): string | undefined {
   if (validity.tooShort || (most !== undefined && [...value].length > most)) return invalid.wrong;
   return validity.valid ? undefined : (invalid.other ?? invalid.wrong);
 }
+
+const never = () => () => {};
+/** Whether the script has taken over. */
+const useReady = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
 // A phone or a tablet opens its picker of itself where a date is pressed.
 const opensByItself = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -115,8 +123,8 @@ export function useTraitChecks({ fields = [], refused }: TraitsProps) {
 export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChecks> }) {
   const id = useId();
   const ready = useReady();
-  // The button of a date is gone with the script, as nothing else could empty it.
-  const empty = (ownId: string, name: string) => {
+  // The button of a date needs the script, so it is drawn once that has taken over.
+  const clear = (ownId: string, name: string) => {
     const input = document.getElementById(ownId) as HTMLInputElement;
     input.value = '';
     checks.typed(name);
@@ -124,7 +132,7 @@ export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChec
     if (!opensByItself()) input.focus();
   };
   return checks.fields.map((field, at) => {
-    const { name, label, required, description, hint, control, value, empties } = field;
+    const { name, label, required, description, hint, control, value, clearLabel } = field;
     const ownId = `${id}${at}`;
     const error = checks.of(name);
     const described = [
@@ -198,16 +206,16 @@ export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChec
           </span>
         ) : null}
         <FieldError id={`${ownId}error`}>{error}</FieldError>
-        {empties && ready ? (
+        {clearLabel && ready ? (
           <button
             type="button"
-            className="ae-link ae-empties"
-            id={`${ownId}empties`}
+            className="ae-link ae-clear"
+            id={`${ownId}clear`}
             // Named with its field, since each date has one.
-            aria-labelledby={`${ownId}empties ${ownId}label`}
-            onClick={() => empty(ownId, name)}
+            aria-labelledby={`${ownId}clear ${ownId}label`}
+            onClick={() => clear(ownId, name)}
           >
-            {empties}
+            {clearLabel}
           </button>
         ) : null}
       </div>

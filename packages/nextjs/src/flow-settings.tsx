@@ -1,4 +1,9 @@
-import { browserFlowMessages, settingsMessages, type Language } from '@katipwork/auth-engine-core';
+import {
+  browserFlowMessages,
+  settingsMessages,
+  type Language,
+  type SignInOptions,
+} from '@katipwork/auth-engine-core';
 import type { Look } from './card.js';
 import { FlowNotice } from './flow-page.js';
 import { beginAt, flowPage, type Entry, type FlowPageProps } from './flow-sign-in.js';
@@ -31,6 +36,16 @@ const notAvailable = (look: Look, language: Language) => (
   />
 );
 
+// What keeps the setting-flow from being begun, of what the Tenant says.
+function unset({ browser_settings: setting }: SignInOptions) {
+  if (setting === 'enabled') return undefined;
+  return setting === undefined
+    ? 'auth-engine does not know the setting-flow. `<Settings />` needs auth-engine 0.7.0 or ' +
+        'newer.'
+    : 'The Tenant has not set up the setting-flow. Set its `browser_settings_url` to the ' +
+        'address of the page with `<Settings />`, with `browser_flows` `enabled`.';
+}
+
 const settingsPage: Entry = {
   component: 'Settings',
   begin: (auth, look) =>
@@ -39,14 +54,7 @@ const settingsPage: Entry = {
   notAvailable: (language) => settingsMessages[language].notAvailable,
   // Asked of the Tenant, so that nobody is sent to an auth-engine that would answer in words that
   // are not for a visitor.
-  unset: ({ browser_settings: setting }) => {
-    if (setting === 'enabled') return undefined;
-    return setting === undefined
-      ? 'auth-engine does not know the setting-flow. `<Settings />` needs auth-engine 0.7.0 or ' +
-          'newer.'
-      : 'The Tenant has not set up the setting-flow. Set its `browser_settings_url` to the ' +
-          'address of the page with `<Settings />`, with `browser_flows` `enabled`.';
-  },
+  unset,
   over: (auth, look, language) => <Over auth={auth} look={look} language={language} />,
 };
 
@@ -60,7 +68,7 @@ async function Over({
   language: Language;
 }) {
   const { tenant } = await tenantPage(auth);
-  const why = tenant && settingsPage.unset!(tenant);
+  const why = tenant && unset(tenant);
   if (why) {
     report(why);
     return notAvailable(look, language);

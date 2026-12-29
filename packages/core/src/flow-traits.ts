@@ -62,7 +62,7 @@ export interface TraitField {
    */
   invalid: { empty: string; wrong: string; other?: string };
   /** The word of the button that empties a date, where the page of settings offers one. */
-  empties?: string;
+  clearLabel?: string;
 }
 
 const prefix = 'traits.';
@@ -255,7 +255,7 @@ function fieldOf(
   const given = firstValue(flow, field);
   const stored = flow.kind === 'settings';
   const control = controlOf(trait, required, given, language, named?.choices, stored);
-  const empties = stored && !required && control.kind === 'input' && control.type === 'date';
+  const clearable = stored && !required && control.kind === 'input' && control.type === 'date';
   // As a box or a choice sends it.
   const ticked = given === 'on' || given === 'true';
   const value = control.kind === 'checkbox' ? (ticked ? 'on' : '') : given;
@@ -283,7 +283,7 @@ function fieldOf(
     control,
     value,
     invalid: { empty, wrong, ...(byLength ? { other: messagesHere.refused } : {}) },
-    ...(empties ? { empties: settingsMessages[language].clear } : {}),
+    ...(clearable ? { clearLabel: settingsMessages[language].clear } : {}),
   };
 }
 

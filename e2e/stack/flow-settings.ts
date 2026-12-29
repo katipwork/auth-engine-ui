@@ -30,6 +30,11 @@ export async function setupFlowSettings(
       required: ['has_pet', 'terms'],
       env: { EXAMPLE_TRAITS: JSON.stringify(words) },
     },
+    REQUIRED: {
+      properties: { nickname: text, born: { ...text, format: 'date' } },
+      required: ['nickname', 'born'],
+      env: {},
+    },
     // Whose schema a test changes, each its own.
     CHOICES: { properties: names, required: [], env: {} },
     HIDDEN: { properties: names, required: [], env: {} },

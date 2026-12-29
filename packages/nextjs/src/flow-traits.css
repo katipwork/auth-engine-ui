@@ -66,6 +66,6 @@
 }
 
 /* The button that empties a date, at the end of its field. */
-.ae-sign-in .ae-trait .ae-empties {
+.ae-sign-in .ae-trait .ae-clear {
   justify-self: end;
 }

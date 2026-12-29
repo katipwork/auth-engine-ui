@@ -56,8 +56,8 @@ export const beginPasswordResetUrl = (flow: BeginFlow): string => beginUrl('pass
  * The address that the browser is sent to, to change one's own Traits. The person stays on the
  * page, so there is no address to go back to.
  */
-export const beginSettingsUrl = ({ browserUrl, tenantId, language }: BeginFlow): string =>
-  beginUrl('settings', { browserUrl, tenantId, language });
+export const beginSettingsUrl = (flow: Omit<BeginFlow, 'returnTo'>): string =>
+  beginUrl('settings', flow);
 
 function beginUrl(what: string, { browserUrl, tenantId, returnTo, language }: BeginFlow): string {
   const written = Object.entries({ return_to: returnTo, language })

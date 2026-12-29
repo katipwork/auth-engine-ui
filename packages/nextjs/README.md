@@ -437,7 +437,8 @@ The fields, their look and the words of `traits` are those of the sign-up, with 
 - **A boolean is a choice of yes and no**, required or not.
 - A stored value that is no longer among the choices stays shown and chosen. auth-engine holds all
   of the Traits to the schema when they are saved, so the person has to pick another before anything
-  is saved. The same holds for any value that the schema no longer takes.
+  is saved. The same holds for any value that the schema no longer takes. Where the date field of
+  the browser cannot show the stored text, it is empty, and a date has to be picked.
 - An optional field can be emptied, which removes the Trait. A date has a button for it.
 - A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
 - The verified email address and phone number of the account stand above the fields. They cannot be
