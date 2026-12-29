@@ -376,7 +376,11 @@ test.describe('where auth-engine has the setting-flow', () => {
     await trait(page, 'first_name').fill('Augusta');
     await save(page).click();
     await expect(page).toHaveURL(/\/error\?error=flow_not_found/);
-    await expect(alert(page)).toHaveText('This page has expired. Start again');
+    await expect(alert(page)).toHaveText(
+      'This page has expired. Open it again from where you came',
+    );
+    await expect(page.getByText('You are not signed in yet')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Go to this site' })).toBeVisible();
     expect(await traitsOf('NAMES', first.id)).toEqual(ada);
     expect(await traitsOf('NAMES', second.id)).toEqual(grace);
 

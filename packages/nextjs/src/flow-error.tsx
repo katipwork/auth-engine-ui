@@ -1,4 +1,8 @@
-import { browserFlowMessages, errorPageMessage } from '@katipwork/auth-engine-core';
+import {
+  browserFlowMessages,
+  errorPageMessage,
+  signOutMessages,
+} from '@katipwork/auth-engine-core';
 import type { Layout } from './card.js';
 import { FlowNotice, queryOf, type SearchParams } from './flow-page.js';
 import type { AuthEngine } from './server.js';
@@ -37,15 +41,34 @@ async function ErrorPage({ auth, searchParams, layout = 'page' }: FlowErrorProps
     );
   }
   const words = browserFlowMessages[language];
+  const signedIn = await mayBeSignedIn(auth);
   return (
     <FlowNotice
       layout={layout}
       {...brand}
       language={language}
       heading={words.errorHeading}
-      lead={words.errorLead}
-      message={errorPageMessage(error, language)}
-      link={{ href: auth.signInUrl({ language }), text: words.startAgain }}
+      lead={signedIn ? '' : words.errorLead}
+      message={errorPageMessage(error, language, { signedIn })}
+      // auth-engine sends somebody who is signed in on from here to the Tenant's default address.
+      link={{
+        href: auth.signInUrl({ language }),
+        text: signedIn ? signOutMessages[language].continueTo(brand.appName) : words.startAgain,
+      }}
     />
   );
+}
+
+/**
+ * Whether somebody is, or may be, signed in. auth-engine is asked, since a cookie can be of a
+ * Session that has ended. Where it cannot say, the page is drawn with words that are true either
+ * way.
+ */
+async function mayBeSignedIn(auth: AuthEngine) {
+  try {
+    return (await auth.getSession()) !== null;
+  } catch (error) {
+    report(`Could not ask who is signed in: ${String(error)}`);
+    return true;
+  }
 }

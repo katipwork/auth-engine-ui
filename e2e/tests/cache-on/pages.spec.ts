@@ -403,3 +403,17 @@ test('a person changes a detail, on a page that is sent in one piece', async ({ 
   await expect(page.locator('#flow-notice')).toHaveText('Your changes are saved');
   await expect(page.getByLabel('Extra 40', { exact: true })).toHaveValue('Kept');
 });
+
+test('the page for errors knows somebody who is signed in', async ({ page }) => {
+  const address = await user();
+  await begin(page);
+  await submit(page, address);
+  await expect(account(page)).toBeVisible();
+
+  await page.goto(`${site()}/error?error=flow_not_found`);
+  await expect(page.locator('#flow-message')).toHaveText(
+    'This page has expired. Open it again from where you came',
+  );
+  await expect(link(page, 'Go to Tea House')).toBeVisible();
+  await inPlace(page);
+});

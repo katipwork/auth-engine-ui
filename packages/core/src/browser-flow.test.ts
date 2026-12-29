@@ -82,6 +82,31 @@ describe('the words', () => {
       expect(errorPageMessage(code, 'en')).toBe(browserFlowMessages.en.failed);
     }
   });
+
+  it('do not speak of signing in to somebody who is signed in', () => {
+    const signedIn = { signedIn: true };
+    for (const language of ['en', 'th'] as const) {
+      const words = browserFlowMessages[language];
+      expect(errorPageMessage('flow_not_found', language, signedIn)).toBe(words.openAgain);
+      expect(errorPageMessage('redirect_url_not_allowed', language, signedIn)).toBe(
+        words.redirectNotAllowedHere,
+      );
+      // Those that say nothing of the person are the same for everybody.
+      for (const code of ['login_challenge_not_found', 'rate_limited', 'other']) {
+        expect(errorPageMessage(code, language, signedIn)).toBe(errorPageMessage(code, language));
+      }
+    }
+    expect(browserFlowMessages.en.openAgain).toBe(
+      'This page has expired. Open it again from where you came',
+    );
+    expect(browserFlowMessages.en.redirectNotAllowedHere).not.toMatch(/sign/i);
+    for (const words of [
+      browserFlowMessages.th.openAgain,
+      browserFlowMessages.th.redirectNotAllowedHere,
+    ]) {
+      expect(words).toMatch(/\p{Script=Thai}/u);
+    }
+  });
 });
 
 describe('reading a flow', () => {

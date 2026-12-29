@@ -440,6 +440,9 @@ The fields, their look and the words of `traits` are those of the sign-up, with 
   is saved. The same holds for any value that the schema no longer takes. Where the date field of
   the browser cannot show the stored text, it is empty, and a date has to be picked.
 - An optional field can be emptied, which removes the Trait. A date has a button for it.
+- A form that is sent once it has expired, or after somebody else signed in, changes nothing. It
+  lands on your page with `<FlowError />`, which asks somebody who is signed in to open the page
+  again.
 - A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
 - The verified email address and phone number of the account stand above the fields. They cannot be
   changed here, nor can a password or a Second Factor.

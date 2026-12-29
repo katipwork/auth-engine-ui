@@ -83,6 +83,10 @@ export interface BrowserFlowMessages {
   errorHeading: string;
   errorLead: string;
   redirectNotAllowed: string;
+  /** On the page for errors, where somebody is, or may be, signed in: a flow that is over. */
+  openAgain: string;
+  /** The same, of an address that is not allowed. */
+  redirectNotAllowedHere: string;
   loginChallengeGone: string;
 }
 
@@ -96,6 +100,8 @@ export const browserFlowMessages: Record<Language, BrowserFlowMessages> = {
     errorHeading: 'Something went wrong',
     errorLead: 'You are not signed in yet',
     redirectNotAllowed: 'We cannot send you back to that address after signing in',
+    openAgain: 'This page has expired. Open it again from where you came',
+    redirectNotAllowedHere: 'We cannot send you back to that address',
     loginChallengeGone:
       'The request to sign in has expired. Go back to the application you came from and try again',
   },
@@ -108,6 +114,8 @@ export const browserFlowMessages: Record<Language, BrowserFlowMessages> = {
     errorHeading: 'เกิดข้อผิดพลาด',
     errorLead: 'คุณยังไม่ได้เข้าสู่ระบบ',
     redirectNotAllowed: 'ไม่สามารถพาคุณกลับไปยังที่อยู่นั้นหลังเข้าสู่ระบบได้',
+    openAgain: 'หน้านี้หมดอายุแล้ว กรุณาเปิดใหม่จากที่ที่คุณมา',
+    redirectNotAllowedHere: 'ไม่สามารถพาคุณกลับไปยังที่อยู่นั้นได้',
     loginChallengeGone: 'คำขอเข้าสู่ระบบหมดอายุแล้ว กลับไปที่แอปที่คุณมาแล้วลองใหม่',
   },
 };
@@ -126,14 +134,21 @@ export function browserFlowErrorMessage(error: BrowserFlowError, language: Langu
   }
 }
 
-/** What the page for `browser_error_url` says, for the `error` of its query. */
-export function errorPageMessage(code: unknown, language: Language): string {
+/**
+ * What the page for `browser_error_url` says, for the `error` of its query. With `signedIn`, for
+ * somebody who is, or may be, signed in, to whom nothing is said of signing in.
+ */
+export function errorPageMessage(
+  code: unknown,
+  language: Language,
+  { signedIn = false }: { signedIn?: boolean } = {},
+): string {
   const words = browserFlowMessages[language];
   switch (code) {
     case 'flow_not_found':
-      return words.over;
+      return signedIn ? words.openAgain : words.over;
     case 'redirect_url_not_allowed':
-      return words.redirectNotAllowed;
+      return signedIn ? words.redirectNotAllowedHere : words.redirectNotAllowed;
     case 'login_challenge_not_found':
       return words.loginChallengeGone;
     case 'rate_limited':
