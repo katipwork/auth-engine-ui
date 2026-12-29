@@ -1,6 +1,6 @@
 {
   "name": "@katipwork/auth-engine-tokens",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Design tokens of the auth-engine sign-in pages.",
   "license": "Apache-2.0",
   "repository": {
