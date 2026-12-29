@@ -21,6 +21,7 @@ import {
   type Language,
   type ProviderLooks,
   type SignInError,
+  type SignInOptions,
 } from '@katipwork/auth-engine-core';
 import { headers } from 'next/headers.js';
 import { redirect } from 'next/navigation.js';
@@ -45,6 +46,7 @@ import { PasswordFlowForm } from './flow-password-form.js';
 import { drawPasswordStep } from './flow-password-steps.js';
 import { cancelledWords, FlowNews, ProvidersOnly, ProviderWays } from './flow-providers.js';
 import { drawSecondStep } from './flow-second-steps.js';
+import { drawSettingsStep } from './flow-settings-steps.js';
 import { drawSignUpStep } from './flow-sign-up-steps.js';
 import { drawGuarded } from './flow-captcha-page.js';
 import { internals } from './internals.js';
@@ -75,6 +77,8 @@ export interface Entry {
   words: (language: Language) => { heading: string; lead: string };
   /** What is said where the page does not work. Without it, that signing in does not. */
   notAvailable?: (language: Language) => string;
+  /** What keeps the page from beginning, of what the Tenant says: written to the log. */
+  unset?: (tenant: SignInOptions) => string | undefined;
   /** For a flow that is unknown, over, or not this browser's. */
   over: (auth: AuthEngine, look: Look, language: Language) => ReactNode;
 }
@@ -213,6 +217,11 @@ export async function beginAt(
     report(`Could not ask auth-engine for a flow: ${String(cause)}`);
     return cannotBegin(signInError(cause));
   }
+  const unset = entry.unset?.(tenant);
+  if (unset) {
+    report(unset);
+    return cannotBegin(undefined);
+  }
   if (tenant.session_cookie !== 'enabled') {
     report('Browser Flows need cookie mode. Set the Tenant’s `session_cookie` to `enabled`.');
     return (
@@ -255,6 +264,8 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const { traits } = auth[internals].options;
   const second = drawSecondStep(flow, look, query, defaultCountryOf(auth), traits);
   if (second) return second;
+  const settings = drawSettingsStep(auth, flow, look);
+  if (settings) return settings;
   const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks, traits);
   if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {

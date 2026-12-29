@@ -20,6 +20,7 @@ export { passwordFlowMessages, resetFlowErrorMessage } from './password-flow.js'
 export type { PasswordFlowMessages } from './password-flow.js';
 export {
   beginPasswordResetUrl,
+  beginSettingsUrl,
   beginSignInUrl,
   beginSignUpUrl,
   browserFlowCookies,
@@ -94,3 +95,9 @@ export {
   type TraitText,
   type TraitWords,
 } from './flow-traits.js';
+export {
+  settingsErrorOf,
+  settingsFieldsOf,
+  settingsMessages,
+  type SettingsMessages,
+} from './flow-settings.js';

@@ -8,12 +8,14 @@ import { expect, type Page } from '@playwright/test';
 import { totp } from '../second-factor.js';
 import {
   env,
+  listsSettings,
   listsTraits,
   message,
   needsTraits,
   record,
   expectNoToken,
   needsSecondTab,
+  needsSettings,
   sendsOnASecondTab,
 } from '../support.js';
 import { hydrated, password, ready, submit, submitButton, test } from '../flows/support.js';
@@ -380,4 +382,24 @@ test('a strict style-src leaves the page as it is', async ({ page }) => {
   await expect(submitButton(page)).toBeVisible();
   await inPlace(page);
   expect(refused).toEqual([]);
+});
+
+test('a person changes a detail, on a page that is sent in one piece', async ({ page }) => {
+  test.skip(!listsSettings(), needsSettings);
+  const address = await user();
+  await begin(page);
+  await submit(page, address);
+  await expect(account(page)).toBeVisible();
+
+  await link(page, 'Your details').click();
+  await expect(page).toHaveURL(/\/settings\?flow=flw_/);
+  await expect(heading(page)).toHaveText('Your details');
+  await expect(page.locator('form[novalidate]')).toBeVisible();
+  await inPlace(page);
+  await expect(page.locator('.ae-account')).toContainText(address);
+  await page.getByLabel('Extra 40', { exact: true }).fill('Kept');
+  await button(page, 'Save changes').click();
+
+  await expect(page.locator('#flow-notice')).toHaveText('Your changes are saved');
+  await expect(page.getByLabel('Extra 40', { exact: true })).toHaveValue('Kept');
 });

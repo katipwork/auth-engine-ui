@@ -2,6 +2,7 @@ import 'server-only';
 import {
   AuthEngineError,
   beginPasswordResetUrl,
+  beginSettingsUrl,
   beginSignInUrl,
   beginSignUpUrl,
   type Language,
@@ -54,6 +55,12 @@ export interface AuthEngine {
     returnTo?: string | undefined;
     language?: Language | undefined;
   }): string;
+  /**
+   * The address that begins the changing of one's own Traits, for a link of the application. It
+   * takes no `returnTo`: the person stays on the page. It needs auth-engine 0.7.0 or newer and the
+   * Tenant's `browser_settings_url`, without which auth-engine answers `not_found`.
+   */
+  settingsUrl(options?: { language?: Language | undefined }): string;
   [internals]: Internals;
 }
 
@@ -82,6 +89,10 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
       const { browserUrl } = options;
       const tenantId = tenantIdOf(options);
       return beginPasswordResetUrl({ browserUrl, tenantId, returnTo, language });
+    },
+    settingsUrl({ language = options.language } = {}) {
+      const { browserUrl } = options;
+      return beginSettingsUrl({ browserUrl, tenantId: tenantIdOf(options), language });
     },
     async getSession() {
       const { value } = await token();

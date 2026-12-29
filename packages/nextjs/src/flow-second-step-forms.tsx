@@ -87,13 +87,17 @@ export function RecoveryFlowForm({
   );
 }
 
-/** The required Traits that are missing. With none left to ask, the button alone. */
+/**
+ * The form of the way `traits`: the required Traits that are missing, or with `submit` those of
+ * the setting-flow. With none left to ask, the button alone.
+ */
 export function TraitsForm({
   language,
   action,
   csrfToken,
   traits,
-}: Posted & { traits: TraitsProps }) {
+  submit: label,
+}: Posted & { traits: TraitsProps; submit?: string }) {
   const ready = useReady();
   const checks = useTraitChecks(traits);
 
@@ -113,7 +117,7 @@ export function TraitsForm({
       onSubmit={submit}
     >
       <TraitFields checks={checks} />
-      <FlowSubmit>{secondStepMessages[language].goOn}</FlowSubmit>
+      <FlowSubmit>{label ?? secondStepMessages[language].goOn}</FlowSubmit>
     </FlowForm>
   );
 }

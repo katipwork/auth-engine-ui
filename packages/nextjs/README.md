@@ -15,7 +15,8 @@ npm install @katipwork/auth-engine-nextjs
 ([changelog](https://github.com/katipwork/auth-engine-ui/blob/main/CHANGELOG.md)).
 
 A person can sign up, sign in (with a password, a code, the link in an email, or a provider such
-as Google), pass a second step, and replace a forgotten password. auth-engine keeps the state of a
+as Google), pass a second step, replace a forgotten password, and change their Traits, such as
+their name. auth-engine keeps the state of a
 sign-in. Your server reads it and draws a plain HTML form, and the browser posts that form straight
 to auth-engine.
 
@@ -30,6 +31,7 @@ to auth-engine.
 | ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
 | 0.1.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab)                                                            |
 | 0.2.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab); 0.6.0: [Traits](#a-name-a-date-of-birth-and-other-traits) |
+| 0.3.0                  | 0.5.0              | the same, and 0.7.0: [changing them](#changing-them-later)                                                 |
 
 ## A sign-in on `localhost`
 
@@ -53,7 +55,7 @@ AUTH_ENGINE_MASTER_KEYS=$(openssl rand -base64 32)
 AUTH_ENGINE_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 EOF
 
-IMAGE=ghcr.io/katipwork/auth-engine:0.6.0
+IMAGE=ghcr.io/katipwork/auth-engine:0.7.0
 docker run --rm --network auth-engine --env-file auth-engine.env $IMAGE migrate
 docker run -d --name auth-engine --network auth-engine -p 127.0.0.1:8080:8080 \
   --env-file auth-engine.env $IMAGE serve
@@ -360,7 +362,7 @@ traits: {
 A field without words shows the `title` of the schema, or else its name made readable
 (`shirt_size` as "Shirt size"). A value without words shows as it is.
 
-| In the schema                            | On the page                                                 |
+| In the schema                            | On the sign-up page                                         |
 | ---------------------------------------- | ----------------------------------------------------------- |
 | `"type": "string"`                       | a text field; `email` and `uri` have their own              |
 | `"format": "date"`                       | the date field of the browser                               |
@@ -386,7 +388,7 @@ A field without words shows the `title` of the schema, or else its name made rea
   names the Trait.
 - What was typed for a Trait is not carried over to another way of signing up, as an email address
   or a phone number is.
-- These pages have no account settings: a person cannot change a Trait here later.
+- A person changes these later on [a page of its own](#changing-them-later).
 
 **Somebody who signs up with a provider, or whose account is older than the requirement,** has no
 value for it. To ask them for it when they next sign in, set the Tenant's `required_traits_at_sign_in`:
@@ -400,6 +402,46 @@ curl -sf -X PATCH $API/admin/tenant/configuration \
 After signing in, by any way and also on the way to another application, they see "A little more
 about you" with only those fields. There is no page to add. **Set it only once your pages run
 version 0.2.0 of this library or newer:** an older one cannot draw the step.
+
+### Changing them later
+
+```tsx
+// app/settings/page.tsx
+import { Settings, type SearchParams } from '@katipwork/auth-engine-nextjs';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <Settings auth={auth} searchParams={searchParams} />;
+}
+```
+
+Tenant setting: `browser_settings_url`. **This needs version 0.3.0 of this library or newer, and
+auth-engine 0.7.0 or newer.** With an older auth-engine, or without the setting, the page says that
+changing details is not available, and your server's log says which of the two it is.
+
+A signed-in person changes their `user_managed` Traits there and stays on the page. Somebody who is
+not signed in is asked to sign in first, and comes back. To link to it:
+
+```tsx
+<a href={auth.settingsUrl()}>Your details</a>
+```
+
+It takes a `language`, and no `returnTo`. Use a plain `<a>`, not `next/link`. The address goes to
+auth-engine, which answers `not_found` where the setting is not there: where that may be so, link to
+your own page instead, as in `<a href="/settings">`.
+
+The fields, their look and the words of `traits` are those of the sign-up, with these differences:
+
+- Each field shows what the person has. **The `default` of the schema is not filled in**: it would
+  look saved and is not.
+- **A boolean is a choice of yes and no**, required or not.
+- A stored value that is no longer among the choices stays shown and chosen. auth-engine holds all
+  of the Traits to the schema when they are saved, so the person has to pick another before anything
+  is saved. The same holds for any value that the schema no longer takes.
+- An optional field can be emptied, which removes the Trait. A date has a button for it.
+- A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
+- The verified email address and phone number of the account stand above the fields. They cannot be
+  changed here, nor can a password or a Second Factor.
 
 ### A forgotten password
 
@@ -810,8 +852,8 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 
 ## What it does not do
 
-- Account settings: Sessions, changing a password or Traits, adding a Second Factor later, linking
-  a provider.
+- Account settings other than Traits: Sessions, changing a password, an email address or a phone
+  number, adding a Second Factor later, linking a provider.
 - The device page of auth-engine's OAuth2 provider.
 - The Pages Router, Next.js 15 and older, and a `basePath` in the Next.js configuration.
 - Sign in on another host than auth-engine's `/v1/`. An application elsewhere signs people in
@@ -824,6 +866,7 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the setting that names the page, and that `/v1/` on your origin reaches auth-engine, with `AUTH_ENGINE_TRUSTED_PROXIES` set |
 | every page "has expired"                       | one origin, HTTPS (or `localhost`), cookies, and that `tenantId` and `publishableKey` are of one Tenant                                                               |
+| "Changing your details is not available"       | your server's log: the setting `browser_settings_url`, or an auth-engine older than 0.7.0, which the log names                                                        |
 | "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine older than 0.5.0, which the log names                        |
 | the error page                                 | your server's log: such as a `returnTo` that is not in `allowed_urls`                                                                                                 |
 

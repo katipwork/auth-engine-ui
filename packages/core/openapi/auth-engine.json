@@ -8,7 +8,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   },
-  "x-auth-engine-release": "0.6.0",
+  "x-auth-engine-release": "0.7.0",
   "servers": [
     {
       "url": "/v1"
@@ -495,9 +495,17 @@
           "default_language",
           "session_cookie",
           "sign_in_providers",
-          "captcha"
+          "captcha",
+          "browser_settings"
         ],
         "properties": {
+          "browser_settings": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "enabled"
+            ]
+          },
           "sign_up": {
             "$ref": "#/components/schemas/SignUpMode"
           },
@@ -647,7 +655,8 @@
               "sign_in",
               "sign_up",
               "password_reset",
-              "invitation"
+              "invitation",
+              "settings"
             ]
           },
           "step": {
@@ -667,7 +676,8 @@
               "recovery_codes",
               "identifier",
               "identifier_code",
-              "traits"
+              "traits",
+              "settings"
             ]
           },
           "methods": {
@@ -707,7 +717,8 @@
             "type": "string",
             "enum": [
               "password_changed",
-              "password_set"
+              "password_set",
+              "saved"
             ]
           },
           "client": {

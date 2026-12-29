@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  beginSettingsUrl,
   beginSignInUrl,
   browserFlowCookies,
   browserFlowErrorMessage,
@@ -125,5 +126,14 @@ describe('reading a flow', () => {
   it('gives the code of a flow that is over', async () => {
     const { flow } = await read(404, { error: { code: 'flow_not_found', message: '' } });
     await expect(flow).rejects.toMatchObject({ code: 'flow_not_found' });
+  });
+});
+
+describe('the address that begins the setting-flow', () => {
+  it('takes a language, and no address to go back to', () => {
+    expect(beginSettingsUrl({ tenantId: 'tnt_a' })).toBe('/v1/tenants/tnt_a/browser/settings');
+    expect(
+      beginSettingsUrl({ browserUrl: 'https://auth.example/', tenantId: 'tnt_a', language: 'th' }),
+    ).toBe('https://auth.example/v1/tenants/tnt_a/browser/settings?language=th');
   });
 });

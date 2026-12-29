@@ -42,6 +42,7 @@ and newer ones.
 | ---------------------- | ------------------ | -------------------------------------------------------------------------------------- |
 | 0.1.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken                              |
 | 0.2.0                  | 0.5.0              | 0.5.1: sending on a second tab that another has overtaken; 0.6.0: the fields of Traits |
+| 0.3.0                  | 0.5.0              | the same, and 0.7.0: the page on which a person changes their Traits                   |
 
 **Next.js 16, App Router only.** The Pages Router is not supported. Next.js 16 is the Active LTS
 major. Next.js 15 is not supported: its security releases end on 31 January 2027

@@ -6,6 +6,7 @@
 import type { TraitField } from '@katipwork/auth-engine-core';
 import { useId, useRef, useState, type ComponentProps } from 'react';
 import { FieldError } from './field-error.js';
+import { useReady } from './flow-code-forms.js';
 import './code-sign-in.css';
 import './second-step.css';
 import './flow-traits.css';
@@ -113,8 +114,17 @@ export function useTraitChecks({ fields = [], refused }: TraitsProps) {
 
 export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChecks> }) {
   const id = useId();
+  const ready = useReady();
+  // The button of a date is gone with the script, as nothing else could empty it.
+  const empty = (ownId: string, name: string) => {
+    const input = document.getElementById(ownId) as HTMLInputElement;
+    input.value = '';
+    checks.typed(name);
+    // A phone would open its picker.
+    if (!opensByItself()) input.focus();
+  };
   return checks.fields.map((field, at) => {
-    const { name, label, required, description, hint, control, value } = field;
+    const { name, label, required, description, hint, control, value, empties } = field;
     const ownId = `${id}${at}`;
     const error = checks.of(name);
     const described = [
@@ -143,7 +153,9 @@ export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChec
           </label>
         ) : (
           <>
-            <label htmlFor={ownId}>{label}</label>
+            <label id={`${ownId}label`} htmlFor={ownId}>
+              {label}
+            </label>
             {control.kind === 'select' ? (
               <select {...shared} defaultValue={value}>
                 {/* Nothing is chosen for the person. */}
@@ -186,6 +198,18 @@ export function TraitFields({ checks }: { checks: ReturnType<typeof useTraitChec
           </span>
         ) : null}
         <FieldError id={`${ownId}error`}>{error}</FieldError>
+        {empties && ready ? (
+          <button
+            type="button"
+            className="ae-link ae-empties"
+            id={`${ownId}empties`}
+            // Named with its field, since each date has one.
+            aria-labelledby={`${ownId}empties ${ownId}label`}
+            onClick={() => empty(ownId, name)}
+          >
+            {empties}
+          </button>
+        ) : null}
       </div>
     );
   });

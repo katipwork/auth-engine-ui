@@ -3,6 +3,7 @@
 // what is posted, so the browser is told to refuse only what auth-engine would refuse too.
 import type { BrowserFlow } from './browser-flow.js';
 import { messages, type Language } from './messages.js';
+import { settingsMessages } from './settings-messages.js';
 import { traitMessages } from './trait-messages.js';
 
 type Method = BrowserFlow['methods'][number];
@@ -60,6 +61,8 @@ export interface TraitField {
    * is about the length, `other` is said of a value whose length is not at fault.
    */
   invalid: { empty: string; wrong: string; other?: string };
+  /** The word of the button that empties a date, where the page of settings offers one. */
+  empties?: string;
 }
 
 const prefix = 'traits.';
@@ -160,27 +163,31 @@ function controlOf(
   value: string,
   language: Language,
   choices: Record<string, TraitText> | undefined,
+  /**
+   * The page shows what the person has: a box that is not ticked is not sent, and so changes
+   * nothing, and a value that the schema no longer takes is still theirs.
+   */
+  stored: boolean,
 ): TraitControl {
   const words = traitMessages[language];
+  const choice = (values: string[], unnamed: (one: string) => string): TraitControl => ({
+    kind: 'select',
+    options: (stored && value !== '' && !values.includes(value) ? [...values, value] : values).map(
+      (one) => ({ value: one, label: textIn(own(choices, one), language) ?? unnamed(one) }),
+    ),
+  });
   if (trait.type === 'boolean') {
     // Terms to agree to, which have no "no".
     const onlyYes = allows(trait, true) && !allows(trait, false);
-    if (!required || onlyYes) return { kind: 'checkbox' };
-    const options = [true, false]
-      .filter((one) => allows(trait, one))
-      .map((one) => ({
-        value: String(one),
-        label: textIn(own(choices, String(one)), language) ?? (one ? words.yes : words.no),
-      }));
-    return { kind: 'select', options };
+    if (!stored && (!required || onlyYes)) return { kind: 'checkbox' };
+    return choice([true, false].filter((one) => allows(trait, one)).map(String), (one) =>
+      one === 'true' ? words.yes : one === 'false' ? words.no : one,
+    );
   }
   if (trait.enum) {
-    const options = trait.enum
-      .map((one) => String(one))
-      // A field that is left empty gives nothing, so no value of its own may be empty.
-      .filter((one) => one !== '')
-      .map((one) => ({ value: one, label: textIn(own(choices, one), language) ?? one }));
-    return { kind: 'select', options };
+    // A field that is left empty gives nothing, so no value of its own may be empty.
+    const values = trait.enum.map((one) => String(one)).filter((one) => one !== '');
+    return choice(values, (one) => one);
   }
   return trait.type === 'string' ? stringControl(trait) : numberControl(trait, value);
 }
@@ -231,7 +238,9 @@ function posted({ step, error, values }: BrowserFlow) {
 
 function firstValue(flow: BrowserFlow, { name, trait }: Field & { trait: Trait }) {
   const typed = own(flow.values, name);
-  return typed ?? (posted(flow) || trait.default === undefined ? '' : String(trait.default));
+  // In the setting-flow a `default` would look saved, and is not.
+  const none = flow.kind === 'settings' || posted(flow) || trait.default === undefined;
+  return typed ?? (none ? '' : String(trait.default));
 }
 
 function fieldOf(
@@ -244,7 +253,9 @@ function fieldOf(
   const trimmed = name.slice(prefix.length);
   const named = own(words, trimmed);
   const given = firstValue(flow, field);
-  const control = controlOf(trait, required, given, language, named?.choices);
+  const stored = flow.kind === 'settings';
+  const control = controlOf(trait, required, given, language, named?.choices, stored);
+  const empties = stored && !required && control.kind === 'input' && control.type === 'date';
   // As a box or a choice sends it.
   const ticked = given === 'on' || given === 'true';
   const value = control.kind === 'checkbox' ? (ticked ? 'on' : '') : given;
@@ -272,6 +283,7 @@ function fieldOf(
     control,
     value,
     invalid: { empty, wrong, ...(byLength ? { other: messagesHere.refused } : {}) },
+    ...(empties ? { empties: settingsMessages[language].clear } : {}),
   };
 }
 

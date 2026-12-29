@@ -88,3 +88,9 @@ export async function expectLogged(application: string, text: string) {
   const log = join(env('E2E_FLOWS_LOGS'), application);
   await expect.poll(() => readFile(log, 'utf8').catch(() => '')).toContain(text);
 }
+
+/** Fails where the server of an application has written this. */
+export async function expectNotLogged(application: string, text: string) {
+  const log = await readFile(join(env('E2E_FLOWS_LOGS'), application), 'utf8');
+  expect(log).not.toContain(text);
+}

@@ -44,7 +44,7 @@ export async function setTraits(
 const text = { type: 'string' };
 
 /** One of each kind of field. */
-const kinds: Record<string, Property> = {
+export const kinds: Record<string, Property> = {
   nickname: { ...text, description: 'What we call you', minLength: 2, maxLength: 5 },
   // Not anchored, so that no browser judges it and auth-engine does.
   member_code: { ...text, pattern: '[0-9]' },
@@ -66,7 +66,7 @@ const kinds: Record<string, Property> = {
   terms: { type: 'boolean', const: true, title: 'I accept the terms' },
 };
 
-const words = {
+export const words = {
   nickname: { label: { en: 'Nick name', th: 'ชื่อเล่น' } },
   shirt_size: {
     label: 'ไซซ์เสื้อ',

@@ -4,7 +4,10 @@ import type { ConsentRequest, OwnUser } from './consent.js';
 import type { LogoutRequest } from './sign-out.js';
 
 export type SessionDetails = components['schemas']['SessionDetails'];
-export type SignInOptions = components['schemas']['SignInOptions'];
+type Options = components['schemas']['SignInOptions'];
+/** An auth-engine older than 0.7.0 says nothing of `browser_settings`. */
+export type SignInOptions = Omit<Options, 'browser_settings'> &
+  Partial<Pick<Options, 'browser_settings'>>;
 
 /** As much of `fetch` as the client uses. The caller adds what its own platform needs. */
 export type Fetch = (

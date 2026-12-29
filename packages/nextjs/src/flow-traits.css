@@ -64,3 +64,8 @@
   content: ' *' / '';
   color: var(--ae-role-color-danger);
 }
+
+/* The button that empties a date, at the end of its field. */
+.ae-sign-in .ae-trait .ae-empties {
+  justify-self: end;
+}

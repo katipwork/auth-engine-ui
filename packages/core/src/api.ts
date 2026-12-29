@@ -183,6 +183,8 @@ export interface components {
             reason: string;
         };
         SignInOptions: {
+            /** @enum {string} */
+            browser_settings: "disabled" | "enabled";
             sign_up: components["schemas"]["SignUpMode"];
             email_code_sign_in: components["schemas"]["EmailCodeSignInMode"];
             identifier_kinds: components["schemas"]["IdentifierKind"][];
@@ -219,9 +221,9 @@ export interface components {
         CaptchaOperation: "registration" | "new_code" | "sign_in_code" | "reset_request";
         BrowserFlow: {
             /** @enum {string} */
-            kind: "sign_in" | "sign_up" | "password_reset" | "invitation";
+            kind: "sign_in" | "sign_up" | "password_reset" | "invitation" | "settings";
             /** @enum {string} */
-            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits";
+            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits" | "settings";
             methods: components["schemas"]["BrowserFlowMethod"][];
             providers?: components["schemas"]["SignInOptionsProvider"][];
             action: string;
@@ -232,7 +234,7 @@ export interface components {
             signed_in_url?: string;
             password_reset_url?: string;
             /** @enum {string} */
-            notice?: "password_changed" | "password_set";
+            notice?: "password_changed" | "password_set" | "saved";
             client?: {
                 client_name: string;
             };

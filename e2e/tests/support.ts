@@ -76,3 +76,11 @@ export function listsTraits() {
 }
 
 export const needsTraits = 'auth-engine 0.6.0 or newer lists the fields of Traits';
+
+/** Whether auth-engine has the setting-flow, from 0.7.0 on. */
+export function listsSettings() {
+  const [major, minor] = env('E2E_AUTH_ENGINE_RELEASE').split('.').map(Number);
+  return major! > 0 || minor! >= 7;
+}
+
+export const needsSettings = 'auth-engine 0.7.0 or newer has the setting-flow';
