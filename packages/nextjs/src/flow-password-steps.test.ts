@@ -6,7 +6,7 @@ const look = {} as Parameters<typeof drawPasswordStep>[1];
 
 const flow = (step: string, ...methods: string[]) =>
   ({
-    kind: 'password_reset',
+    kind: 'recovery',
     step,
     methods: methods.map((method) => ({ method, fields: [] })),
   }) as unknown as BrowserFlow;

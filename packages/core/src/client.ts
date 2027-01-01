@@ -4,10 +4,7 @@ import type { ConsentRequest, OwnUser } from './consent.js';
 import type { LogoutRequest } from './sign-out.js';
 
 export type SessionDetails = components['schemas']['SessionDetails'];
-type Options = components['schemas']['SignInOptions'];
-/** An auth-engine older than 0.7.0 says nothing of `browser_settings`. */
-export type SignInOptions = Omit<Options, 'browser_settings'> &
-  Partial<Pick<Options, 'browser_settings'>>;
+export type SignInOptions = components['schemas']['SignInOptions'];
 
 /** As much of `fetch` as the client uses. The caller adds what its own platform needs. */
 export type Fetch = (
@@ -129,8 +126,7 @@ export function createClient({ baseUrl, headers, fetch }: ClientSettings) {
       return answer as unknown as BrowserFlow;
     },
     /**
-     * Whether auth-engine has Browser Flows, which it has from 0.5.0 on, asked without beginning
-     * one: there is no flow of this id, and an auth-engine without them has no such path.
+     * Whether auth-engine has Browser Flows, asked without beginning one: there is no flow of this id, and an auth-engine without them has no such path.
      */
     async hasBrowserFlows(tenantId: string): Promise<boolean> {
       const none = 'flw_00000000000000000000000000';

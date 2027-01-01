@@ -40,7 +40,7 @@ export async function setupConsent(
     secret: asked.client_secret,
   });
   const origin = await site(main, 'everything');
-  await main.configure({ browser_password_reset_url: `${origin}/forgot-password` });
+  await main.configure({ browser_recovery_url: `${origin}/forgot-password` });
 
   // With a second step between the first and the consent page: a Second Factor for every account,
   // and a phone number.
@@ -54,6 +54,11 @@ export async function setupConsent(
   });
   await register(second, 'Club', { scope: ['openid', 'email'], skip_consent: false });
   const secondOrigin = await site(second, 'everything', { EXAMPLE_DEFAULT_COUNTRY: 'TH' });
+
+  // One for the tests of a Recovery, which change its `second_factor_policy`.
+  const recovery = await tenant({ second_factor_policy: 'required' });
+  await register(recovery, 'Vault');
+  const recoveryOrigin = await site(recovery, 'everything');
 
   // One whose `allowed_urls` do not list the origin of its pages.
   const unlisted = await tenant();
@@ -70,6 +75,8 @@ export async function setupConsent(
     E2E_CONSENT_AUTHJS_URL: authjs.origin,
     E2E_CONSENT_SECOND_URL: secondOrigin,
     E2E_CONSENT_SECOND_SECRET_KEY: second.secretKey,
+    E2E_CONSENT_RECOVERY_URL: recoveryOrigin,
+    E2E_CONSENT_RECOVERY_KEYS: JSON.stringify([recovery.publishableKey, recovery.secretKey]),
     E2E_CONSENT_UNLISTED_SECRET_KEY: unlisted.secretKey,
   });
 }

@@ -40,6 +40,8 @@ export async function setupFlowSecondStep(
     ],
     // An email address, of people who have a number only.
     FLOW_NEEDS_EMAIL: [{ required_identifier_kinds: ['email'], ...phones }, 'needs-email'],
+    // Of a Recovery. Its tests change its configuration, one at a time, and set it back.
+    FLOW_RECOVERY: [{ second_factor_policy: 'required', ...phones }, 'recovery'],
     // One whose Second Factor a test turns off.
     FLOW_CLOSING: [{ second_factor_policy: 'required' }, 'second-closing'],
     // A name that is long in an otpauth address, since every Thai letter is nine characters there.

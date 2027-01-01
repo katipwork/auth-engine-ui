@@ -292,7 +292,7 @@ const isTrait = (field: Field): field is Field & { trait: Trait } =>
 
 /**
  * The fields of Traits of one way of a flow, in the order of the flow. None where auth-engine
- * lists none, as before 0.6.0.
+ * lists none.
  */
 export function traitFieldsOf(
   flow: BrowserFlow,

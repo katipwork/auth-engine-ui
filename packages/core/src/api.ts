@@ -221,9 +221,9 @@ export interface components {
         CaptchaOperation: "registration" | "new_code" | "sign_in_code" | "reset_request";
         BrowserFlow: {
             /** @enum {string} */
-            kind: "sign_in" | "sign_up" | "password_reset" | "invitation" | "settings";
+            kind: "sign_in" | "sign_up" | "recovery" | "invitation" | "settings";
             /** @enum {string} */
-            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "password_reset" | "link_sent" | "new_password" | "link_over" | "second_factor" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits" | "settings";
+            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "recovery" | "link_sent" | "new_password" | "link_over" | "second_factor" | "recovery_choice" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits" | "settings";
             methods: components["schemas"]["BrowserFlowMethod"][];
             providers?: components["schemas"]["SignInOptionsProvider"][];
             action: string;
@@ -232,7 +232,7 @@ export interface components {
             sign_up_url?: string;
             sign_in_url?: string;
             signed_in_url?: string;
-            password_reset_url?: string;
+            recovery_url?: string;
             /** @enum {string} */
             notice?: "password_changed" | "password_set" | "saved";
             client?: {
@@ -257,7 +257,7 @@ export interface components {
         BrowserFlowMethod: {
             unavailable?: components["schemas"]["BrowserFlowUnavailable"];
             /** @enum {string} */
-            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider" | "traits";
+            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider" | "traits" | "new_second_factor" | "keep_second_factor" | "remove_second_factor";
             fields: components["schemas"]["BrowserFlowField"][];
         };
         BrowserFlowUnavailable: {

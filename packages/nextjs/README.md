@@ -32,6 +32,29 @@ to auth-engine.
 | 0.1.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab)                                                            |
 | 0.2.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab); 0.6.0: [Traits](#a-name-a-date-of-birth-and-other-traits) |
 | 0.3.0                  | 0.5.0              | the same, and 0.7.0: [changing them](#changing-them-later)                                                 |
+| 0.4.0                  | 0.10.0             |                                                                                                            |
+
+0.1.0 to 0.3.0 work with auth-engine before 0.10.0 only: 0.10.0 renamed the flow of a forgotten
+password and changed what a Recovery Code does.
+
+## Upgrading to 0.4.0
+
+Upgrade auth-engine to 0.10.0 and this library together. Between the two upgrades a forgotten
+password and a Recovery Code do not work, and the rest does.
+
+| Before                                            | Now                    |
+| ------------------------------------------------- | ---------------------- |
+| `<ForgotPassword />`                              | `<Recovery />`         |
+| `auth.passwordResetUrl()`                         | `auth.recoveryUrl()`   |
+| the Tenant's setting `browser_password_reset_url` | `browser_recovery_url` |
+
+The path of your page, such as `/forgot-password`, is your own and can stay. If your application
+reads flows with `@katipwork/auth-engine-core` itself, `beginPasswordResetUrl` is now
+`beginRecoveryUrl` and `resetFlowErrorMessage` is now `recoveryFlowErrorMessage`.
+
+A Recovery Code no longer signs a person in by itself: they then choose what becomes of their
+authenticator app. New codes have fifteen characters, and those of ten that people already hold go
+on working.
 
 ## A sign-in on `localhost`
 
@@ -55,7 +78,7 @@ AUTH_ENGINE_MASTER_KEYS=$(openssl rand -base64 32)
 AUTH_ENGINE_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 EOF
 
-IMAGE=ghcr.io/katipwork/auth-engine:0.7.0
+IMAGE=ghcr.io/katipwork/auth-engine:0.10.0
 docker run --rm --network auth-engine --env-file auth-engine.env $IMAGE migrate
 docker run -d --name auth-engine --network auth-engine -p 127.0.0.1:8080:8080 \
   --env-file auth-engine.env $IMAGE serve
@@ -269,11 +292,10 @@ browser to begin one. The invitation page is the exception: it begins none.
 ### A second tab
 
 A person may have the sign-in or the sign-up page open in two tabs and sign in in one of them.
-**With auth-engine 0.5.1 or newer**, reloading the other tab takes them where that tab was headed,
+Reloading the other tab takes them where that tab was headed,
 or back to the application that sent them, and they do not see its form again. auth-engine makes
 the choice, and you set nothing up. The form stays if they have been signed out again, or if the
-application wants a newer sign-in than the one they have. With 0.5.0 the other tab shows its form
-as before.
+application wants a newer sign-in than the one they have.
 
 ### Signing up
 
@@ -313,9 +335,7 @@ or number is proved before the person is signed in.
 ### A name, a date of birth and other Traits
 
 A Tenant describes what it keeps about its users, the **Traits**, with a JSON Schema. `<SignUp />`
-draws a field for each, and you write no field in your application. **This needs version 0.2.0 of
-this library or newer, and auth-engine 0.6.0 or newer.** With an older auth-engine the page is as
-before: where the schema requires a Trait, no registration passes, and your server's log says why.
+draws a field for each, and you write no field in your application.
 
 Set the schema with the Secret Key, from your own machine or your backend. `$API` and `$SECRET_KEY`
 are those of [step 2](#2-make-a-tenant).
@@ -415,9 +435,8 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 }
 ```
 
-Tenant setting: `browser_settings_url`. **This needs version 0.3.0 of this library or newer, and
-auth-engine 0.7.0 or newer.** With an older auth-engine, or without the setting, the page says that
-changing details is not available, and your server's log says which of the two it is.
+Tenant setting: `browser_settings_url`. Without the setting, the page says that changing details is
+not available, and your server's log says why.
 
 A signed-in person changes their `user_managed` Traits there and stays on the page. Somebody who is
 not signed in is asked to sign in first, and comes back. To link to it:
@@ -451,15 +470,15 @@ The fields, their look and the words of `traits` are those of the sign-up, with 
 
 ```tsx
 // app/forgot-password/page.tsx
-import { ForgotPassword, type SearchParams } from '@katipwork/auth-engine-nextjs';
+import { Recovery, type SearchParams } from '@katipwork/auth-engine-nextjs';
 import { auth } from '@/auth';
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
-  return <ForgotPassword auth={auth} searchParams={searchParams} />;
+  return <Recovery auth={auth} searchParams={searchParams} />;
 }
 ```
 
-Tenant setting: `browser_password_reset_url`. The Tenant needs a sender for email.
+Tenant setting: `browser_recovery_url`. The Tenant needs a sender for email.
 
 - The one page asks for the link and, once it is opened, takes the new password. Then the person is
   on the sign-in page, which says so, and every Session they had has ended.
@@ -512,13 +531,24 @@ No page to add either. After the first step `<SignIn />` asks for what the accou
 | The Tenant sets                        | What the person is asked for                                               |
 | -------------------------------------- | -------------------------------------------------------------------------- |
 | `second_factor_policy: "required"`     | to add an authenticator app: a QR code and its key, then 10 Recovery Codes |
-| (an account that has a Second Factor)  | a code of the app, or a Recovery Code                                      |
+| (an account that has a Second Factor)  | a code of the app, or a Recovery Code and then what becomes of the app     |
 | `required_identifier_kinds: ["phone"]` | a phone number that the account lacks, and the code sent to it             |
 | `required_identifier_kinds: ["email"]` | the same for an email address                                              |
 
 A kind has to be in `identifier_kinds` too, and needs a sender. Where somebody else holds the
 address or number that is typed, no code is sent to it, and the page does not say so. A sign-in that
 waits at this step ends after ten minutes or five wrong codes, and the first step says so.
+
+A Recovery Code is for a person who has lost their app. It is spent, auth-engine sends them an
+email about it where their account has an address, and no Session starts until they choose:
+
+| Choice                          | Offered                             | What follows                                    |
+| ------------------------------- | ----------------------------------- | ----------------------------------------------- |
+| Set up a new authenticator app  | `second_factor_policy` is not `off` | a new QR code, then 10 new Recovery Codes       |
+| Stop using an authenticator app | `second_factor_policy` is `off`     | the Second Factor is removed                    |
+| Keep the app I have             | always                              | one new Recovery Code in place of the one spent |
+
+A person who leaves before choosing has still spent the code.
 
 - The QR code is an SVG drawn by your server, so its secret goes to no other service.
 - The secret and the Recovery Codes are in the HTML of their page, and in the data that React sends
@@ -571,7 +601,7 @@ ahead begins flows, and auth-engine limits how many an address may begin.
 <a href={auth.signInUrl({ returnTo: 'https://app.example.com/cart', language: 'th' })}>Sign in</a>
 ```
 
-`auth.signUpUrl()` and `auth.passwordResetUrl()` take the same. `returnTo` is where the person goes
+`auth.signUpUrl()` and `auth.recoveryUrl()` take the same. `returnTo` is where the person goes
 once signed in. It has to be one of the Tenant's `allowed_urls`, in full, and without it they go to
 `browser_default_return_url`.
 
@@ -870,8 +900,8 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the setting that names the page, and that `/v1/` on your origin reaches auth-engine, with `AUTH_ENGINE_TRUSTED_PROXIES` set |
 | every page "has expired"                       | one origin, HTTPS (or `localhost`), cookies, and that `tenantId` and `publishableKey` are of one Tenant                                                               |
-| "Changing your details is not available"       | your server's log: the setting `browser_settings_url`, or an auth-engine older than 0.7.0, which the log names                                                        |
-| "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine older than 0.5.0, which the log names                        |
+| "Changing your details is not available"       | your server's log: the setting `browser_settings_url`                                                                                                                 |
+| "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine with no Browser Flows, which the log says                    |
 | the error page                                 | your server's log: such as a `returnTo` that is not in `allowed_urls`                                                                                                 |
 
 Licence: Apache-2.0. See [the repository](https://github.com/katipwork/auth-engine-ui).

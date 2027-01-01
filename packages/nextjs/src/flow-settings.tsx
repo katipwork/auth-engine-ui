@@ -39,11 +39,10 @@ const notAvailable = (look: Look, language: Language) => (
 // What keeps the setting-flow from being begun, of what the Tenant says.
 function unset({ browser_settings: setting }: SignInOptions) {
   if (setting === 'enabled') return undefined;
-  return setting === undefined
-    ? 'auth-engine does not know the setting-flow. `<Settings />` needs auth-engine 0.7.0 or ' +
-        'newer.'
-    : 'The Tenant has not set up the setting-flow. Set its `browser_settings_url` to the ' +
-        'address of the page with `<Settings />`, with `browser_flows` `enabled`.';
+  return (
+    'The Tenant has not set up the setting-flow. Set its `browser_settings_url` to the ' +
+    'address of the page with `<Settings />`, with `browser_flows` `enabled`.'
+  );
 }
 
 const settingsPage: Entry = {

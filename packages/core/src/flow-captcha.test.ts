@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserFlow } from './browser-flow.js';
 import { captchaFlowError, flowCaptchaMessages, withoutGuarded } from './flow-captcha.js';
 import { codeFlowError, flowWayOf, flowWays, isPersonsError } from './flow-codes.js';
-import { resetFlowErrorMessage } from './password-flow.js';
+import { recoveryFlowErrorMessage } from './password-flow.js';
 import { signUpFlowError } from './flow-sign-up.js';
 
 const guard = [{ name: 'cf-turnstile-response', required: true }];
@@ -42,7 +42,7 @@ describe('what was wrong with the check', () => {
       expect(words).toBeDefined();
       expect(codeFlowError({ code }, 'credentials', language)).toEqual({ message: words });
       expect(codeFlowError({ code }, 'code', language)).toEqual({ message: words });
-      expect(resetFlowErrorMessage({ code }, language, 8)).toBe(words);
+      expect(recoveryFlowErrorMessage({ code }, language, 8)).toBe(words);
       expect(signUpFlowError(flow({ step: 'sign_up', language, error: { code } }), 8)).toEqual({
         message: words,
       });

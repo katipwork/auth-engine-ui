@@ -69,7 +69,7 @@ export function RecoveryFlowForm({
           autoCapitalize="characters"
           spellCheck={false}
           required
-          pattern="[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}"
+          pattern="\s*[A-Za-z0-9]{5}[\s\-]?[A-Za-z0-9]{5}([\s\-]?[A-Za-z0-9]{5})?\s*"
           title={own.enterRecoveryCode}
           autoFocus={error !== undefined || describedBy !== undefined}
           aria-invalid={said ? true : undefined}
@@ -209,12 +209,18 @@ export function RecoveryCodesForm({
   action,
   csrfToken,
   from,
-}: Posted & { from: string }) {
+  one,
+}: Posted & {
+  from: string;
+  /** Whether there is a single code, which the words are then of. */
+  one: boolean;
+}) {
   const ready = useReady();
   const [unsaved, setUnsaved] = useState(false);
   const [copied, copy] = useCopy(() => codesIn(from));
   const id = useId();
   const own = secondStepMessages[language];
+  const failed = one ? own.newCodeCopyFailed : own.copyFailed;
 
   // A file made in the browser, with no request.
   const download = () => {
@@ -247,7 +253,7 @@ export function RecoveryCodesForm({
             </button>
           </div>
           <div className="ae-notice" role="status">
-            {copied === undefined ? null : copied ? own.copied : own.copyFailed}
+            {copied === undefined ? null : copied ? own.copied : failed}
           </div>
         </>
       ) : null}
@@ -268,11 +274,11 @@ export function RecoveryCodesForm({
               aria-describedby={unsaved ? `${id}error` : undefined}
               onChange={() => setUnsaved(false)}
             />
-            <span>{own.saved}</span>
+            <span>{one ? own.newCodeSaved : own.saved}</span>
           </label>
           {unsaved ? (
             <span className="ae-field-error" id={`${id}error`}>
-              {own.tickSaved}
+              {one ? own.newCodeTickSaved : own.tickSaved}
             </span>
           ) : null}
         </div>

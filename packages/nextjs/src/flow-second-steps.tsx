@@ -1,5 +1,5 @@
-// The steps of the second step, server side: `second_factor`, `enrolment`, `recovery_codes`,
-// `identifier` and `identifier_code`. They are of a flow of any kind.
+// The steps of the second step, server side: `second_factor`, `recovery_choice`, `enrolment`,
+// `recovery_codes`, `identifier`, `identifier_code` and `traits`. They are of a flow of any kind.
 import {
   messages,
   secondStepFlowError,
@@ -8,6 +8,7 @@ import {
   traitFieldsOf,
   type BrowserFlow,
   type PhoneCountry,
+  type RecoveryChoice,
   type TraitWords,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
@@ -52,6 +53,8 @@ export function drawSecondStep(
   switch (flow.step) {
     case 'second_factor':
       return <SecondFactor flow={flow} look={look} query={query} />;
+    case 'recovery_choice':
+      return <Choice flow={flow} look={look} />;
     case 'enrolment':
       return <Enrolment flow={flow} look={look} />;
     case 'recovery_codes':
@@ -189,10 +192,62 @@ function SecondFactor({ flow, look, query }: Step & { query: Query }) {
   );
 }
 
+const isChoice = (method: string): method is RecoveryChoice =>
+  ['new_second_factor', 'keep_second_factor', 'remove_second_factor'].includes(method);
+
+// What a person who gave a Recovery Code does about their app: a form for each way, in the order
+// of the flow, and the first as the main thing to do.
+function Choice({ flow, look }: Step) {
+  const { language, action, csrf_token: csrfToken } = flow;
+  const own = secondStepMessages[language];
+  drawnWays(flow, [
+    'new_second_factor',
+    'keep_second_factor',
+    'remove_second_factor',
+    'start_over',
+    'cancel',
+  ]);
+  const said = wrong(flow, 'code');
+  return (
+    <Screen
+      flow={flow}
+      look={look}
+      heading={own.choiceHeading}
+      lead={own.choiceLead}
+      said={said}
+      field={false}
+    >
+      <div className="ae-choices">
+        {flow.methods
+          .map(({ method }) => method)
+          .filter(isChoice)
+          .map((method, at) => (
+            <FlowForm key={method} action={action} csrfToken={csrfToken} method={method}>
+              {/* The line is a part of the button's name, as all of what it shows has to be. */}
+              <FlowSubmit
+                className={at === 0 ? 'ae-submit ae-choice' : 'ae-submit ae-choice ae-plain'}
+              >
+                <span>{own.choices[method].name}</span> <small>{own.choices[method].line}</small>
+              </FlowSubmit>
+            </FlowForm>
+          ))}
+      </div>
+      <BackToSignIn flow={flow} />
+    </Screen>
+  );
+}
+
 function Enrolment({ flow, look }: Step) {
   const { language, action, csrf_token: csrfToken, secret = '', otpauth_url: url = '' } = flow;
   const own = secondStepMessages[language];
-  drawnWays(flow, ['confirm', 'start_over', 'cancel']);
+  const ways = drawnWays(flow, ['confirm', 'keep_second_factor', 'start_over', 'cancel']);
+  // Chosen after a Recovery Code: this app takes the place of the one before.
+  const replaces = ways.has('keep_second_factor');
+  const keep = replaces ? (
+    <FlowForm action={action} csrfToken={csrfToken} method="keep_second_factor">
+      <FlowSubmit className="ae-link">{own.keepInstead}</FlowSubmit>
+    </FlowForm>
+  ) : null;
   const said = wrong(flow, 'code');
   // Nothing can be confirmed any more, so nothing is shown to scan or to type.
   const gone = ['no_enrolment', 'second_factor_disabled'].includes(flow.error?.code ?? '');
@@ -201,13 +256,16 @@ function Enrolment({ flow, look }: Step) {
     <Screen
       flow={flow}
       look={look}
-      heading={own.enrolHeading}
-      lead={own.enrolLead(look.appName)}
+      heading={replaces ? own.replaceHeading : own.enrolHeading}
+      lead={replaces ? own.replaceLead : own.enrolLead(look.appName)}
       said={said}
       field={!gone}
     >
       {gone ? (
-        <BackToSignIn flow={flow} className="ae-submit" />
+        // With the app to keep, going back is one of two ways and not the only one.
+        <BackToSignIn flow={flow} className={replaces ? 'ae-link' : 'ae-submit'}>
+          {keep}
+        </BackToSignIn>
       ) : (
         <>
           <div className="ae-enrolment">
@@ -233,7 +291,7 @@ function Enrolment({ flow, look }: Step) {
             error={said.underField}
             describedBy={said.overForm ? 'flow-message' : undefined}
           />
-          <BackToSignIn flow={flow} />
+          <BackToSignIn flow={flow}>{keep}</BackToSignIn>
         </>
       )}
       <NotBroughtBack />
@@ -247,16 +305,18 @@ function RecoveryCodes({ flow, look }: Step) {
   const own = secondStepMessages[language];
   drawnWays(flow, ['continue']);
   const said = wrong(flow, 'code');
+  // One code is the one made for a person who kept their app after a Recovery Code.
+  const one = codes.length === 1;
   return (
     <Screen
       flow={flow}
       look={look}
-      heading={own.codesHeading}
-      lead={own.codesLead}
+      heading={one ? own.newCodeHeading : own.codesHeading}
+      lead={one ? own.newCodeLead : own.codesLead}
       said={said}
       field={false}
     >
-      <ul className="ae-codes" id="flow-codes">
+      <ul className={one ? 'ae-codes ae-one' : 'ae-codes'} id="flow-codes">
         {/* By their place, so that no code is in the tree that a tool may collect. */}
         {codes.map((code, at) => (
           <li key={at}>{code}</li>
@@ -267,6 +327,7 @@ function RecoveryCodes({ flow, look }: Step) {
         action={action}
         csrfToken={csrfToken}
         from="flow-codes"
+        one={one}
       />
       <NotBroughtBack />
     </Screen>

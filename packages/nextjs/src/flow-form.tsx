@@ -121,7 +121,12 @@ export function FlowSubmit({
 }: {
   children: ReactNode;
   /** `ae-link` where it is not the main thing to do on the screen. */
-  className?: 'ae-submit' | 'ae-link' | 'ae-second ae-provider';
+  className?:
+    | 'ae-submit'
+    | 'ae-link'
+    | 'ae-second ae-provider'
+    | 'ae-submit ae-choice'
+    | 'ae-submit ae-choice ae-plain';
   /** Sent with the form where this button is the one pressed. */
   name?: string;
   value?: string;

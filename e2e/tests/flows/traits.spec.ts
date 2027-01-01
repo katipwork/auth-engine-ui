@@ -1,21 +1,11 @@
 // The fields of a Tenant's Traits: at signing up, and after a sign-in of somebody who lacks a
-// required one. Against auth-engine 0.6.0 or newer.
+// required one.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { newPhone } from '../second-factor.js';
-import {
-  alert,
-  env,
-  listsTraits,
-  message,
-  needsTraits,
-  notAvailable as cannotSignIn,
-  targetSize,
-} from '../support.js';
+import { alert, env, message, notAvailable as cannotSignIn, targetSize } from '../support.js';
 import { expectLogged, password, submit, test } from './support.js';
-
-test.skip(() => !listsTraits(), needsTraits);
 
 type Tenant = 'NAMES' | 'KINDS' | 'LIST';
 

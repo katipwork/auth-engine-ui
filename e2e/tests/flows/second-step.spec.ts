@@ -1,9 +1,7 @@
 // The second step of a Browser Flow, against a released auth-engine: a Second Factor, an
 // Enrolment with its Recovery Codes, and an Identifier that is missing.
-import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
   api,
   enrolledUser,
@@ -16,76 +14,31 @@ import {
   wrongTotp,
 } from '../second-factor.js';
 import { brandName } from '../../stack/flows.js';
-import type { Tenant } from '../second-factor.js';
-import { alert, env, message, targetSize } from '../support.js';
+import { alert, env, message } from '../support.js';
+import {
+  axe,
+  button,
+  codeField,
+  codesOf,
+  confirm,
+  expectNotStored,
+  heading,
+  logOf,
+  originOf,
+  ready,
+  screen,
+  secretOf,
+  signedIn,
+  signInTo,
+} from './second-step-support.js';
 import { expectLogged, password, submit, test, userOf } from './support.js';
 
-const sessionCookie = '__Host-auth_engine_session';
 const ended = 'This sign-in has ended. Sign in again';
 // The flow does not say which of the two forms a refused code was typed in.
 const refused = 'That code was not accepted. Try again';
 
-const originOf = (tenant: Tenant) => env(`E2E_${tenant}_URL`);
-const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const codeField = (page: Page) => page.getByLabel('6-digit code');
-const cookieNames = async (page: Page) => (await page.context().cookies()).map(({ name }) => name);
 const kept = (page: Page) =>
   page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('ae-')));
-/** Fails when the page scrolls sideways in a window of 320px. */
-async function fits(page: Page) {
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 320, height: size.height });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
-  await page.setViewportSize(size);
-}
-
-/**
- * That the screen fits in 320px and, in both themes, passes axe, which is a script of the page and
- * so runs only where the page takes one.
- */
-async function axe(page: Page) {
-  await fits(page);
-  await page.locator('html').evaluate((html) => html.setAttribute('data-ae-theme', 'system'));
-  for (const colorScheme of ['dark', 'light'] as const) {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
-    const results = await new AxeBuilder({ page })
-      .options(targetSize)
-      .include('.ae-root')
-      .analyze();
-    expect(results.violations).toEqual([]);
-  }
-}
-
-/** A form that the script has taken over says for itself what is missing in it. */
-async function ready(page: Page) {
-  await expect(page.locator('form[novalidate]').first()).toBeVisible();
-}
-
-async function screen(page: Page, name: string) {
-  await expect(heading(page, name)).toBeVisible();
-  await ready(page);
-}
-
-/** From the password to whatever the account is asked for next. */
-async function signInTo(page: Page, tenant: Tenant, email: string) {
-  await page.goto(`${originOf(tenant)}/login`);
-  await expect(page).toHaveURL(/\/login\?flow=flw_/);
-  await expect(page.locator('.ae-show')).toBeVisible();
-  await submit(page, email);
-}
-
-async function confirm(page: Page, code: string, field = codeField(page)) {
-  await field.fill(code);
-  await button(page, 'Confirm').click();
-}
-
-const secretOf = (page: Page) => page.locator('.ae-secret').textContent() as Promise<string>;
-const codesOf = (page: Page) => page.locator('.ae-codes li').allTextContents();
 
 async function enrol(page: Page) {
   await screen(page, 'Add an authenticator app');
@@ -99,19 +52,6 @@ async function goOn(page: Page) {
   await page.getByLabel('I have saved these codes').check();
   await button(page, 'Continue').click();
 }
-
-async function signedIn(page: Page, tenant: Tenant) {
-  await expect(page).toHaveURL(`${originOf(tenant)}/account`);
-  expect(await cookieNames(page)).toContain(sessionCookie);
-}
-
-/** The server said so of the page that is shown. */
-async function expectNotStored(page: Page) {
-  const response = await page.reload();
-  expect(response!.headers()['cache-control']).toContain('no-store');
-}
-
-const logOf = (application: string) => readFile(join(env('E2E_FLOWS_LOGS'), application), 'utf8');
 
 test('an Enrolment shows a QR code and its key, and confirms them', async ({ page }) => {
   const { email } = await newUser('FLOW_SECOND');
@@ -292,7 +232,9 @@ test('a Second Factor is asked for, by a code of the app or a Recovery Code', as
   await expect(codeField(page)).toHaveValue('');
   await axe(page);
 
-  await page.getByRole('link', { name: 'Use a recovery code instead' }).click();
+  await page
+    .getByRole('link', { name: 'Lost your authenticator app? Use a recovery code' })
+    .click();
   await screen(page, 'Use a recovery code');
   await expect(heading(page, 'Use a recovery code')).toBeFocused();
   await expect(alert(page)).toHaveText('');
@@ -302,12 +244,15 @@ test('a Second Factor is asked for, by a code of the app or a Recovery Code', as
   await screen(page, 'Confirm it is you');
   await expect(alert(page)).toHaveText(refused);
 
-  await page.getByRole('link', { name: 'Use a recovery code instead' }).click();
+  await page
+    .getByRole('link', { name: 'Lost your authenticator app? Use a recovery code' })
+    .click();
   await screen(page, 'Use a recovery code');
   // As somebody types it: the script writes it as auth-engine takes it.
   const code = user.recoveryCodes[0]!;
   await confirm(page, ` ${code.toLowerCase().replace('-', ' ')}`, field);
-  await signedIn(page, 'FLOW_SECOND');
+  // It signs nobody in by itself: what becomes of the app is asked first.
+  await expect(heading(page, 'Your recovery code was accepted')).toBeVisible();
 });
 
 test('a code of the app with a space in it is taken', async ({ page }) => {

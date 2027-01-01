@@ -29,7 +29,7 @@ export const passwordFlowMessages: Record<Language, PasswordFlowMessages> = {
  * What was wrong the last time, at a step of a forgotten password or of an invitation.
  * `minPasswordLength` is that of the field of the flow.
  */
-export function resetFlowErrorMessage(
+export function recoveryFlowErrorMessage(
   error: BrowserFlowError,
   language: Language,
   minPasswordLength: number,

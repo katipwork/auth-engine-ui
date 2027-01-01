@@ -49,12 +49,7 @@ export async function setupFlowSignUp(
     CLOSING: { log: 'sign-up-closing', configuration: {} },
     // A Second Factor for every account.
     SECOND: { log: 'sign-up-second', configuration: { second_factor_policy: 'required' } },
-    // A required Trait that the User manages, and one that only the backend can give.
-    TRAIT: {
-      log: 'sign-up-trait',
-      configuration: ways,
-      traits: { schema: required('full_name'), user_managed: ['full_name'] },
-    },
+    // A required Trait that only the backend can give.
     TRAIT_UNMANAGED: {
       log: 'sign-up-trait-unmanaged',
       configuration: {},

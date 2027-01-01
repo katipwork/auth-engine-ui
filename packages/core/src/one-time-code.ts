@@ -17,8 +17,11 @@ export function readCode(typed: string): string | undefined {
   return /^[0-9]{6}$/.test(code) ? code : undefined;
 }
 
-/** A Recovery Code, `XXXXX-XXXXX`, with or without the hyphen and in either case. */
+/**
+ * A Recovery Code, `XXXXX-XXXXX-XXXXX` or an older one of ten characters, `XXXXX-XXXXX`, with or
+ * without the hyphens and in either case.
+ */
 export function readRecoveryCode(typed: string): string | undefined {
   const code = asciiDigits(typed).replace(/[\s\p{Pd}]/gu, '');
-  return /^[A-Za-z0-9]{10}$/.test(code) ? code : undefined;
+  return /^(?:[A-Za-z0-9]{10}|[A-Za-z0-9]{15})$/.test(code) ? code : undefined;
 }

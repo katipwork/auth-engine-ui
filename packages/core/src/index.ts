@@ -13,13 +13,17 @@ export { readCode, readRecoveryCode } from './one-time-code.js';
 export { checkNewPassword, isPasswordRefusal, type PasswordRefusal } from './new-password.js';
 export type { PasswordMessages } from './password-messages.js';
 export { isPhoneCountry, loadNumbering, toPhoneNumber, type PhoneCountry } from './phone.js';
-export { secondStepMessages, type SecondStepMessages } from './second-step-messages.js';
+export {
+  secondStepMessages,
+  type RecoveryChoice,
+  type SecondStepMessages,
+} from './second-step-messages.js';
 export { signUpMessages, type SignUpMessages } from './sign-up-messages.js';
 export { passwordResetMessages, type PasswordResetMessages } from './password-reset-messages.js';
-export { passwordFlowMessages, resetFlowErrorMessage } from './password-flow.js';
+export { passwordFlowMessages, recoveryFlowErrorMessage } from './password-flow.js';
 export type { PasswordFlowMessages } from './password-flow.js';
 export {
-  beginPasswordResetUrl,
+  beginRecoveryUrl,
   beginSettingsUrl,
   beginSignInUrl,
   beginSignUpUrl,

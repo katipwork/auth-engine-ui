@@ -6,18 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { totp } from '../second-factor.js';
-import {
-  env,
-  listsSettings,
-  listsTraits,
-  message,
-  needsTraits,
-  record,
-  expectNoToken,
-  needsSecondTab,
-  needsSettings,
-  sendsOnASecondTab,
-} from '../support.js';
+import { env, message, record, expectNoToken } from '../support.js';
 import { hydrated, password, ready, submit, submitButton, test } from '../flows/support.js';
 
 const site = () => env('E2E_CACHE_URL');
@@ -113,7 +102,6 @@ test('a person signs in with a password, and nothing of it is kept', async ({ pa
 
 // The redirect is made inside the `<Suspense>` of the page, once the answer has begun.
 test('a tab of a browser that has signed in in another goes on', async ({ page, context }) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const address = await user();
   const other = await context.newPage();
   await begin(other);
@@ -124,23 +112,6 @@ test('a tab of a browser that has signed in in another goes on', async ({ page, 
   await other.reload();
 
   await expect(account(other)).toBeVisible();
-});
-
-test('with 0.5.0 a tab of a browser that has signed in in another keeps its form', async ({
-  page,
-  context,
-}) => {
-  test.skip(sendsOnASecondTab(), 'auth-engine 0.5.0 only');
-  const address = await user();
-  const other = await context.newPage();
-  await begin(other);
-  await begin(page);
-  await submit(page, address);
-  await expect(account(page)).toBeVisible();
-
-  await other.reload();
-
-  await expect(submitButton(other)).toBeVisible();
 });
 
 test('the page of the application that needs somebody signed in sends nobody else on', async ({
@@ -205,6 +176,39 @@ test('a second step is set up, inside the card', async ({ page }) => {
   await expect(page.locator('.ae-card .ae-codes')).toBeVisible();
 });
 
+test('a Recovery Code leads to the choice and one new code, inside the card', async ({ page }) => {
+  const address = await user({ password }, 'E2E_CACHE_SECOND_SECRET_KEY');
+  await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
+  await expect(submitButton(page)).toBeVisible();
+  await ready(page);
+  await submit(page, address);
+  const secret = (await page.locator('.ae-card .ae-secret').textContent())!.replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  await button(page, 'Confirm').click();
+  const code = (await page.locator('.ae-card .ae-codes li').first().textContent())!;
+  await page.getByLabel('I have saved these codes').check();
+  await button(page, 'Continue').click();
+  await expect(account(page)).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
+  await expect(submitButton(page)).toBeVisible();
+  await ready(page);
+  await submit(page, address);
+  await link(page, 'Lost your authenticator app? Use a recovery code').click();
+  await page.getByLabel('Recovery code').fill(code);
+  await button(page, 'Confirm').click();
+
+  await expect(heading(page)).toHaveText('Your recovery code was accepted');
+  await inPlace(page);
+  expect((await page.reload())!.headers()['cache-control']).toContain('no-store');
+  await page.getByRole('button', { name: /^Keep the app I have/ }).click();
+  await expect(heading(page)).toHaveText('Keep your new recovery code');
+  await expect(page.locator('.ae-card .ae-codes li')).toHaveCount(1);
+  await inPlace(page);
+  expect((await page.reload())!.headers()['cache-control']).toContain('no-store');
+});
+
 test('a person signs up, and confirms the address', async ({ page }) => {
   const address = newEmail();
   await begin(page, '/signup');
@@ -221,7 +225,6 @@ test('a person signs up, and confirms the address', async ({ page }) => {
 
 // A page that is larger than React sends in one part.
 test('a sign-up page with many fields of Traits takes them all', async ({ page }) => {
-  test.skip(!listsTraits(), needsTraits);
   const address = newEmail();
   await begin(page, '/signup');
 
@@ -385,7 +388,6 @@ test('a strict style-src leaves the page as it is', async ({ page }) => {
 });
 
 test('a person changes a detail, on a page that is sent in one piece', async ({ page }) => {
-  test.skip(!listsSettings(), needsSettings);
   const address = await user();
   await begin(page);
   await submit(page, address);

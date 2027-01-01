@@ -3,20 +3,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { breachedPassword } from '../../stack/flow-sign-up.js';
 import { newPhone, newPhoneUser, newUser, totp } from '../second-factor.js';
-import {
-  alert,
-  env,
-  expectNoToken,
-  listsTraits,
-  message,
-  needsTraits,
-  record,
-  targetSize,
-} from '../support.js';
+import { alert, env, expectNoToken, message, record, targetSize } from '../support.js';
 import { expectLogged, password, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
@@ -421,32 +410,7 @@ test('a sign-up with a second step signs in once that is done', async ({ page })
   await signedIn(page, `${originOf('SECOND')}/account`);
 });
 
-for (const [tenant, log, trait] of [
-  ['TRAIT', 'sign-up-trait', 'the Trait "full_name"'],
-  ['TRAIT_UNMANAGED', 'sign-up-trait-unmanaged', 'a Trait'],
-] as const) {
-  test(`with 0.5, where ${trait} is required, the developer is told, once`, async ({ page }) => {
-    test.skip(listsTraits(), 'auth-engine 0.5 only');
-    await begin(page, tenant);
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const email = newEmail();
-      await emailField(page).fill(email);
-      await passwordField(page).fill(password);
-      await button(page, 'Create account').click();
-      await expect(alert(page)).toHaveText(notAvailable);
-      await expect(emailField(page)).toHaveValue(email);
-      await ready(page);
-    }
-
-    const said = `requires ${trait}, and these pages collect none. Make it optional`;
-    await expectLogged(log, said);
-    const written = await readFile(join(env('E2E_FLOWS_LOGS'), log), 'utf8');
-    expect(written.split(said)).toHaveLength(2);
-  });
-}
-
 test('where a Trait that nobody can give is required, no form is drawn', async ({ page }) => {
-  test.skip(!listsTraits(), needsTraits);
   await page.goto(`${originOf('TRAIT_UNMANAGED')}/signup`);
 
   await expect(alert(page)).toHaveText(notAvailable);
