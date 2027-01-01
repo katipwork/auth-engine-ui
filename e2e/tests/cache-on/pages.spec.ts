@@ -176,6 +176,39 @@ test('a second step is set up, inside the card', async ({ page }) => {
   await expect(page.locator('.ae-card .ae-codes')).toBeVisible();
 });
 
+test('a Recovery Code leads to the choice and one new code, inside the card', async ({ page }) => {
+  const address = await user({ password }, 'E2E_CACHE_SECOND_SECRET_KEY');
+  await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
+  await expect(submitButton(page)).toBeVisible();
+  await ready(page);
+  await submit(page, address);
+  const secret = (await page.locator('.ae-card .ae-secret').textContent())!.replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  await button(page, 'Confirm').click();
+  const code = (await page.locator('.ae-card .ae-codes li').first().textContent())!;
+  await page.getByLabel('I have saved these codes').check();
+  await button(page, 'Continue').click();
+  await expect(account(page)).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto(`${env('E2E_CACHE_SECOND_URL')}/login`);
+  await expect(submitButton(page)).toBeVisible();
+  await ready(page);
+  await submit(page, address);
+  await link(page, 'Lost your authenticator app? Use a recovery code').click();
+  await page.getByLabel('Recovery code').fill(code);
+  await button(page, 'Confirm').click();
+
+  await expect(heading(page)).toHaveText('Your recovery code was accepted');
+  await inPlace(page);
+  expect((await page.reload())!.headers()['cache-control']).toContain('no-store');
+  await page.getByRole('button', { name: /^Keep the app I have/ }).click();
+  await expect(heading(page)).toHaveText('Keep your new recovery code');
+  await expect(page.locator('.ae-card .ae-codes li')).toHaveCount(1);
+  await inPlace(page);
+  expect((await page.reload())!.headers()['cache-control']).toContain('no-store');
+});
+
 test('a person signs up, and confirms the address', async ({ page }) => {
   const address = newEmail();
   await begin(page, '/signup');

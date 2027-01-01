@@ -118,8 +118,6 @@ export function FlowSubmit({
   className = 'ae-submit',
   name,
   value,
-  labelledBy,
-  describedBy,
 }: {
   children: ReactNode;
   /** `ae-link` where it is not the main thing to do on the screen. */
@@ -132,9 +130,6 @@ export function FlowSubmit({
   /** Sent with the form where this button is the one pressed. */
   name?: string;
   value?: string;
-  /** For a button with more in it than its name: the ids of the name and of what describes it. */
-  labelledBy?: string;
-  describedBy?: string;
 }) {
   const sent = useContext(Sent);
   const gate = useContext(Gate);
@@ -144,8 +139,6 @@ export function FlowSubmit({
       type="submit"
       name={name}
       value={value}
-      aria-labelledby={labelledBy}
-      aria-describedby={describedBy}
       className={gate ? `${className} ae-turnstile-submit` : className}
       // A guarded form cannot be posted before the script has taken over.
       disabled={gate && !gate.ready}

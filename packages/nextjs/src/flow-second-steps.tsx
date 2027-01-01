@@ -223,13 +223,11 @@ function Choice({ flow, look }: Step) {
           .filter(isChoice)
           .map((method, at) => (
             <FlowForm key={method} action={action} csrfToken={csrfToken} method={method}>
+              {/* The line is a part of the button's name, as all of what it shows has to be. */}
               <FlowSubmit
                 className={at === 0 ? 'ae-submit ae-choice' : 'ae-submit ae-choice ae-plain'}
-                labelledBy={`flow-${method}`}
-                describedBy={`flow-${method}-line`}
               >
-                <span id={`flow-${method}`}>{own.choices[method].name}</span>
-                <small id={`flow-${method}-line`}>{own.choices[method].line}</small>
+                <span>{own.choices[method].name}</span> <small>{own.choices[method].line}</small>
               </FlowSubmit>
             </FlowForm>
           ))}
