@@ -1,5 +1,7 @@
 ---
-__default__: minor
+'@katipwork/auth-engine-tokens': minor
+'@katipwork/auth-engine-core': minor
+'@katipwork/auth-engine-nextjs': minor
 ---
 
 The pages follow auth-engine 0.10.0, and work with that release and newer ones only. A Recovery

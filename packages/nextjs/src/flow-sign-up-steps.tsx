@@ -92,24 +92,16 @@ function HaveAccount({ flow }: { flow: BrowserFlow }) {
   ) : null;
 }
 
-// Writes down what was wrong where it is not of the person's doing. `listed` says that the flow
-// lists the fields of Traits.
-function reportSignUpError(flow: BrowserFlow, listed = false) {
+// Writes down what was wrong where it is not of the person's doing.
+function reportSignUpError(flow: BrowserFlow) {
   const { error } = flow;
   if (error?.code !== 'invalid_traits') return reportFlowError(flow);
-  if (listed) {
-    reportOnce(
-      'A registration was refused with "invalid_traits" about no field that the page draws: the ' +
-        'Traits as a whole do not meet the Traits Schema of the Tenant.',
-    );
-    return;
-  }
   // auth-engine names a Trait only where the User manages it themselves.
   const trait = error.field?.replace(/^traits\./, '').replace(/[^\w.-]/g, '');
   reportOnce(
-    `A registration was refused with "invalid_traits": the Tenant's Traits Schema requires ` +
-      `${trait ? `the Trait "${trait}"` : 'a Trait'}, and these pages collect none. Make it ` +
-      'optional in the schema, or close sign-up and create the Users from your backend.',
+    'A registration was refused with "invalid_traits" about no field that the page draws' +
+      `${trait ? `, of the Trait "${trait}"` : ''}: the Traits do not meet the Traits Schema of ` +
+      'the Tenant.',
   );
 }
 
@@ -211,7 +203,7 @@ function Register({
   const fields = traitFieldsOf(flow, way, traitWords);
   const refused = error && traitErrorOf(flow, fields);
   // What is wrong with a Trait is said under its field, and nowhere else.
-  if (error && !refused) reportSignUpError(flow, fields.length > 0);
+  if (error && !refused) reportSignUpError(flow);
   const said = error && !refused ? signUpFlowError(flow, minLength) : undefined;
   const traits = { fields, refused };
   const focused = error !== undefined && !refused;

@@ -96,10 +96,12 @@
 .ae-sign-in .ae-choice small {
   font-size: var(--ae-role-font-size-small);
   font-weight: var(--ae-role-font-weight-text);
+  opacity: 0.9;
 }
 
 .ae-sign-in .ae-choice.ae-plain small {
   color: var(--ae-role-color-text-muted);
+  opacity: 1;
 }
 
 .ae-sign-in .ae-enrolment .ae-plain {

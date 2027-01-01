@@ -901,7 +901,7 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 | auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the setting that names the page, and that `/v1/` on your origin reaches auth-engine, with `AUTH_ENGINE_TRUSTED_PROXIES` set |
 | every page "has expired"                       | one origin, HTTPS (or `localhost`), cookies, and that `tenantId` and `publishableKey` are of one Tenant                                                               |
 | "Changing your details is not available"       | your server's log: the setting `browser_settings_url`                                                                                                                 |
-| "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine older than 0.10.0, which the log names                       |
+| "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine with no Browser Flows, which the log says                    |
 | the error page                                 | your server's log: such as a `returnTo` that is not in `allowed_urls`                                                                                                 |
 
 Licence: Apache-2.0. See [the repository](https://github.com/katipwork/auth-engine-ui).
