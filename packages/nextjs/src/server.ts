@@ -54,7 +54,8 @@ export interface AuthEngine {
   recoveryUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
   /**
    * The address that begins the changing of one's own Traits, for a link of the application. It
-   * takes no `returnTo`: the person stays on the page. It needs the Tenant's `browser_settings_url`, without which auth-engine answers `not_found`.
+   * takes no `returnTo`: the person stays on the page. It needs the Tenant's
+   * `browser_settings_url`, without which auth-engine answers `not_found`.
    */
   settingsUrl(options?: { language?: Language | undefined }): string;
   [internals]: Internals;

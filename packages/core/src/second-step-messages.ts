@@ -82,9 +82,7 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     enterRecoveryCode: 'Enter the whole code, such as ABCDE-23456-FGHJK',
     useApp: 'Use your authenticator app instead',
     choiceHeading: 'Your recovery code was accepted',
-    choiceLead:
-      'That code is used up, and we have sent you an email about it. Choose what to do about your ' +
-      'authenticator app',
+    choiceLead: 'That code is used up. Choose what to do about your authenticator app',
     choices: {
       new_second_factor: {
         name: 'Set up a new authenticator app',
@@ -154,7 +152,7 @@ export const secondStepMessages: Record<Language, SecondStepMessages> = {
     enterRecoveryCode: 'ใส่รหัสให้ครบ เช่น ABCDE-23456-FGHJK',
     useApp: 'ใช้แอปยืนยันตัวตนแทน',
     choiceHeading: 'รหัสกู้คืนถูกต้อง',
-    choiceLead: 'รหัสชุดนั้นใช้ไปแล้ว และเราส่งอีเมลแจ้งคุณแล้ว เลือกว่าจะทำอย่างไรกับแอปยืนยันตัวตน',
+    choiceLead: 'รหัสชุดนั้นใช้ไปแล้ว เลือกว่าจะทำอย่างไรกับแอปยืนยันตัวตน',
     choices: {
       new_second_factor: {
         name: 'ตั้งแอปยืนยันตัวตนใหม่',

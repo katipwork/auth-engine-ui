@@ -155,10 +155,7 @@ test('a Recovery Code, and a new authenticator app in the place of the lost one'
 
   await expect(heading(page, accepted)).toBeFocused();
   await expect(
-    page.getByText(
-      'That code is used up, and we have sent you an email about it. ' +
-        'Choose what to do about your authenticator app',
-    ),
+    page.getByText('That code is used up. Choose what to do about your authenticator app'),
   ).toBeVisible();
   expect(await ways(page)).toEqual([replace, keep]);
   await expect(way(page, replace)).toHaveAccessibleName(
