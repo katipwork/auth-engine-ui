@@ -435,7 +435,7 @@ function Credentials({
         csrfToken={flow.csrf_token}
         email={values['email'] ?? ''}
         describedBy={error ? 'flow-message' : news && !chosen ? 'flow-notice' : undefined}
-        forgotPasswordUrl={flow.password_reset_url}
+        recoveryUrl={flow.recovery_url}
       />
       {links}
       <CancelWay flow={flow} />

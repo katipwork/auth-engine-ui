@@ -1,6 +1,6 @@
 import { getCountries } from 'libphonenumber-js/min';
 import { expect, test } from 'vitest';
-import { readCode } from './one-time-code.js';
+import { readCode, readRecoveryCode } from './one-time-code.js';
 import { phoneCountries } from './phone-countries.js';
 import { isPhoneCountry, toPhoneNumber } from './phone.js';
 
@@ -19,6 +19,25 @@ test.each([
   ['', undefined],
 ])('the code %j is read as %s', (typed, code) => {
   expect(readCode(typed)).toBe(code);
+});
+
+test.each([
+  ['ABCDE-23456-FGHJK', 'ABCDE23456FGHJK'],
+  ['abcde23456fghjk', 'abcde23456fghjk'],
+  [' ABCDE 23456 FGHJK\n', 'ABCDE23456FGHJK'],
+  ['ABCDE\u201323456\u00a0FGHJK', 'ABCDE23456FGHJK'],
+  ['ABCDE-๒๓๔๕๖-FGHJK', 'ABCDE23456FGHJK'],
+  ['ABCDE-23456', 'ABCDE23456'],
+  ['abcde 23456', 'abcde23456'],
+  ['ABCDE2345', undefined],
+  ['ABCDE-23456-F', undefined],
+  ['ABCDE-23456-FGHJ', undefined],
+  ['ABCDE-23456-FGHJKL', undefined],
+  ['ABCDE_23456', undefined],
+  ['กขคงจ-23456', undefined],
+  ['', undefined],
+])('reads the Recovery Code %j as %j', (typed, code) => {
+  expect(readRecoveryCode(typed)).toBe(code);
 });
 
 test.each([

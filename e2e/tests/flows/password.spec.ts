@@ -91,7 +91,7 @@ test('a forgotten password is replaced, from asking to signing in', async ({ pag
   // The address of auth-engine, as the flow gives it.
   await expect(forgot).toHaveAttribute(
     'href',
-    `${origin()}/v1/tenants/${env('E2E_PASSWORD_FLOWS_TENANT')}/browser/password-reset?flow=` +
+    `${origin()}/v1/tenants/${env('E2E_PASSWORD_FLOWS_TENANT')}/browser/recovery?flow=` +
       new URL(page.url()).searchParams.get('flow'),
   );
   await forgot.click();
@@ -379,7 +379,7 @@ test('a form of an earlier step, sent again, says nothing went wrong', async ({
 test('a Tenant that takes no email addresses has nothing to send', async ({ page }) => {
   const at = env('E2E_PASSWORD_FLOWS_CLOSED_URL');
   const tenant = env('E2E_PASSWORD_FLOWS_CLOSED_TENANT');
-  await page.goto(`${at}/v1/tenants/${tenant}/browser/password-reset`);
+  await page.goto(`${at}/v1/tenants/${tenant}/browser/recovery`);
 
   await expect(heading(page, 'Forgot your password')).toBeFocused();
   await expect(page.locator('.ae-lead')).toHaveText('A password cannot be reset by email here');
@@ -401,7 +401,7 @@ test('a Tenant that cannot send is said so, and the log names why', async ({ pag
 
 test('the language of the link that began the flow is that of the page', async ({ page }) => {
   const tenant = env('E2E_PASSWORD_FLOWS_TENANT');
-  await page.goto(`${origin()}/v1/tenants/${tenant}/browser/password-reset?language=th`);
+  await page.goto(`${origin()}/v1/tenants/${tenant}/browser/recovery?language=th`);
 
   await expect(page.locator('.ae-root')).toHaveAttribute('lang', 'th');
   await expect(button(page, 'ส่งลิงก์')).toBeVisible();

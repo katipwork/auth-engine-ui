@@ -50,7 +50,7 @@ export const beginSignInUrl = (flow: BeginFlow): string => beginUrl('sign-in', f
 export const beginSignUpUrl = (flow: BeginFlow): string => beginUrl('sign-up', flow);
 
 /** The address that the browser is sent to, to replace a forgotten password. */
-export const beginPasswordResetUrl = (flow: BeginFlow): string => beginUrl('password-reset', flow);
+export const beginRecoveryUrl = (flow: BeginFlow): string => beginUrl('recovery', flow);
 
 /**
  * The address that the browser is sent to, to change one's own Traits. The person stays on the

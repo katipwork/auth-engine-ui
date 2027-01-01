@@ -93,7 +93,7 @@ export async function setupFlowCodes(
 
   const codesOrigin = await oneHost(codes, 'codes', { EXAMPLE_DEFAULT_COUNTRY: 'TH' });
   // A forgotten password too, whose notice every way has to say.
-  await codes.configure({ browser_password_reset_url: `${codesOrigin}/forgot-password` });
+  await codes.configure({ browser_recovery_url: `${codesOrigin}/forgot-password` });
 
   Object.assign(process.env, {
     E2E_FLOWS_GUARDED_URL: await oneHost(guarded, 'guarded'),

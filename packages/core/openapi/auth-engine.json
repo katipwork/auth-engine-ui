@@ -8,7 +8,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   },
-  "x-auth-engine-release": "0.7.0",
+  "x-auth-engine-release": "0.10.0",
   "servers": [
     {
       "url": "/v1"
@@ -654,7 +654,7 @@
             "enum": [
               "sign_in",
               "sign_up",
-              "password_reset",
+              "recovery",
               "invitation",
               "settings"
             ]
@@ -667,11 +667,12 @@
               "closed",
               "code",
               "link",
-              "password_reset",
+              "recovery",
               "link_sent",
               "new_password",
               "link_over",
               "second_factor",
+              "recovery_choice",
               "enrolment",
               "recovery_codes",
               "identifier",
@@ -710,7 +711,7 @@
           "signed_in_url": {
             "type": "string"
           },
-          "password_reset_url": {
+          "recovery_url": {
             "type": "string"
           },
           "notice": {
@@ -808,7 +809,10 @@
               "phone",
               "change_address",
               "provider",
-              "traits"
+              "traits",
+              "new_second_factor",
+              "keep_second_factor",
+              "remove_second_factor"
             ]
           },
           "fields": {

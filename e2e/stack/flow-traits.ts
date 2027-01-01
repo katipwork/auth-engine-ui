@@ -1,15 +1,10 @@
 // The Tenants of the tests of the fields of Traits: their schemas, and the Sign-in Providers and
-// words that the tests need. auth-engine lists the fields from 0.6.0 on.
+// words that the tests need.
 import { randomBytes } from 'node:crypto';
-import { release } from './docker.js';
 import { addProvider } from './flow-codes.js';
 import { createTenant } from './tenants.js';
 
 type Created = Awaited<ReturnType<typeof createTenant>>;
-
-const [major, minor] = release.split('.').map(Number);
-/** Whether this auth-engine lists the fields of Traits, and asks for them at sign-in. */
-export const listsTraits = major! > 0 || minor! >= 6;
 
 type Property = Record<string, unknown>;
 

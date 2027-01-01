@@ -84,7 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         # The lowest that the README says is supported, and the newest.
-        auth-engine: ['0.5.0', '0.7.0']
+        auth-engine: ['0.10.0']
     permissions:
       contents: read
       packages: read

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { startAuthEngine } from './docker.js';
-import { listsTraits, setTraits } from './flow-traits.js';
+import { setTraits } from './flow-traits.js';
 import { turnstileSiteKey } from './flow-turnstile.js';
 import { freePort } from './processes.js';
 import { clientSecret, startProvider } from './provider.js';
@@ -156,19 +156,17 @@ export async function setupFlowProviders(
       );
     }
   }
-  if (listsTraits) {
-    const text = { type: 'string' };
-    await setTraits(
-      engineUrl,
-      owing.secretKey,
-      {
-        first_name: { ...text, title: 'First name', pattern: '[A-Z]' },
-        birthdate: { ...text, format: 'date', title: 'Date of birth' },
-      },
-      ['first_name', 'birthdate'],
-    );
-    await owing.configure({ required_traits_at_sign_in: 'enabled' });
-  }
+  const text = { type: 'string' };
+  await setTraits(
+    engineUrl,
+    owing.secretKey,
+    {
+      first_name: { ...text, title: 'First name', pattern: '[A-Z]' },
+      birthdate: { ...text, format: 'date', title: 'Date of birth' },
+    },
+    ['first_name', 'birthdate'],
+  );
+  await owing.configure({ required_traits_at_sign_in: 'enabled' });
   const only = await startProvidersOnly(engineUrl);
   onStop(only.stop);
   await create('ONLY', { google: app, line: oidc() }, {}, { AUTH_ENGINE_URL: only.url });

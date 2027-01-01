@@ -15,7 +15,7 @@ export function PasswordFlowForm({
   csrfToken,
   email,
   describedBy,
-  forgotPasswordUrl,
+  recoveryUrl,
 }: {
   language: Language;
   /** The `action` of the flow, and nothing else. */
@@ -24,8 +24,8 @@ export function PasswordFlowForm({
   email: string;
   /** The id of what was wrong the last time, or of why the person is here. */
   describedBy: string | undefined;
-  /** The `password_reset_url` of the flow, as it gives it. */
-  forgotPasswordUrl: string | undefined;
+  /** The `recovery_url` of the flow, as it gives it. */
+  recoveryUrl: string | undefined;
 }) {
   const ready = useSyncExternalStore(
     never,
@@ -99,7 +99,7 @@ export function PasswordFlowForm({
         <div className="ae-label-row">
           <label htmlFor={`${id}password`}>{words.password}</label>
           {/* A plain link: one that is fetched ahead would begin flows. */}
-          <PageLink href={forgotPasswordUrl}>{passwordResetMessages[language].forgotLink}</PageLink>
+          <PageLink href={recoveryUrl}>{passwordResetMessages[language].forgotLink}</PageLink>
         </div>
         <div className="ae-password">
           <input

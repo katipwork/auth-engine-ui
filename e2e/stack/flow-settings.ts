@@ -1,14 +1,9 @@
-// The Tenants of the tests of the setting-flow, which auth-engine has from 0.7.0 on. Each test
-// makes Users of its own.
+// The Tenants of the tests of the setting-flow. Each test makes Users of its own.
 import { randomBytes } from 'node:crypto';
-import { release } from './docker.js';
 import { kinds, setTraits, words } from './flow-traits.js';
 import { createTenant } from './tenants.js';
 
 type Created = Awaited<ReturnType<typeof createTenant>>;
-
-const [major, minor] = release.split('.').map(Number);
-export const listsSettings = major! > 0 || minor! >= 7;
 
 const text = { type: 'string' };
 const names = {
@@ -21,7 +16,6 @@ export async function setupFlowSettings(
   engine: { url: string; instanceCredential: string; senderUrl: string },
   oneHost: (created: Created, log: string, env?: Record<string, string>) => Promise<string>,
 ) {
-  if (!listsSettings) return;
   const tenants = {
     // Nothing is said of these in the application.
     NAMES: { properties: names, required: ['first_name', 'last_name'], env: {} },

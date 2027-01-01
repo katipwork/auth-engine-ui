@@ -1,14 +1,10 @@
 // Two tabs of one browser, each with a flow of its own, and a sign-in in one of them: the other
-// is sent on when its page is loaded again, by `signed_in_url` of its flow. Against a released
-// auth-engine. A tab is sent on only by a Session that is newer than its flow, so the tabs that are
+// is sent on when its page is loaded again, by `signed_in_url` of its flow. A tab is sent on only by a Session that is newer than its flow, so the tabs that are
 // to be sent on are opened before the sign-in.
-//
-// auth-engine sends a tab on from 0.5.1 on. Against 0.5.0 those tests are skipped, and the form
-// is held to stay.
 import { expect, type Page } from '@playwright/test';
 import { sessionsOf } from '../../stack/tenants.js';
 import { newUser } from '../second-factor.js';
-import { env, message, needsSecondTab, sendsOnASecondTab } from '../support.js';
+import { env, message } from '../support.js';
 import { begin, hydrated, password, ready, submit, submitButton, test } from './support.js';
 
 const sessionCookie = '__Host-auth_engine_session';
@@ -45,23 +41,7 @@ async function reloadAndBeSentOn(page: Page) {
 }
 
 for (const what of ['sign-in', 'sign-up'] as const) {
-  test(`with 0.5.0 a tab at the ${what} page keeps its form`, async ({ page, context }) => {
-    test.skip(sendsOnASecondTab(), 'auth-engine 0.5.0 only');
-    const { email } = await newUser(tenant);
-    const other = await context.newPage();
-    await openForCart(other, what);
-    await expect(other.getByLabel('Email')).toBeVisible();
-    await signInInAnotherTab(page, email);
-
-    const answer = await other.reload();
-
-    expect(answer!.status()).toBe(200);
-    await expect(other).toHaveURL(/\?flow=flw_/);
-    await expect(other.getByLabel('Email')).toBeVisible();
-  });
-
   test(`a tab at the ${what} page goes on to where it was going`, async ({ page, context }) => {
-    test.skip(!sendsOnASecondTab(), needsSecondTab);
     const { email } = await newUser(tenant);
     const other = await context.newPage();
     await openForCart(other, what);
@@ -76,7 +56,6 @@ for (const what of ['sign-in', 'sign-up'] as const) {
 }
 
 test('a tab that waits for a code to sign in goes on', async ({ page, context }) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email } = await newUser(tenant);
   const other = await context.newPage();
   await openForCart(other, 'sign-in');
@@ -93,7 +72,6 @@ test('a tab that waits for a code to sign in goes on', async ({ page, context })
 });
 
 test('a tab that waits for a code to sign up goes on', async ({ page, context }) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email } = await newUser(tenant);
   const newcomer = `new-${email}`;
   const other = await context.newPage();
@@ -113,7 +91,6 @@ test('a tab that waits for a code to sign up goes on', async ({ page, context })
 
 // Where auth-engine is on another port, the address is the one that a browser reaches.
 test('a tab goes on where auth-engine is on another port', async ({ page, context }, info) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const origin = env('E2E_FLOWS_LOCAL_URL');
   const email = `ada-${info.project.name}@example.com`;
   const other = await context.newPage();
@@ -129,7 +106,6 @@ test('a Session that has ended meanwhile leads to the form, and to no loop', asy
   page,
   context,
 }) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const { email, id } = await newUser(tenant);
   const other = await context.newPage();
   await openForCart(other, 'sign-in');
@@ -185,7 +161,6 @@ async function allow(page: Page) {
 }
 
 test('a tab that signs in for another application goes back to it', async ({ page, context }) => {
-  test.skip(!sendsOnASecondTab(), needsSecondTab);
   const email = await userOfTheApplication();
   const other = await context.newPage();
   await enter(other);

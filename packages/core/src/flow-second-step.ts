@@ -35,12 +35,18 @@ export const flowSecondStepMessages: Record<
  * the kind of the Identifier that the page asks for.
  */
 export function secondStepFlowError(
-  { error, step, language }: BrowserFlow,
+  { error, step, language, methods }: BrowserFlow,
   address?: 'email' | 'phone',
 ): FlowErrorWords | undefined {
+  if (!error) return undefined;
+  const otherWay = error.code === 'invalid_request' && error.field === 'method';
+  // A way that was taken away while the page was open. The flow has the ways there are now.
+  if (step === 'recovery_choice' && (otherWay || error.code === 'second_factor_disabled')) {
+    return { message: secondStepMessages[language].choiceUnavailable };
+  }
   // The form of an earlier step was posted, as by a second press without a script. The step that
   // is drawn is the truth then, and there is nothing to try again.
-  if (!error || (error.code === 'invalid_request' && error.field === 'method')) return undefined;
+  if (otherWay) return undefined;
   const words = messages[language];
   const own = secondStepMessages[language];
   const here = flowSecondStepMessages[language];
@@ -61,6 +67,12 @@ export function secondStepFlowError(
         : { field: 'email', message: own.emailHeld };
     case 'too_many_identifiers':
       return { message: here.tooManyIdentifiers };
+    case 'second_factor_disabled':
+      // At an Enrolment after a Recovery Code the person can still keep the app they had.
+      if (step === 'enrolment' && methods.some(({ method }) => method === 'keep_second_factor')) {
+        return { message: own.replaceUnavailable };
+      }
+      break;
     case 'no_enrolment':
       return { message: here.enrolmentGone };
   }

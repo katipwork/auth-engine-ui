@@ -2,7 +2,6 @@
 // every page: `apps/example` is told which build to serve by `EXAMPLE_CACHE_COMPONENTS`.
 import { randomBytes } from 'node:crypto';
 import { addProvider } from './flow-codes.js';
-import { listsSettings } from './flow-settings.js';
 import { setTraits } from './flow-traits.js';
 import type { setupSignOut } from './sign-out.js';
 
@@ -52,10 +51,9 @@ export async function setupCacheComponents(
   const origin = await site(created, 'everything', server);
   await created.configure({
     browser_sign_up_url: `${origin}/signup`,
-    browser_password_reset_url: `${origin}/forgot-password`,
+    browser_recovery_url: `${origin}/forgot-password`,
     browser_invitation_url: `${origin}/invitation`,
-    // An older auth-engine refuses a setting that it does not know.
-    ...(listsSettings ? { browser_settings_url: `${origin}/settings` } : {}),
+    browser_settings_url: `${origin}/settings`,
   });
   await addProvider(engineUrl, created.secretKey);
   // With a second step after the first: a Second Factor for every account.

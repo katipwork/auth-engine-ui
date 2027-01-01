@@ -53,12 +53,12 @@ describe('the address that begins a reset', () => {
   it('takes what that of a sign-in takes', () => {
     const auth = createAuthEngine({ ...options, language: 'th' });
 
-    expect(auth.passwordResetUrl()).toBe('/v1/tenants/tnt_abc/browser/password-reset?language=th');
-    expect(auth.passwordResetUrl({ returnTo: 'http://localhost:3000/cart', language: 'en' })).toBe(
-      '/v1/tenants/tnt_abc/browser/password-reset' +
+    expect(auth.recoveryUrl()).toBe('/v1/tenants/tnt_abc/browser/recovery?language=th');
+    expect(auth.recoveryUrl({ returnTo: 'http://localhost:3000/cart', language: 'en' })).toBe(
+      '/v1/tenants/tnt_abc/browser/recovery' +
         '?return_to=http%3A%2F%2Flocalhost%3A3000%2Fcart&language=en',
     );
-    expect(() => createAuthEngine({ ...options, tenantId: undefined }).passwordResetUrl()).toThrow(
+    expect(() => createAuthEngine({ ...options, tenantId: undefined }).recoveryUrl()).toThrow(
       '`tenantId` is missing',
     );
   });

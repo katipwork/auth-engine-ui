@@ -57,7 +57,7 @@ export async function setupFlowTurnstile(
     });
     await created.configure({
       browser_sign_up_url: `${origin}/signup`,
-      browser_password_reset_url: `${origin}/forgot-password`,
+      browser_recovery_url: `${origin}/forgot-password`,
     });
     process.env[`E2E_TURNSTILE_${name}_URL`] = origin;
     process.env[`E2E_TURNSTILE_${name}_TENANT`] = created.id;

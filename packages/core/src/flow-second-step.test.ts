@@ -9,10 +9,11 @@ const flow = (
   step: BrowserFlow['step'],
   error?: BrowserFlowError,
   language: Language = 'en',
+  methods: BrowserFlow['methods'] = [],
 ): BrowserFlow => ({
   kind: 'sign_in',
   step,
-  methods: [],
+  methods,
   action: 'http://localhost/v1/tenants/tnt_a/browser/flows/flw_a',
   csrf_token: 'c',
   values: {},
@@ -92,6 +93,20 @@ describe.each(['en', 'th'] as const)('what was wrong at the second step (%s)', (
     expect(codeFlowError({ code: 'sign_in_over' }, 'credentials', language)).toEqual({
       message: own.ended,
     });
+  });
+
+  it.each([{ code: 'invalid_request', field: 'method' }, { code: 'second_factor_disabled' }])(
+    'says at the choice that a way which was pressed is no longer offered ($code)',
+    (error) => {
+      expect(said('recovery_choice', error)).toEqual({ message: own.choiceUnavailable });
+    },
+  );
+
+  it('says that the app cannot be replaced, where the person can still keep it', () => {
+    const chosen = flow('enrolment', { code: 'second_factor_disabled' }, language, [
+      { method: 'keep_second_factor', fields: [] },
+    ]);
+    expect(secondStepFlowError(chosen)).toEqual({ message: own.replaceUnavailable });
   });
 
   it('says nothing of the form of an earlier step that was posted again', () => {

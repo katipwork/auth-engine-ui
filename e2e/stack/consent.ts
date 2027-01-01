@@ -40,7 +40,7 @@ export async function setupConsent(
     secret: asked.client_secret,
   });
   const origin = await site(main, 'everything');
-  await main.configure({ browser_password_reset_url: `${origin}/forgot-password` });
+  await main.configure({ browser_recovery_url: `${origin}/forgot-password` });
 
   // With a second step between the first and the consent page: a Second Factor for every account,
   // and a phone number.

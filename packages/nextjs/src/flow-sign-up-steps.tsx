@@ -93,7 +93,7 @@ function HaveAccount({ flow }: { flow: BrowserFlow }) {
 }
 
 // Writes down what was wrong where it is not of the person's doing. `listed` says that the flow
-// lists the fields of Traits, as auth-engine does from 0.6.0 on.
+// lists the fields of Traits.
 function reportSignUpError(flow: BrowserFlow, listed = false) {
   const { error } = flow;
   if (error?.code !== 'invalid_traits') return reportFlowError(flow);
@@ -109,8 +109,7 @@ function reportSignUpError(flow: BrowserFlow, listed = false) {
   reportOnce(
     `A registration was refused with "invalid_traits": the Tenant's Traits Schema requires ` +
       `${trait ? `the Trait "${trait}"` : 'a Trait'}, and these pages collect none. Make it ` +
-      'optional in the schema, close sign-up and create the Users from your backend, or run ' +
-      'auth-engine 0.6.0 or newer, which lists the fields of Traits.',
+      'optional in the schema, or close sign-up and create the Users from your backend.',
   );
 }
 

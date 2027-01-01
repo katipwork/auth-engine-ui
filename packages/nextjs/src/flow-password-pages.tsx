@@ -12,27 +12,21 @@ import { streamed } from './streamed.js';
 import { tenantPage } from './tenant-page.js';
 
 /**
- * The page that `browser_password_reset_url` names: asking for the link and, once it is opened,
+ * The page that `browser_recovery_url` names: asking for the link and, once it is opened,
  * choosing the password. Without `?flow=` it sends the browser to auth-engine to begin.
  */
-export function ForgotPassword(props: FlowPageProps) {
-  return streamed(ForgotPasswordFlow, props);
+export function Recovery(props: FlowPageProps) {
+  return streamed(RecoveryFlow, props);
 }
 
-function ForgotPasswordFlow(props: FlowPageProps) {
-  return flowPage(forgotPasswordPage, props);
+function RecoveryFlow(props: FlowPageProps) {
+  return flowPage(recoveryPage, props);
 }
 
-const forgotPasswordPage: Entry = {
-  component: 'ForgotPassword',
+const recoveryPage: Entry = {
+  component: 'Recovery',
   begin: (auth, look) =>
-    beginAt(
-      auth,
-      look,
-      forgotPasswordPage,
-      () => auth.passwordResetUrl(),
-      'browser_password_reset_url',
-    ),
+    beginAt(auth, look, recoveryPage, () => auth.recoveryUrl(), 'browser_recovery_url'),
   words: (language) => ({
     heading: passwordResetMessages[language].forgotHeading,
     lead: passwordResetMessages[language].forgotLead,
@@ -40,11 +34,11 @@ const forgotPasswordPage: Entry = {
   over: (auth, look, language) => (
     <FlowNotice
       {...look}
-      {...forgotPasswordPage.words(language)}
+      {...recoveryPage.words(language)}
       language={language}
       message={browserFlowMessages[language].over}
       link={{
-        href: auth.passwordResetUrl({ language }),
+        href: auth.recoveryUrl({ language }),
         text: browserFlowMessages[language].startAgain,
       }}
     />

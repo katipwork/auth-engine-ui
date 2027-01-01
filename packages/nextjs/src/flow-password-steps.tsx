@@ -3,7 +3,7 @@ import {
   messages,
   passwordFlowMessages,
   passwordResetMessages,
-  resetFlowErrorMessage,
+  recoveryFlowErrorMessage,
   type BrowserFlow,
 } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { Card, type Look } from './card.js';
 import { CancelWay } from './flow-cancel.js';
 import { FlowForm, FlowSubmit } from './flow-form.js';
 import { drawnWays, FlowNotice, reportOnce } from './flow-page.js';
-import { ForgotPasswordFlowForm, NewPasswordFlowForm } from './flow-password-step-forms.js';
+import { RecoveryAskForm, NewPasswordFlowForm } from './flow-password-step-forms.js';
 import { report } from './upstream.js';
 
 /** What auth-engine asks for unless a Tenant asks for more, and the flow does not say. */
@@ -24,7 +24,7 @@ interface Step {
 
 /** The methods that the screen of each step draws. */
 const drawn: Partial<Record<BrowserFlow['step'], string[]>> = {
-  password_reset: ['email', 'cancel'],
+  recovery: ['email', 'cancel'],
   link_sent: ['start_over', 'cancel'],
   new_password: ['password', 'cancel'],
   link_over: ['start_over', 'cancel'],
@@ -34,11 +34,11 @@ const drawn: Partial<Record<BrowserFlow['step'], string[]>> = {
 /** The screen of a step of a password, or nothing where the flow is at another step. */
 export function drawPasswordStep(flow: BrowserFlow, look: Look): ReactNode {
   const { kind, step } = flow;
-  if (kind !== 'password_reset' && kind !== 'invitation') return null;
+  if (kind !== 'recovery' && kind !== 'invitation') return null;
   // Says in the log which of them are not drawn.
   if (drawn[step]) drawnWays(flow, drawn[step]);
   switch (step) {
-    case 'password_reset':
+    case 'recovery':
       return <Ask flow={flow} look={look} />;
     case 'link_sent':
       return <Sent flow={flow} look={look} />;
@@ -81,7 +81,7 @@ function wrong(flow: BrowserFlow, field: 'email' | 'password', minLength = usual
   if (!usual.includes(error.code)) {
     report(`A step of a ${flow.kind} flow was answered with "${error.code.replace(/\W/g, '')}".`);
   }
-  const message = resetFlowErrorMessage(error, language, minLength);
+  const message = recoveryFlowErrorMessage(error, language, minLength);
   return error.field === field || error.code === 'identifier_not_found'
     ? { underField: message }
     : { overForm: message };
@@ -130,7 +130,7 @@ function Ask({ flow, look }: Step) {
   return (
     <Card language={language} heading={words.forgotHeading} lead={words.forgotLead} {...look}>
       <Alert>{overForm}</Alert>
-      <ForgotPasswordFlowForm
+      <RecoveryAskForm
         key={flow.action}
         language={language}
         action={flow.action}
@@ -159,7 +159,7 @@ function Sent({ flow, look }: Step) {
       focusOn=""
       {...look}
     >
-      <Alert>{error ? resetFlowErrorMessage(error, language, usualMinLength) : null}</Alert>
+      <Alert>{error ? recoveryFlowErrorMessage(error, language, usualMinLength) : null}</Alert>
       <div className="ae-form">
         <div className="ae-who">
           {/* The flow tells no time to ask again, so none is counted down and no sending is
@@ -223,7 +223,7 @@ function Over({ flow, look }: Step) {
       focusOn=""
       {...look}
     >
-      <Alert>{error ? resetFlowErrorMessage(error, language, usualMinLength) : null}</Alert>
+      <Alert>{error ? recoveryFlowErrorMessage(error, language, usualMinLength) : null}</Alert>
       <div className="ae-form">
         {flow.methods.some(({ method }) => method === 'start_over') ? (
           <FlowForm action={flow.action} csrfToken={flow.csrf_token} method="start_over">

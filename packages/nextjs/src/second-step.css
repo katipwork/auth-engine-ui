@@ -3,11 +3,13 @@
   outline: none;
 }
 
-/* A Recovery Code is longer than a code of six digits, and is read letter by letter. */
+/* A Recovery Code is longer than a code of six digits, and is read letter by letter. All
+   seventeen characters of one have to fit the field on a phone. */
 .ae-sign-in .ae-code.ae-recovery {
-  padding-inline-start: calc(12px + 0.1em);
+  padding-inline: calc(12px + 0.04em) 12px;
   font-family: ui-monospace, monospace;
-  letter-spacing: 0.1em;
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
 }
 
 /* Side by side where there is room for both. */
@@ -60,14 +62,44 @@
 
 .ae-sign-in .ae-codes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ae-role-space-label) var(--ae-role-space-field);
+  /* One to a line, so that no code of seventeen characters breaks. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ae-role-space-label);
+  text-align: center;
   margin: 0;
   padding: 14px;
   list-style: none;
   font-family: ui-monospace, monospace;
   background: var(--ae-role-color-sunken);
   border-radius: var(--ae-role-radius);
+}
+
+.ae-sign-in .ae-codes.ae-one {
+  font-size: 1.1em;
+}
+
+/* The choice after a Recovery Code: each way is a button with a line under its name. */
+.ae-sign-in .ae-choices {
+  display: grid;
+  gap: var(--ae-role-space-stack);
+}
+
+.ae-sign-in .ae-choice {
+  display: grid;
+  gap: 2px;
+  height: auto;
+  padding-block: 12px;
+  text-align: start;
+  line-height: 1.35;
+}
+
+.ae-sign-in .ae-choice small {
+  font-size: var(--ae-role-font-size-small);
+  font-weight: var(--ae-role-font-weight-text);
+}
+
+.ae-sign-in .ae-choice.ae-plain small {
+  color: var(--ae-role-color-text-muted);
 }
 
 .ae-sign-in .ae-enrolment .ae-plain {

@@ -33,7 +33,7 @@ interface Common {
   describedBy: string | undefined;
 }
 
-export function ForgotPasswordFlowForm({
+export function RecoveryAskForm({
   language,
   action,
   csrfToken,

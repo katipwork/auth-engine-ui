@@ -1,7 +1,7 @@
 import 'server-only';
 import {
   AuthEngineError,
-  beginPasswordResetUrl,
+  beginRecoveryUrl,
   beginSettingsUrl,
   beginSignInUrl,
   beginSignUpUrl,
@@ -51,14 +51,10 @@ export interface AuthEngine {
    * The address that begins the replacing of a forgotten password, with the options of
    * `signInUrl`. `returnTo` is where the person goes once they have signed in with the new one.
    */
-  passwordResetUrl(options?: {
-    returnTo?: string | undefined;
-    language?: Language | undefined;
-  }): string;
+  recoveryUrl(options?: { returnTo?: string | undefined; language?: Language | undefined }): string;
   /**
    * The address that begins the changing of one's own Traits, for a link of the application. It
-   * takes no `returnTo`: the person stays on the page. It needs auth-engine 0.7.0 or newer and the
-   * Tenant's `browser_settings_url`, without which auth-engine answers `not_found`.
+   * takes no `returnTo`: the person stays on the page. It needs the Tenant's `browser_settings_url`, without which auth-engine answers `not_found`.
    */
   settingsUrl(options?: { language?: Language | undefined }): string;
   [internals]: Internals;
@@ -85,10 +81,10 @@ export function createAuthEngine(options: AuthEngineOptions): AuthEngine {
       const { browserUrl } = options;
       return beginSignUpUrl({ browserUrl, tenantId: tenantIdOf(options), returnTo, language });
     },
-    passwordResetUrl({ returnTo, language = options.language } = {}) {
+    recoveryUrl({ returnTo, language = options.language } = {}) {
       const { browserUrl } = options;
       const tenantId = tenantIdOf(options);
-      return beginPasswordResetUrl({ browserUrl, tenantId, returnTo, language });
+      return beginRecoveryUrl({ browserUrl, tenantId, returnTo, language });
     },
     settingsUrl({ language = options.language } = {}) {
       const { browserUrl } = options;

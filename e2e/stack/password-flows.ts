@@ -26,7 +26,7 @@ export async function setupPasswordFlows({
     http_sender: { url: engine.senderUrl, secret: randomBytes(32).toString('hex') },
   } as const;
   const pages = (origin: string) => ({
-    browser_password_reset_url: `${origin}/forgot-password`,
+    browser_recovery_url: `${origin}/forgot-password`,
     browser_invitation_url: `${origin}/invitation`,
   });
 
