@@ -11,13 +11,13 @@ the drawing. It depends on no framework and not on the DOM.
 | Export                                                      | Holds                                                                                                     |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `createClient`                                              | the calls of a server: Session, options, flow, consent, sign-out; errors carry the code and `Retry-After` |
-| `beginSignInUrl`, `beginSignUpUrl`, `beginPasswordResetUrl` | the addresses that begin a flow                                                                           |
+| `beginSignInUrl`, `beginSignUpUrl`, `beginRecoveryUrl`      | the addresses that begin a flow                                                                           |
 | `browserFlowCookies`, `flowCookieName`, `sessionCookieName` | the cookies that reading a flow needs, out of a `Cookie` header                                           |
 | `isFlowId`, `isTenantId`                                    | whether a value has the shape of one                                                                      |
 | `flowWayOf`, `flowWays`                                     | which form a flow is drawn with, and the ways it can be drawn with                                        |
 | `codeFlowError`, `secondStepFlowError`                      | what was wrong at a step of a sign-in                                                                     |
 | `signUpWayOf`, `signUpErrorOf`, `signUpFlowError`           | the same for signing up                                                                                   |
-| `resetFlowErrorMessage`, `errorPageMessage`                 | the same for a password reset or invitation, and for the error page                                       |
+| `recoveryFlowErrorMessage`, `errorPageMessage`              | the same for a password reset or invitation, and for the error page                                       |
 | `isPersonsError`                                            | tells what the person can put right from what the developer has to                                        |
 | `providersOf`, `providerLabel`, `orderProviders`            | the providers a flow offers, their names and their order                                                  |
 | `asProviderSaid`                                            | tells an account a provider refused from a wrong password, where it can                                   |
@@ -52,6 +52,6 @@ pnpm nx test @katipwork/auth-engine-core -u
 ```
 
 The browser tests run against the image of the release that is named there, and CI runs them against
-the lowest release that is supported too.
+each release that its matrix names.
 
 See [the repository](https://github.com/katipwork/auth-engine-ui). Licence: Apache-2.0.

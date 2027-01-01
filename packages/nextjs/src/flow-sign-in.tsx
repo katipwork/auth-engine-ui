@@ -169,7 +169,7 @@ export async function flowPage(
     );
   }
   // Another tab, say, has signed this browser in. Whether that is so is for auth-engine to say:
-  // the page looks at this field and nothing else. 0.5.0 never sends it.
+  // the page looks at this field and nothing else.
   if (flow.signed_in_url) return sendTo(flow.signed_in_url);
   return drawGuarded(flow, options.turnstileSiteKey, (drawn) =>
     draw(auth, drawn, look, { id, way }),

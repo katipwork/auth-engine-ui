@@ -77,7 +77,7 @@ test('a step that the pages do not know is said to need what is not supported', 
   expect(logged.mock.calls.join()).toContain('a_step_of_a_later_release');
 });
 
-// The flow of a tab that another tab has overtaken, as 0.5.1 answers it and as 0.5.0 does.
+// The flow of a tab that another tab has overtaken, with `signed_in_url` and without.
 describe('a flow of a browser that has signed in elsewhere', () => {
   const signedInUrl = 'http://app.test/v1/tenants/tnt_abc/browser/sign-in?flow=flw_1';
 
