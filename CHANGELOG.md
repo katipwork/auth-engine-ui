@@ -1,3 +1,19 @@
+## 0.4.0 (2027-01-01)
+
+### 🚀 Features
+
+- The pages follow auth-engine 0.10.0, in which a Recovery Code recovers an account and no longer signs in by itself.
+
+  - After a right code the person chooses: set up a new authenticator app, keep the one they have, or, where the Tenant’s policy is `off`, stop using one.
+  - Codes have fifteen characters, and those of ten go on working.
+  - This release works with auth-engine 0.10.0 and newer only. Upgrade auth-engine and the library together.
+
+- The names follow the flow of a forgotten password, which auth-engine now names `recovery`. No old name is kept.
+
+  - `<ForgotPassword />` is now `<Recovery />`, and `auth.passwordResetUrl()` is `auth.recoveryUrl()`.
+  - The Tenant’s setting `browser_password_reset_url` is now `browser_recovery_url`.
+  - In `@katipwork/auth-engine-core`, `beginPasswordResetUrl` is now `beginRecoveryUrl` and `resetFlowErrorMessage` is now `recoveryFlowErrorMessage`.
+
 ## 0.3.0 (2026-12-29)
 
 ### 🚀 Features
