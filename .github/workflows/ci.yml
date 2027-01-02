@@ -83,8 +83,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The lowest that the README says is supported, and the newest.
-        auth-engine: ['0.10.0']
+        # The releases that the README says are supported: 0.5.0 works with this one alone.
+        auth-engine: ['0.11.0']
     permissions:
       contents: read
       packages: read
