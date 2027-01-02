@@ -1,6 +1,6 @@
 {
   "name": "@katipwork/auth-engine-nextjs",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "auth-engine sign-in pages for the Next.js App Router.",
   "license": "Apache-2.0",
   "repository": {

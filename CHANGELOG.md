@@ -1,3 +1,23 @@
+## 0.5.0 (2027-01-02)
+
+### 🚀 Features
+
+- `<Settings />` is now the account page: a menu of everything a signed-in person changes.
+
+  - Their Traits, email addresses and phone numbers, password, authenticator app and recovery codes, linked accounts, devices signed in and the applications they allowed, each on a page of its own.
+  - It asks them to confirm that it is them where a change needs it, and then goes on with what they were doing.
+  - The new option `timeZone` of `createAuthEngine` names the zone that dates are written in.
+  - This release works with auth-engine 0.11.0 and no other. Upgrade auth-engine and the library together.
+
+- At a sign-in and a sign-up, the form that was tried stays after a refusal, and “Back to sign in” goes back to the way that was left.
+
+- At the upgrade, a settings page needs no change of code.
+
+  - A link written as “Your details” can say “Account settings”.
+  - With providers and a `form-action` policy, the policy has to allow their pages from this page too.
+  - The email address and phone number no longer stand above the Traits. With that list went the word `phone` of `settingsMessages` and the CSS class `ae-account`.
+  - An application that reads `settingsMessages` itself takes `notAvailable` from `accountMessages`.
+
 ## 0.4.0 (2027-01-01)
 
 ### 🚀 Features
