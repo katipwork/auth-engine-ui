@@ -241,13 +241,9 @@ test('a Second Factor is asked for, by a code of the app or a Recovery Code', as
   const field = page.getByLabel('Recovery code');
   await expect(field).toHaveAttribute('autocomplete', 'off');
   await confirm(page, 'AAAAA-AAAAA', field);
-  await screen(page, 'Confirm it is you');
-  await expect(alert(page)).toHaveText(refused);
-
-  await page
-    .getByRole('link', { name: 'Lost your authenticator app? Use a recovery code' })
-    .click();
+  // The form that was tried stays.
   await screen(page, 'Use a recovery code');
+  await expect(alert(page)).toHaveText(refused);
   // As somebody types it: the script writes it as auth-engine takes it.
   const code = user.recoveryCodes[0]!;
   await confirm(page, ` ${code.toLowerCase().replace('-', ' ')}`, field);
@@ -457,7 +453,8 @@ test('a code by email, and the link of it, go on to the Second Factor', async ({
   await screen(page, 'Confirm it is you');
   await expect(codeField(page)).toHaveValue('');
   await button(page, 'Back to sign in').click();
-  await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+  // The way that was left.
+  await screen(page, 'Get a code by email');
 
   const byLink = await enrolledUser('FLOW_SECOND');
   await page.goto((await askForCode(byLink.email)).link!);
