@@ -1,6 +1,7 @@
 // The steps of the second step, server side: `second_factor`, `recovery_choice`, `enrolment`,
 // `recovery_codes`, `identifier`, `identifier_code` and `traits`. They are of a flow of any kind.
 import {
+  accountMessages,
   messages,
   secondStepFlowError,
   secondStepMessages,
@@ -155,7 +156,9 @@ function SecondFactor({ flow, look, query }: Step & { query: Query }) {
   const { language, action, csrf_token: csrfToken } = flow;
   const own = secondStepMessages[language];
   const ways = drawnWays(flow, ['totp', 'recovery_code', 'start_over', 'cancel']);
-  const way = query.way === 'recovery_code' ? 'recovery_code' : 'totp';
+  // The one chosen since the answer, and else the one that was tried.
+  const asked = [query.way, flow.tried].find((one) => one === 'totp' || one === 'recovery_code');
+  const way = asked ?? 'totp';
   // A form that was chosen since the answer is shown as new.
   const said =
     query.way === way ? { underField: undefined, overForm: undefined } : wrong(flow, 'code');
@@ -250,14 +253,22 @@ function Enrolment({ flow, look }: Step) {
   ) : null;
   const said = wrong(flow, 'code');
   // Nothing can be confirmed any more, so nothing is shown to scan or to type.
-  const gone = ['no_enrolment', 'second_factor_disabled'].includes(flow.error?.code ?? '');
+  const gone = ['no_enrolment', 'second_factor_disabled', 'second_factor_exists'].includes(
+    flow.error?.code ?? '',
+  );
   const picture = gone ? undefined : qrCodeOf(url, own.qrCode);
   return (
     <Screen
       flow={flow}
       look={look}
       heading={replaces ? own.replaceHeading : own.enrolHeading}
-      lead={replaces ? own.replaceLead : own.enrolLead(look.appName)}
+      lead={
+        replaces
+          ? own.replaceLead
+          : flow.kind === 'settings'
+            ? accountMessages[language].enrolLead
+            : own.enrolLead(look.appName)
+      }
       said={said}
       field={!gone}
     >
@@ -340,16 +351,11 @@ function Identifier({
   flowId,
   defaultCountry,
 }: Step & { flowId: string; defaultCountry: PhoneCountry | undefined }) {
-  const { language, action, csrf_token: csrfToken, values, error } = flow;
+  const { language, action, csrf_token: csrfToken, values, tried } = flow;
   const own = secondStepMessages[language];
   const ways = drawnWays(flow, ['email', 'phone', 'start_over', 'cancel']);
-  // One at a time: that of what was sent, and else the first that is missing.
-  const sent =
-    error?.field === 'phone' || values['phone'] !== undefined
-      ? 'phone'
-      : values['email'] !== undefined
-        ? 'email'
-        : undefined;
+  // One at a time: that of what was tried, and else the first that is missing.
+  const sent = tried === 'email' || tried === 'phone' ? tried : undefined;
   const kind =
     sent && ways.has(sent)
       ? sent

@@ -49,7 +49,6 @@ export interface AccountMessages {
   changePhoneLead: (phone: string) => string;
   newEmail: string;
   newPhone: string;
-  codeHeading: string;
 
   // Password.
   changePassword: string;
@@ -211,7 +210,6 @@ export const accountMessages: Record<Language, AccountMessages> = {
       'the old one goes on working',
     newEmail: 'New email',
     newPhone: 'New phone number',
-    codeHeading: 'Enter the code we sent',
     changePassword: 'Change password',
     changePasswordLead: 'Other devices that are signed in will be signed out',
     currentPassword: 'Current password',
@@ -363,7 +361,6 @@ export const accountMessages: Record<Language, AccountMessages> = {
       `เบอร์ใหม่จะมาแทน ${phone} เมื่อคุณยืนยันรหัสที่เราส่งไป ระหว่างนี้เบอร์เดิมยังใช้ได้`,
     newEmail: 'อีเมลใหม่',
     newPhone: 'เบอร์โทรใหม่',
-    codeHeading: 'ใส่รหัสที่ส่งไป',
     changePassword: 'เปลี่ยนรหัสผ่าน',
     changePasswordLead: 'เครื่องอื่นที่เข้าสู่ระบบอยู่จะถูกออกจากระบบ',
     currentPassword: 'รหัสผ่านปัจจุบัน',

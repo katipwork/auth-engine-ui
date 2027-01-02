@@ -123,7 +123,7 @@ export async function flowPage(
   await connection();
   const { options, client } = auth[internals];
   const tenantId = tenantIdOf(options);
-  const { flow: id, way } = await queryOf(entry.component, searchParams);
+  const { flow: id, way, section, form } = await queryOf(entry.component, searchParams);
   const look: Look = {
     layout,
     ...(options.appName ? { appName: options.appName } : {}),
@@ -172,7 +172,7 @@ export async function flowPage(
   // the page looks at this field and nothing else.
   if (flow.signed_in_url) return sendTo(flow.signed_in_url);
   return drawGuarded(flow, options.turnstileSiteKey, (drawn) =>
-    draw(auth, drawn, look, { id, way }),
+    draw(auth, drawn, look, { id, way, section, form }),
   );
 }
 
@@ -243,10 +243,15 @@ export async function beginAt(
   return sendTo(url);
 }
 
-/** The `?flow=` of the page, and the `?way=` that a link between the ways adds to it. */
+/**
+ * The `?flow=` of the page, the `?way=` that a link between the ways adds to it, and the
+ * `?section=` and `?form=` of the account page.
+ */
 interface Query {
   id: string;
   way: string | string[] | undefined;
+  section: string | string[] | undefined;
+  form: string | string[] | undefined;
 }
 
 function defaultCountryOf(auth: AuthEngine) {
@@ -262,10 +267,16 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
   const reset = drawPasswordStep(flow, look);
   if (reset) return reset;
   const { traits } = auth[internals].options;
-  const second = drawSecondStep(flow, look, query, defaultCountryOf(auth), traits);
-  if (second) return second;
-  const settings = drawSettingsStep(auth, flow, look);
-  if (settings) return settings;
+  // A settings flow has steps of its own, and shares no other with a sign-in.
+  const own =
+    flow.kind === 'settings'
+      ? drawSettingsStep(flow, look, query, {
+          providers: looks,
+          traits,
+          defaultCountry: defaultCountryOf(auth),
+        })
+      : drawSecondStep(flow, look, query, defaultCountryOf(auth), traits);
+  if (own) return own;
   const signUp = drawSignUpStep(flow, look, query, defaultCountryOf(auth), looks, traits);
   if (signUp) return signUp;
   if (flow.kind === 'sign_in' && flow.step === 'credentials') {
