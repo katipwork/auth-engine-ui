@@ -304,6 +304,21 @@ describe('what was refused', () => {
     expect(of({ step: 'reauthentication', tried, error })?.field).toBe(field);
   });
 
+  it.each<[Way, string]>([
+    ['totp', 'That code is not right. Wait for the next one in the app and try again'],
+    ['recovery_code', 'That code was not accepted. Try again'],
+  ])('asks for no new code where %s was not sent to anybody', (tried, message) => {
+    const error = { code: 'invalid_credentials' };
+    expect(of({ step: 'reauthentication', tried, error })?.message).toBe(message);
+  });
+
+  it('says of a code that was sent that the latest one counts', () => {
+    const error = { code: 'invalid_code' };
+    expect(of({ step: 'reauthentication_code', tried: 'code', error })?.message).toMatch(
+      /latest one you received/,
+    );
+  });
+
   it('says nothing of the form of an earlier step', () => {
     expect(of({ error: { code: 'invalid_request', field: 'method' } })).toBeUndefined();
   });

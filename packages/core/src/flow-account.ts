@@ -5,6 +5,8 @@ import { browserFlowErrorMessage, type BrowserFlow } from './browser-flow.js';
 import { flowCodeMessages } from './flow-codes.js';
 import { flowProviderMessages, isProviderCode } from './flow-providers.js';
 import { messages, type Language } from './messages.js';
+import { flowSecondStepMessages } from './flow-second-step.js';
+import { secondStepMessages } from './second-step-messages.js';
 
 export { accountMessages, type AccountMessages } from './account-messages.js';
 
@@ -193,7 +195,12 @@ export function accountErrorOf(flow: BrowserFlow, minLength = 8): AccountError |
   if (step === 'reauthentication' && error.code === 'invalid_credentials') {
     if (tried === 'password') return said(own.wrongPassword, 'password');
     if (tried === 'provider') return said(own.otherAccount);
-    return said(words.wrongCode, tried === 'recovery_code' ? 'recovery_code' : 'code');
+    // A code of an app and a Recovery Code were not sent, and cannot be asked for anew.
+    if (tried === 'totp') return said(secondStepMessages[language].wrongCode, 'code');
+    if (tried === 'recovery_code') {
+      return said(flowSecondStepMessages[language].refused, 'recovery_code');
+    }
+    return said(words.wrongCode, 'code');
   }
   if (step === 'reauthentication_code') {
     if (error.code === 'invalid_credentials' || error.code === 'invalid_code') {

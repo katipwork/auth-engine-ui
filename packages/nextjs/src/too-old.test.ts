@@ -60,7 +60,7 @@ describe.each([
     const page = await html(SignIn({ auth, searchParams: noQuery() }));
 
     expect(page).toContain(messages.en.notAvailable);
-    expect(log()).toContain('auth-engine 0.11.0 or newer');
+    expect(log()).toContain('needs auth-engine 0.11.0.');
   });
 
   test('is named in the log where a page has a flow to read', async () => {
@@ -69,7 +69,7 @@ describe.each([
     const page = await html(SignIn({ auth, searchParams: Promise.resolve({ flow: 'flw_1' }) }));
 
     expect(page).toContain(messages.en.notAvailable);
-    expect(log()).toContain('auth-engine 0.11.0 or newer');
+    expect(log()).toContain('needs auth-engine 0.11.0.');
   });
 });
 
@@ -82,7 +82,7 @@ describe('an auth-engine with no sign-in options', () => {
     );
 
     expect(page).toContain(consentMessages.en.notAvailable);
-    expect(log()).toContain('auth-engine 0.11.0 or newer');
+    expect(log()).toContain('needs auth-engine 0.11.0.');
   });
 
   test('is not available on the sign-out page', async () => {
@@ -93,7 +93,7 @@ describe('an auth-engine with no sign-in options', () => {
     );
 
     expect(page).toContain(signOutMessages.en.notAvailable);
-    expect(log()).toContain('auth-engine 0.11.0 or newer');
+    expect(log()).toContain('needs auth-engine 0.11.0.');
   });
 
   test('is named in the log by the error page', async () => {
@@ -101,7 +101,7 @@ describe('an auth-engine with no sign-in options', () => {
 
     await html(FlowError({ auth, searchParams: noQuery() }));
 
-    expect(log()).toContain('auth-engine 0.11.0 or newer');
+    expect(log()).toContain('needs auth-engine 0.11.0.');
   });
 });
 

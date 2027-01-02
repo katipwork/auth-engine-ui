@@ -15,6 +15,8 @@ const originOf = (tenant: Tenant) => env(`E2E_${tenant}_URL`);
 const keysOf = (tenant: Tenant) => JSON.parse(env(`E2E_${tenant}_KEYS`)) as [string, string];
 const newEmail = () => `${randomBytes(6).toString('hex')}@example.com`;
 const chosen = 'a password chosen anew';
+const wrongAppCode = 'That code is not right. Wait for the next one in the app and try again';
+const refusedCode = 'That code was not accepted. Try again';
 const wrongCode =
   'That code does not work. Check the latest one you received, or ask for a new one';
 
@@ -404,8 +406,11 @@ test('a change of an address with an older sign-in is proved by a code by email'
   await button(page, 'Send code').click();
   await proof(page);
   await press(page, button(page, `Send a code to your email ${part}`));
-  // A minute has not passed since the first, so that one is still the one.
-  await expect(heading(page)).toHaveText('Confirm it is you');
+  // Asked for again within the minute, which is not refused: the latest code proves.
+  await expect(page.locator('.ae-lead')).toHaveText(`We sent a 6-digit code to ${part}`);
+  await enterCode(page, (await message(user.email)).code!);
+  await expect(heading(page)).toHaveText('Enter the 6-digit code');
+  await expect(page.locator('.ae-lead')).toContainText(second);
 });
 
 test('a code by email and a code by SMS prove a person, and the change is done', async ({
@@ -556,7 +561,7 @@ test('an authenticator app is added, its codes made anew, and it is removed', as
   await expect(page.locator('.ae-lead')).toContainText('open your authenticator app');
   await axe(page);
   await enterCode(page, wrongTotp(secret));
-  await expect(field(page)).toHaveText(wrongCode);
+  await expect(field(page)).toHaveText(wrongAppCode);
   await enterCode(page, totp(secret));
   await expect(page.locator('.ae-codes li')).toHaveCount(10);
   const codes = await codesOf(page);
@@ -573,14 +578,16 @@ test('an authenticator app is added, its codes made anew, and it is removed', as
   await page.getByLabel('Recovery code').fill('AAAAA-AAAAA-AAAAA');
   await button(page, 'Confirm').click();
   await expect(page.getByLabel('Recovery code')).toBeFocused();
-  await expect(field(page)).toHaveText(wrongCode);
+  await expect(field(page)).toHaveText(refusedCode);
   await ready(page);
   await page.getByLabel('Recovery code').fill(codes[0]!);
   await button(page, 'Confirm').click();
   await done(page, 'Two-step verification is off');
 });
 
-test('an app is removed at once with a recent sign-in', async ({ page }) => {
+test('under a required second step there is no way to stop, and the page says why', async ({
+  page,
+}) => {
   const user = await enrolledUser('ACCOUNT_REQUIRED', -1);
   // Required: no way to stop, and the page says why.
   await page.goto(`${originOf('ACCOUNT_REQUIRED')}/login`);
@@ -593,6 +600,47 @@ test('an app is removed at once with a recent sign-in', async ({ page }) => {
   await expect(page.locator('.ae-lead')).toContainText('so it cannot be stopped');
   await expect(button(page, 'Stop using it')).toHaveCount(0);
   await axe(page);
+});
+
+test('an app is removed at once with a recent sign-in', async ({ page }) => {
+  await open(page, await newUser());
+  await section(page, 'Two-step verification');
+  await press(page, button(page, 'Add an authenticator app'));
+  await expect(page.locator('.ae-secret')).toBeVisible();
+  await enterCode(page, totp((await secretOf(page)).replaceAll(/\s/g, '')));
+  await keepCodes(page);
+  await done(page, 'Two-step verification is on');
+
+  await button(page, 'Stop using it').click();
+  await done(page, 'Two-step verification is off');
+  await expect(button(page, 'Add an authenticator app')).toBeVisible();
+});
+
+test('a second press does not send a form again', async ({ page }) => {
+  const user = await newUser();
+  await signInElsewhere(user);
+  await open(page, user);
+  await section(page, 'Devices signed in');
+  const posted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/browser/flows/')) {
+      posted.push(request.url());
+    }
+  });
+  await button(page, 'Sign out').dblclick();
+  await done(page, 'That device is signed out');
+  await expect(alert(page)).toBeEmpty();
+  expect(posted).toHaveLength(1);
+});
+
+test('with an older sign-in the Traits are saved', async ({ page }) => {
+  const user = await newUser();
+  await open(page, user);
+  await age(user);
+  await section(page, 'Personal details');
+  await page.getByLabel('First name').fill('Augusta');
+  await button(page, 'Save changes').click();
+  await done(page, 'Your changes are saved');
 });
 
 test('a Recovery Code given as a proof shows the one made in its place', async ({ page }) => {
@@ -714,6 +762,26 @@ test('a person who can give no proof is told to sign in again', async ({ page })
   await axe(page);
   await cancel(page);
   await expect(heading(page)).toHaveText('Two-step verification');
+});
+
+test('the last way to sign in is not removed', async ({ page }) => {
+  const user = await newUser();
+  const other = newEmail();
+  await addProved(user, 'email', other);
+  await open(page, user);
+  await section(page, 'Email addresses and phone numbers');
+
+  // Made the only one elsewhere, while this page still offers to remove it.
+  const token = await signInElsewhere(user);
+  const { identifiers } = await call('ACCOUNT', 'GET', '/user', { token });
+  const idOf = (value: string) => identifiers!.find((one) => one.value === value)!.id;
+  await call('ACCOUNT', 'POST', `/user/identifiers/${idOf(other)}/primary`, { token });
+  await call('ACCOUNT', 'DELETE', `/user/identifiers/${idOf(user.email)}`, { token });
+
+  await row(page, other).getByRole('button', { name: 'Remove' }).click();
+  await expect(alert(page)).toHaveText('This is your only way to sign in, so it cannot be removed');
+  await expect(row(page, other)).toBeVisible();
+  await axe(page);
 });
 
 for (const recent of [true, false]) {

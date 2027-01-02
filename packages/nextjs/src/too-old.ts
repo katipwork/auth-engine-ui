@@ -8,8 +8,8 @@ export const isNotThere = (error: unknown) =>
 
 export const reportTooOld = (asked: string) =>
   report(
-    `auth-engine answered \`not_found\` to ${asked}. This library needs auth-engine 0.11.0 or ` +
-      'newer. Check also that `url` is the address of its public API, without `/v1`.',
+    `auth-engine answered \`not_found\` to ${asked}. This library needs auth-engine 0.11.0. ` +
+      'Check also that `url` is the address of its public API, without `/v1`.',
   );
 
 // Kept for as long as the server runs: an auth-engine does not lose them.
