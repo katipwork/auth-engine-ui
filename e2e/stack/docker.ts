@@ -138,6 +138,8 @@ export async function startAuthEngine() {
       /** Trusts no proxy. It has the same database. */
       untrustingUrl: await serve(''),
       instanceCredential,
+      /** Of the database of this run, for a test that has to make a sign-in old. */
+      database,
       /** Where the containers reach this machine. */
       gatewayAddress,
       /**

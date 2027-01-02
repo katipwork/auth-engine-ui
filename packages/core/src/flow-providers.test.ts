@@ -179,7 +179,9 @@ describe('asProviderSaid', () => {
   });
 
   it('nor where `tried` says that a provider was the way, beside a password', () => {
-    expect(said(flowOf({ tried: 'provider', error: refused }))).toBe(flowProviderMessages.en.refused);
+    expect(said(flowOf({ tried: 'provider', error: refused }))).toBe(
+      flowProviderMessages.en.refused,
+    );
     expect(said(flowOf({ tried: 'password', error: refused }))).toBe(messages.en.wrongCredentials);
   });
 

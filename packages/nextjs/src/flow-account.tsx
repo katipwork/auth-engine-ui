@@ -390,9 +390,7 @@ function Identifiers(props: Viewed) {
               name={one.value}
               tag={one.primary ? own.primary : one.verified ? undefined : own.notVerified}
               quiet={!one.verified}
-              line={
-                one.primary && one.kind === 'email' ? `${kind} · ${own.messagesHere}` : kind
-              }
+              line={one.primary && one.kind === 'email' ? `${kind} · ${own.messagesHere}` : kind}
             >
               {one.verified && !one.primary && offers(flow, 'make_primary') ? (
                 <Act

@@ -132,6 +132,17 @@ test('a person signs up with a code by email, and no password', async ({ page })
   await signedIn(page);
 });
 
+test('an address that is refused leaves the form without a password', async ({ page }) => {
+  await begin(page);
+  await choose(page, 'Sign up without a password');
+  await emailField(page).fill('ada@localhost');
+  await button(page, 'Send code').click();
+
+  await expect(emailField(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(passwordField(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/way=/);
+});
+
 test('a person signs up with a phone number', async ({ page }) => {
   const phone = newPhone();
   await begin(page);

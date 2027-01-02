@@ -29,8 +29,16 @@ describe('the form that a flow is drawn with', () => {
 
   it.each<[string, Partial<BrowserFlow>, string]>([
     ['a wrong password', { tried: 'password', error: { code: 'invalid_credentials' } }, 'password'],
-    ['a wait at a code by email', { tried: 'email_code', error: { code: 'rate_limited' } }, 'email_code'],
-    ['a wait at a code by SMS', { tried: 'phone_code', error: { code: 'rate_limited' } }, 'phone_code'],
+    [
+      'a wait at a code by email',
+      { tried: 'email_code', error: { code: 'rate_limited' } },
+      'email_code',
+    ],
+    [
+      'a wait at a code by SMS',
+      { tried: 'phone_code', error: { code: 'rate_limited' } },
+      'phone_code',
+    ],
     // What else the flow says tells nothing of the way.
     [
       'a code that was left',

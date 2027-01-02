@@ -334,9 +334,7 @@ export function lastUsedOf(when: string, language: Language, now = Date.now()): 
   if (minutes >= 24 * 60) return own.lastUsed(dateOf(when, language));
   const ago = new Intl.RelativeTimeFormat(language, { numeric: 'always' });
   return own.lastUsed(
-    minutes < 60
-      ? ago.format(-minutes, 'minute')
-      : ago.format(-Math.floor(minutes / 60), 'hour'),
+    minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.floor(minutes / 60), 'hour'),
   );
 }
 

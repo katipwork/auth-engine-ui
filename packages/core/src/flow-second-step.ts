@@ -75,9 +75,7 @@ export function secondStepFlowError(
       // In a settings flow nobody signs in again for a new one.
       return {
         message:
-          kind === 'settings'
-            ? accountMessages[language].errors.enrolmentGone
-            : here.enrolmentGone,
+          kind === 'settings' ? accountMessages[language].errors.enrolmentGone : here.enrolmentGone,
       };
   }
   if (kind === 'settings' && step === 'enrolment' && error.code === 'second_factor_exists') {

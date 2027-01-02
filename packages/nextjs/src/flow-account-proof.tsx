@@ -185,7 +185,9 @@ export function Reauthentication({
           describedBy={said.over ? 'flow-message' : undefined}
         />
       ) : null}
-      {password && buttons.length > 0 ? <p className="ae-or">{flowProviderMessages[language].or}</p> : null}
+      {password && buttons.length > 0 ? (
+        <p className="ae-or">{flowProviderMessages[language].or}</p>
+      ) : null}
       {buttons.length > 0 ? (
         <div className="ae-choices">
           {buttons.map(({ key, method, name, line, fields }) => (

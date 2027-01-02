@@ -80,9 +80,7 @@ function PasswordField({
 
 // For a password manager, which is to know whose password it saves. With no name it is not posted.
 const WhoseIt = ({ username }: { username: string | undefined }) =>
-  username ? (
-    <input type="text" autoComplete="username" value={username} readOnly hidden />
-  ) : null;
+  username ? <input type="text" autoComplete="username" value={username} readOnly hidden /> : null;
 
 /** `change_password`, or without `current` the way `set_password`. */
 export function PasswordForm({

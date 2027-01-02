@@ -238,8 +238,7 @@ export const accountMessages: Record<Language, AccountMessages> = {
     unlink: 'Unlink',
     link: 'Link',
     notLinked: 'Not linked',
-    devicesLead:
-      'If you see a device that is not yours, sign it out and then change your password',
+    devicesLead: 'If you see a device that is not yours, sign it out and then change your password',
     thisDevice: 'This device',
     device: (browser, system) => `${browser} on ${system}`,
     unknownDevice: 'Unknown device',
@@ -355,10 +354,8 @@ export const accountMessages: Record<Language, AccountMessages> = {
     addPhoneLead: 'เราจะส่งรหัสไปที่เบอร์นี้เพื่อยืนยันว่าเป็นของคุณ',
     changeEmail: 'เปลี่ยนอีเมล',
     changePhone: 'เปลี่ยนเบอร์โทร',
-    changeEmailLead: (email) =>
-      `อีเมลใหม่จะมาแทน ${email} เมื่อคุณยืนยันรหัสที่เราส่งไป ระหว่างนี้อีเมลเดิมยังใช้ได้`,
-    changePhoneLead: (phone) =>
-      `เบอร์ใหม่จะมาแทน ${phone} เมื่อคุณยืนยันรหัสที่เราส่งไป ระหว่างนี้เบอร์เดิมยังใช้ได้`,
+    changeEmailLead: (email) => `อีเมลใหม่จะมาแทน ${email} เมื่อคุณยืนยันรหัสที่เราส่งไป ระหว่างนี้อีเมลเดิมยังใช้ได้`,
+    changePhoneLead: (phone) => `เบอร์ใหม่จะมาแทน ${phone} เมื่อคุณยืนยันรหัสที่เราส่งไป ระหว่างนี้เบอร์เดิมยังใช้ได้`,
     newEmail: 'อีเมลใหม่',
     newPhone: 'เบอร์โทรใหม่',
     changePassword: 'เปลี่ยนรหัสผ่าน',
@@ -367,9 +364,7 @@ export const accountMessages: Record<Language, AccountMessages> = {
     newPassword: 'รหัสผ่านใหม่',
     setPassword: 'ตั้งรหัสผ่าน',
     setPasswordLead: (email) =>
-      email
-        ? `บัญชีนี้ยังไม่มีรหัสผ่าน เมื่อตั้งแล้วคุณเข้าสู่ระบบด้วย ${email} กับรหัสผ่านนี้ได้`
-        : 'บัญชีนี้ยังไม่มีรหัสผ่าน',
+      email ? `บัญชีนี้ยังไม่มีรหัสผ่าน เมื่อตั้งแล้วคุณเข้าสู่ระบบด้วย ${email} กับรหัสผ่านนี้ได้` : 'บัญชีนี้ยังไม่มีรหัสผ่าน',
     needsEmail: 'ต้องมีอีเมลที่ยืนยันแล้วก่อน จึงจะตั้งรหัสผ่านได้',
     app: 'แอปยืนยันตัวตน',
     addedOn: (date) => `เปิดใช้เมื่อ ${date}`,
@@ -377,10 +372,8 @@ export const accountMessages: Record<Language, AccountMessages> = {
     recoveryCodes: 'รหัสกู้คืน',
     codesLeft: (count) => `เหลือ ${count} จาก 10 ชุด`,
     newCodes: 'ออกชุดใหม่',
-    required: (appName) =>
-      `${appName ?? 'บริการนี้'}กำหนดให้ทุกบัญชีใช้การยืนยันสองขั้น จึงเลิกใช้ไม่ได้`,
-    addAppLead:
-      'เพิ่มแอปยืนยันตัวตน แล้วทุกครั้งที่เข้าสู่ระบบจะต้องใช้รหัสจากแอปด้วย รหัสผ่านอย่างเดียวจะเข้าบัญชีไม่ได้',
+    required: (appName) => `${appName ?? 'บริการนี้'}กำหนดให้ทุกบัญชีใช้การยืนยันสองขั้น จึงเลิกใช้ไม่ได้`,
+    addAppLead: 'เพิ่มแอปยืนยันตัวตน แล้วทุกครั้งที่เข้าสู่ระบบจะต้องใช้รหัสจากแอปด้วย รหัสผ่านอย่างเดียวจะเข้าบัญชีไม่ได้',
     addApp: 'เพิ่มแอปยืนยันตัวตน',
     enrolLead: 'ใช้แอปอย่าง Google Authenticator หรือ 1Password',
     providersLead: 'ใช้บัญชีเหล่านี้เข้าสู่ระบบได้',
