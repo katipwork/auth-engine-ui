@@ -1,21 +1,5 @@
 /* What a person has of their account and cannot change on this page, in the card of
    sign-in.css. */
-.ae-sign-in .ae-account {
-  display: grid;
-  gap: var(--ae-role-space-stack);
-  margin: 0;
-}
-
-.ae-sign-in .ae-account dt {
-  font-weight: var(--ae-role-font-weight-strong);
-  font-size: var(--ae-role-font-size-small);
-}
-
-.ae-sign-in .ae-account dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 /* The menu of the account page, a row of which leads to its section. */
 .ae-sign-in .ae-menu,
 .ae-sign-in .ae-rows {

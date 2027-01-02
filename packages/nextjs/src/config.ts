@@ -37,6 +37,11 @@ export interface AuthEngineOptions {
    */
   defaultCountry?: string | undefined;
   /**
+   * The IANA name of a time zone, such as `Asia/Bangkok`: the dates that the pages write are
+   * those of it. Without it they are those of the server's zone.
+   */
+  timeZone?: string | undefined;
+  /**
    * How the button of a Sign-in Provider is named, and where it stands,
    * by the name of the provider: `{ google: {}, line: { label: 'LINE', icon: '/line.svg' } }`.
    * The buttons of those that are named come first, in this order, then Google, GitHub and the
@@ -73,6 +78,17 @@ export interface Connection {
   url: string;
   publishableKey: string;
 }
+
+// An offset such as "+07:00" is no name, and not every Node.js that is supported takes one.
+const isTimeZone = (value: string) => {
+  if (/^[+-]/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const isPath = (value: string) => {
   const base = 'http://application.invalid';
@@ -237,6 +253,13 @@ export function checkOptions(options: AuthEngineOptions): void {
     throw new Error(
       'createAuthEngine: `defaultCountry` has to be the two-letter code of a country, in ' +
         'capitals, such as "TH".',
+    );
+  }
+  const { timeZone } = options;
+  if (timeZone !== undefined && !isTimeZone(timeZone)) {
+    throw new Error(
+      'createAuthEngine: `timeZone` has to be the IANA name of a time zone, such as ' +
+        '"Asia/Bangkok".',
     );
   }
 }

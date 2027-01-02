@@ -23,6 +23,7 @@ export interface SettingsOptions {
   providers: ProviderLooks;
   traits: TraitWords | undefined;
   defaultCountry: PhoneCountry | undefined;
+  timeZone: string | undefined;
 }
 
 /** The screen of a step of a settings flow, or nothing where the page does not know the step. */
@@ -30,7 +31,7 @@ export function drawSettingsStep(
   flow: BrowserFlow,
   look: Look,
   query: Query,
-  { providers, traits, defaultCountry }: SettingsOptions,
+  { providers, traits, defaultCountry, timeZone }: SettingsOptions,
 ): ReactNode {
   switch (flow.step) {
     case 'settings':
@@ -42,6 +43,7 @@ export function drawSettingsStep(
           traitWords={traits}
           defaultCountry={defaultCountry}
           providers={providers}
+          timeZone={timeZone}
         />
       );
     case 'reauthentication':

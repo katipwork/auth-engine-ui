@@ -402,7 +402,6 @@ test('a person changes a detail, on a page that is sent in one piece', async ({ 
   await expect(heading(page)).toHaveText('Personal details');
   await expect(page.locator('form[novalidate]')).toBeVisible();
   await inPlace(page);
-  await expect(page.locator('.ae-account')).toContainText(address);
   await page.getByLabel('Extra 40', { exact: true }).fill('Kept');
   await button(page, 'Save changes').click();
 

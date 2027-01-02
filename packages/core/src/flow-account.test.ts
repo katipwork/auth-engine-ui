@@ -8,6 +8,7 @@ import {
   accountSections,
   accountViewOf,
   deviceOf,
+  dateOf,
   lastUsedOf,
   sectionOfNotice,
   sectionOfWay,
@@ -264,6 +265,19 @@ it('says when something was last used: how long ago within a day, and else the d
   expect(of('2026-12-12T09:00:00Z')).toBe('Last used 3 hours ago');
   expect(of('2026-11-02T12:00:00Z')).toBe('Last used Nov 2, 2026');
   expect(of('2026-11-02T12:00:00Z', 'th')).toBe('ใช้ล่าสุด 2 พ.ย. 2569');
+});
+
+it('writes the day that it was in the time zone that is asked for', () => {
+  // Half past midnight on the 3rd in Bangkok.
+  const when = '2026-11-02T17:30:00Z';
+  expect(dateOf(when, 'en', 'UTC')).toBe('Nov 2, 2026');
+  expect(dateOf(when, 'en', 'Asia/Bangkok')).toBe('Nov 3, 2026');
+  expect(dateOf(when, 'th', 'Asia/Bangkok')).toBe('3 พ.ย. 2569');
+  const later = Date.parse('2026-12-12T12:00:00Z');
+  expect(lastUsedOf(when, 'en', later, 'Asia/Bangkok')).toBe('Last used Nov 3, 2026');
+  // Without one, the server's.
+  const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+  expect(dateOf(when, 'en')).toBe(dateOf(when, 'en', timeZone));
 });
 
 it('says what an application may see, a scope without words by its name', () => {

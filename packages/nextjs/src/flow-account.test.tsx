@@ -1,8 +1,17 @@
 import type { BrowserFlow } from '@katipwork/auth-engine-core';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawSettingsStep } from './flow-settings-steps.js';
+import { Settings } from './flow-settings.js';
+import { createAuthEngine } from './server.js';
+
+vi.mock('next/server.js', () => ({ connection: async () => {} }));
+vi.mock('next/headers.js', () => ({ headers: async () => new Headers() }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const flow = (rest: Partial<BrowserFlow> = {}): BrowserFlow => ({
   kind: 'settings',
@@ -21,7 +30,7 @@ const draw = (drawn: BrowserFlow, section?: string): ReactNode =>
     drawn,
     { appName: 'App' },
     { id: 'flw_a', way: undefined, section, form: undefined },
-    { providers: {}, traits: undefined, defaultCountry: undefined },
+    { providers: {}, traits: undefined, defaultCountry: undefined, timeZone: undefined },
   );
 const html = (drawn: BrowserFlow, section?: string) =>
   renderToStaticMarkup(draw(drawn, section) as never);
@@ -76,5 +85,50 @@ describe('the account page', () => {
 
   it('has no screen for a step that it does not know', () => {
     expect(draw(flow({ step: 'choose_passkey' as never }))).toBeNull();
+  });
+});
+
+describe('the time zone of the options', () => {
+  // Half past midnight on the 2nd in Bangkok.
+  const when = '2020-01-01T17:30:00Z';
+  const held = flow({
+    second_factor: {
+      enrolled: true,
+      enrolled_at: when,
+      recovery_codes_left: 10,
+      policy: 'optional',
+    },
+    sessions: [{ ...session('ses_a', true), last_used_at: when }],
+    consents: [
+      {
+        client: { client_id: 'oac_a', client_name: 'Ledger' },
+        scopes: ['openid'],
+        remembered: true,
+        granted_at: when,
+        last_used_at: when,
+      },
+    ],
+  });
+
+  const page = async (section: string, timeZone: string) => {
+    vi.stubGlobal('fetch', async () => Response.json(held));
+    const auth = createAuthEngine({
+      url: 'http://auth.internal:8080',
+      publishableKey: 'pk_test',
+      tenantId: 'tnt_abc',
+      timeZone,
+    });
+    const searchParams = Promise.resolve({ flow: 'flw_a', section });
+    const drawn = await (Settings({ auth, searchParams }) as unknown as Promise<never>);
+    return renderToStaticMarkup(drawn);
+  };
+
+  it.each([
+    ['second-factor', 'Added on'],
+    ['devices', 'Last used'],
+    ['applications', 'allowed on'],
+  ])('is the one that the date of %s is written in', async (section, said) => {
+    expect(await page(section, 'Asia/Bangkok')).toContain(`${said} Jan 2, 2020`);
+    expect(await page(section, 'UTC')).toContain(`${said} Jan 1, 2020`);
   });
 });

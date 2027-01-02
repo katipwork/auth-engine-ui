@@ -4,7 +4,6 @@ import type { Language } from './messages.js';
 export interface SettingsMessages {
   heading: string;
   /** Above the number of the account, which is only read. That of the address is of the form. */
-  phone: string;
   save: string;
   saved: string;
   /** A refusal that no field of the page can say. */
@@ -17,7 +16,6 @@ export interface SettingsMessages {
 export const settingsMessages: Record<Language, SettingsMessages> = {
   en: {
     heading: 'Personal details',
-    phone: 'Phone number',
     save: 'Save changes',
     saved: 'Your changes are saved',
     notSaved: 'Your changes could not be saved',
@@ -26,7 +24,6 @@ export const settingsMessages: Record<Language, SettingsMessages> = {
   },
   th: {
     heading: 'ข้อมูลส่วนตัว',
-    phone: 'เบอร์โทร',
     save: 'บันทึก',
     saved: 'บันทึกการเปลี่ยนแปลงแล้ว',
     notSaved: 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ',

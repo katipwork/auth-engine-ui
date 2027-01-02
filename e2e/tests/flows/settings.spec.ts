@@ -154,8 +154,9 @@ test('a person changes a name and a date of birth, and they are there again', as
   const received = record(page);
   await open(page, 'NAMES', email);
 
-  await expect(page.locator('.ae-account dt')).toHaveText(['Email', 'Phone number']);
-  await expect(page.locator('.ae-account dd')).toHaveText([email, phone]);
+  // The addresses are on a page of their own.
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(page.getByText(phone)).toHaveCount(0);
   await expect(page.locator('input[name=email], input[name=phone]')).toHaveCount(0);
   await expect(trait(page, 'first_name')).toHaveValue('Ada');
   await expect(trait(page, 'birthdate')).toHaveValue('1990-12-10');
@@ -369,7 +370,7 @@ test('a form drawn for one person changes nothing once another is signed in', as
   // And the page itself, of the flow of the first.
   await page.goto(address);
   await expect(alert(page)).toHaveText('This page has expired. Start again');
-  await expect(page.locator('.ae-account')).toHaveCount(0);
+  await expect(page.locator('form')).toHaveCount(0);
   await page.getByRole('link', { name: 'Start again' }).click();
   await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
   await expect(trait(page, 'first_name')).toHaveValue('Grace');
@@ -442,7 +443,6 @@ test('with no Trait to change there is no row for them, and the page says so', a
   const flow = new URL(page.url()).searchParams.get('flow')!;
   await page.goto(`${originOf('NONE')}/settings?flow=${flow}&section=details`);
   await expect(notice(page)).toHaveText('There is nothing here that you can change');
-  await expect(page.locator('.ae-account dd')).toHaveText([email]);
   await expect(page.locator('form')).toHaveCount(0);
   await axe(page);
 });
@@ -513,7 +513,6 @@ test('the page is in Thai', async ({ page }) => {
   await expect(heading(page)).toHaveText('บัญชีของคุณ');
   await page.locator('.ae-menu a').filter({ hasText: 'ข้อมูลส่วนตัว' }).click();
   await expect(heading(page)).toHaveText('ข้อมูลส่วนตัว');
-  await expect(page.locator('.ae-account dt')).toHaveText(['อีเมล']);
   await ready(page);
   await expect(page.getByRole('button', { name: /^ล้าง/ })).toBeVisible();
   await button(page, 'บันทึก').click();

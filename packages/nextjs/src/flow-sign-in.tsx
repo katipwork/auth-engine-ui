@@ -274,6 +274,7 @@ function draw(auth: AuthEngine, flow: BrowserFlow, look: Look, query: Query) {
           providers: looks,
           traits,
           defaultCountry: defaultCountryOf(auth),
+          timeZone: auth[internals].options.timeZone,
         })
       : drawSecondStep(flow, look, query, defaultCountryOf(auth), traits);
   if (own) return own;

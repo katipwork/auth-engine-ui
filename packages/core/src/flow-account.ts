@@ -328,17 +328,26 @@ export function deviceOf(userAgent: string, language: Language): string {
 }
 
 /** A date in the language of the flow, in the time zone of the server. */
-export const dateOf = (when: string, language: Language): string =>
-  new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' }).format(
-    new Date(when),
-  );
+export const dateOf = (when: string, language: Language, timeZone?: string): string =>
+  new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    // Without one, that of the server.
+    ...(timeZone ? { timeZone } : {}),
+  }).format(new Date(when));
 
 /** When something was last used: how long ago within a day, and else the date. */
-export function lastUsedOf(when: string, language: Language, now = Date.now()): string {
+export function lastUsedOf(
+  when: string,
+  language: Language,
+  now = Date.now(),
+  timeZone?: string,
+): string {
   const own = accountMessages[language];
   const minutes = Math.floor((now - Date.parse(when)) / 60_000);
   if (minutes < 1) return own.usedJustNow;
-  if (minutes >= 24 * 60) return own.lastUsed(dateOf(when, language));
+  if (minutes >= 24 * 60) return own.lastUsed(dateOf(when, language, timeZone));
   const ago = new Intl.RelativeTimeFormat(language, { numeric: 'always' });
   return own.lastUsed(
     minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.floor(minutes / 60), 'hour'),

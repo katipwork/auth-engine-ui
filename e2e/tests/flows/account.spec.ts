@@ -248,7 +248,7 @@ test('after a save the way back is to the menu, which says what was saved', asyn
   const user = await newUser('ACCOUNT', { password, traits: { first_name: 'Ada' } });
   await open(page, user);
   await section(page, 'Personal details');
-  await expect(page.locator('.ae-account dd')).toHaveText([user.email]);
+  await expect(page.getByText(user.email)).toHaveCount(0);
   await page.getByLabel('First name').fill('Augusta');
   await button(page, 'Save changes').click();
   await done(page, 'Your changes are saved');

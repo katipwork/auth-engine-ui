@@ -11,7 +11,6 @@ import {
   deviceOf,
   isPasswordRefusal,
   lastUsedOf,
-  messages,
   providerLabel,
   sectionOfWay,
   settingsErrorOf,
@@ -51,6 +50,8 @@ export interface AccountProps {
   traitWords: TraitWords | undefined;
   defaultCountry: PhoneCountry | undefined;
   providers: ProviderLooks;
+  /** The time zone that dates are written in. Without it, that of the server. */
+  timeZone: string | undefined;
 }
 
 const offers = (flow: BrowserFlow, way: BrowserFlow['methods'][number]['method']) =>
@@ -321,7 +322,6 @@ function Details(props: Viewed) {
     report(`A settings flow was answered with "${view.error!.code.replace(/[^\w]/g, '')}".`);
   }
   const nothing = fields.length === 0;
-  const { email, phone } = addressesOf(flow.identifiers ?? []);
 
   return (
     <Page
@@ -331,22 +331,6 @@ function Details(props: Viewed) {
       field={refused !== undefined}
       news={nothing && !view.notice ? words.nothingToChange : undefined}
     >
-      {email || phone ? (
-        <dl className="ae-account">
-          {email ? (
-            <div>
-              <dt>{messages[language].email}</dt>
-              <dd>{email}</dd>
-            </div>
-          ) : null}
-          {phone ? (
-            <div>
-              <dt>{words.phone}</dt>
-              <dd>{phone}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
       {nothing ? null : (
         // Drawn anew for each save, so that the fields are never those of another `csrf_token`.
         <TraitsForm
@@ -616,7 +600,9 @@ function SecondFactorSection(props: Viewed) {
             id="row-app"
             name={own.app}
             line={
-              factor?.enrolled_at ? own.addedOn(dateOf(factor.enrolled_at, language)) : undefined
+              factor?.enrolled_at
+                ? own.addedOn(dateOf(factor.enrolled_at, language, props.timeZone))
+                : undefined
             }
           >
             {remove ? (
@@ -730,7 +716,7 @@ function Devices(props: Viewed) {
               id={id}
               name={deviceOf(one.user_agent, language)}
               tag={one.current ? own.thisDevice : undefined}
-              line={[lastUsedOf(one.last_used_at, language, now), one.ip_address]
+              line={[lastUsedOf(one.last_used_at, language, now, props.timeZone), one.ip_address]
                 .filter(Boolean)
                 .join(' · ')}
             >
@@ -780,7 +766,7 @@ function Applications(props: Viewed) {
             id={`row-app-${at}`}
             name={one.client.client_name}
             line={`${accessOf(one.scopes, language)} · ${own.allowedOn(
-              dateOf(one.granted_at, language),
+              dateOf(one.granted_at, language, props.timeZone),
             )}`}
           >
             {offers(flow, 'revoke_consent') ? (

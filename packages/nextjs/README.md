@@ -51,8 +51,10 @@ Upgrade auth-engine to 0.11.0 and this library together. What an application can
 - With providers and a `form-action` policy,
   [the policy](#headers-and-the-content-security-policy) now has to allow their pages on the account
   page too.
+- The Traits no longer have the email address and phone number of the account above them: those
+  are in a part of their own.
 - If your application reads `settingsMessages` of `@katipwork/auth-engine-core` itself:
-  `notAvailable` is now in `accountMessages`.
+  `notAvailable` is now in `accountMessages`, and `phone` is gone.
 
 ## Upgrading to 0.4.0
 
@@ -454,8 +456,6 @@ The fields, their look and the words of `traits` are those of the sign-up, with 
   the browser cannot show the stored text, it is empty, and a date has to be picked.
 - An optional field can be emptied, which removes the Trait. A date has a button for it.
 - A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
-- The verified email address and phone number of the account stand above the fields, and are
-  changed on their own page.
 
 ### The account page
 
@@ -496,7 +496,8 @@ your own page instead, as in `<a href="/settings">`.
   lands on your page with `<FlowError />`, which asks somebody who is signed in to open the page
   again.
 - A device is named by its browser and system, as its `User-Agent` says them.
-- Dates are written in the time zone of your server.
+- Dates are written in the time zone of your server, unless the option `timeZone` of
+  `createAuthEngine` names another.
 
 ### A forgotten password
 
@@ -606,6 +607,7 @@ A person who leaves before choosing has still spent the code.
 | `appName`           | the name of your application, shown above the heading as given                                  |
 | `logo`              | an image above the name: a path of your application, or an http or https address                |
 | `defaultCountry`    | the country of a phone number without `+`, such as `'TH'`                                       |
+| `timeZone`          | the zone that dates are written in, such as `'Asia/Bangkok'`; without it, your server's         |
 | `providers`         | names, icons and order of the [provider](#google-github-and-other-providers) buttons            |
 | `traits`            | your words for the fields of [Traits](#a-name-a-date-of-birth-and-other-traits)                 |
 | `turnstileSiteKey`  | the site key of the Tenant's [Turnstile](#turnstile) widget                                     |
