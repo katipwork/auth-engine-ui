@@ -372,7 +372,8 @@ export const accountMessages: Record<Language, AccountMessages> = {
     recoveryCodes: 'รหัสกู้คืน',
     codesLeft: (count) => `เหลือ ${count} จาก 10 ชุด`,
     newCodes: 'ออกชุดใหม่',
-    required: (appName) => `${appName ?? 'บริการนี้'}กำหนดให้ทุกบัญชีใช้การยืนยันสองขั้น จึงเลิกใช้ไม่ได้`,
+    required: (appName) =>
+      `${appName ? `${appName} ` : 'บริการนี้'}กำหนดให้ทุกบัญชีใช้การยืนยันสองขั้น จึงเลิกใช้ไม่ได้`,
     addAppLead: 'เพิ่มแอปยืนยันตัวตน แล้วทุกครั้งที่เข้าสู่ระบบจะต้องใช้รหัสจากแอปด้วย รหัสผ่านอย่างเดียวจะเข้าบัญชีไม่ได้',
     addApp: 'เพิ่มแอปยืนยันตัวตน',
     enrolLead: 'ใช้แอปอย่าง Google Authenticator หรือ 1Password',
