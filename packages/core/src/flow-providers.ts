@@ -110,16 +110,15 @@ export const isProviderCode = (code: string): code is ProviderCode =>
 
 /**
  * The flow with the `error` of an account that a provider vouched for and that may not sign in
- * told apart from a wrong password, which auth-engine answers with the same code. It can only be
- * told where no password can have been typed: at signing up, and where none is offered. Elsewhere
- * the flow does not say which way was tried.
+ * told apart from a wrong password, which auth-engine answers with the same code.
  */
 export function asProviderSaid(flow: BrowserFlow): BrowserFlow {
-  const { step, error, methods } = flow;
+  const { step, error, methods, tried } = flow;
   const noPassword =
     step === 'sign_up' ||
     step === 'closed' ||
-    (step === 'credentials' && !methods.some(({ method }) => method === 'password'));
+    (step === 'credentials' &&
+      (tried === 'provider' || !methods.some(({ method }) => method === 'password')));
   if (error?.code !== 'invalid_credentials' || !noPassword) return flow;
   return { ...flow, error: { ...error, code: 'account_refused' } };
 }

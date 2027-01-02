@@ -17,7 +17,9 @@ export type Tenant =
   | 'FLOW_THAI'
   | 'FLOW_PHONE'
   | 'FLOW_SIGNUP_SIGNUP'
-  | 'FLOW_SIGNUP_UNPROTECTED';
+  | 'FLOW_SIGNUP_UNPROTECTED'
+  | 'ACCOUNT'
+  | 'ACCOUNT_REQUIRED';
 
 const fromBase32 = (secret: string) => {
   const bits = [...secret]
@@ -84,15 +86,18 @@ export async function newPhoneUser(tenant: Tenant) {
   return { phone };
 }
 
-/** A User whose Second Factor counts already. */
-export async function enrolledUser(tenant: Tenant) {
+/**
+ * A User whose Second Factor counts already. `ahead` is the step of the code that confirms it, for
+ * a test that takes more codes than one after this.
+ */
+export async function enrolledUser(tenant: Tenant, ahead = 0) {
   const user = await newUser(tenant);
   const token = await pendingToken(tenant, user.email);
   const { body } = await api(tenant, '/user/second-factor', { pending_sign_in_token: token });
   const secret = body['secret']!;
   const confirmed = await api(tenant, '/user/second-factor/confirmation', {
     pending_sign_in_token: token,
-    totp_code: totp(secret),
+    totp_code: totp(secret, ahead),
   });
   if (confirmed.status !== 201) throw new Error(`Confirming answered ${confirmed.status}.`);
   return { ...user, secret, recoveryCodes: confirmed.body.recovery_codes! };

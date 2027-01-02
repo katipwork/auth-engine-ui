@@ -320,7 +320,8 @@ test('a code that is not whole is not sent, and one of ten characters is', async
 
   // A code of the older shape, which this User does not have: it is sent, as fifteen are.
   await confirm(page, ' abcde-23456 ', recoveryField(page));
-  await screen(page, 'Confirm it is you');
+  // The form that was tried stays.
+  await screen(page, 'Use a recovery code');
   await expect(alert(page)).toHaveText('That code was not accepted. Try again');
   expect(posted).toHaveLength(1);
   expect(posted[0]).toContain('recovery_code=abcde23456');
@@ -521,7 +522,7 @@ for (const [language, words] of Object.entries(states)) {
         });
       }
       await give(page, 'AAAAA-AAAAA-AAAAA');
-      await page.getByRole('link', { name: words.lost, exact: true }).click();
+      await expect(alert(page)).toHaveText(words.refused);
       await ready(page);
       await give(page, 'AAAAA-AAAAA-AAAAA');
       await expect(alert(page)).toContainText(words.wait);

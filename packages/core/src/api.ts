@@ -223,18 +223,19 @@ export interface components {
             /** @enum {string} */
             kind: "sign_in" | "sign_up" | "recovery" | "invitation" | "settings";
             /** @enum {string} */
-            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "recovery" | "link_sent" | "new_password" | "link_over" | "second_factor" | "recovery_choice" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits" | "settings";
+            step: "credentials" | "sign_up" | "closed" | "code" | "link" | "recovery" | "link_sent" | "new_password" | "link_over" | "second_factor" | "recovery_choice" | "enrolment" | "recovery_codes" | "identifier" | "identifier_code" | "traits" | "settings" | "reauthentication" | "reauthentication_code";
             methods: components["schemas"]["BrowserFlowMethod"][];
             providers?: components["schemas"]["SignInOptionsProvider"][];
             action: string;
             csrf_token: string;
             error?: components["schemas"]["BrowserFlowError"];
+            tried?: components["schemas"]["BrowserFlowMethodName"];
             sign_up_url?: string;
             sign_in_url?: string;
             signed_in_url?: string;
             recovery_url?: string;
             /** @enum {string} */
-            notice?: "password_changed" | "password_set" | "saved";
+            notice?: "password_changed" | "password_set" | "saved" | "second_factor_added" | "second_factor_removed" | "recovery_codes_regenerated" | "identifier_added" | "identifier_changed" | "primary_identifier_changed" | "identifier_removed" | "session_ended" | "consent_revoked" | "provider_linked" | "provider_removed";
             client?: {
                 client_name: string;
             };
@@ -253,16 +254,25 @@ export interface components {
             secret?: string;
             otpauth_url?: string;
             recovery_codes?: string[];
+            password_set?: boolean;
+            second_factor?: components["schemas"]["BrowserFlowSecondFactor"];
+            identifiers?: components["schemas"]["UserIdentifier"][];
+            external_identities?: components["schemas"]["OwnExternalIdentity"][];
+            sessions?: components["schemas"]["SessionSummary"][];
+            sessions_more?: boolean;
+            consents?: components["schemas"]["OAuth2ConsentSummary"][];
         };
         BrowserFlowMethod: {
             unavailable?: components["schemas"]["BrowserFlowUnavailable"];
-            /** @enum {string} */
-            method: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider" | "traits" | "new_second_factor" | "keep_second_factor" | "remove_second_factor";
+            sends_to?: string;
+            method: components["schemas"]["BrowserFlowMethodName"];
             fields: components["schemas"]["BrowserFlowField"][];
         };
         BrowserFlowUnavailable: {
             fields: string[];
         };
+        /** @enum {string} */
+        BrowserFlowMethodName: "password" | "email_code" | "phone_code" | "code" | "new_code" | "start_over" | "continue" | "cancel" | "totp" | "recovery_code" | "confirm" | "email" | "phone" | "change_address" | "provider" | "traits" | "new_second_factor" | "keep_second_factor" | "remove_second_factor" | "add_second_factor" | "new_recovery_codes" | "add_identifier" | "make_primary" | "remove_identifier" | "end_session" | "end_all_sessions" | "revoke_consent" | "change_password" | "set_password" | "link_provider" | "remove_provider";
         BrowserFlowField: {
             name: string;
             required: boolean;
@@ -292,6 +302,54 @@ export interface components {
             code: string;
             field?: string;
             retry_after_seconds?: number;
+        };
+        BrowserFlowSecondFactor: {
+            enrolled: boolean;
+            /** Format: date-time */
+            enrolled_at: string | null;
+            recovery_codes_left: number;
+            /** @enum {string} */
+            policy: "off" | "optional" | "required";
+        };
+        UserIdentifier: {
+            id: string;
+            kind: components["schemas"]["IdentifierKind"];
+            value: string;
+            verified: boolean;
+            primary: boolean;
+        };
+        OwnExternalIdentity: {
+            id: string;
+            provider: string;
+            email?: string;
+            name?: string;
+            picture?: string;
+            /** Format: date-time */
+            linked_at: string;
+            /** Format: date-time */
+            last_signed_in_at: string;
+        };
+        SessionSummary: {
+            id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string;
+            ip_address: string;
+            user_agent: string;
+            current: boolean;
+        };
+        OAuth2ConsentSummary: {
+            client: {
+                client_id: string;
+                client_name: string;
+            };
+            scopes: string[];
+            remembered: boolean;
+            /** Format: date-time */
+            granted_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
         };
         OAuth2LogoutRequest: {
             challenge: string;
@@ -344,24 +402,6 @@ export interface components {
             missing_identifier_kinds: components["schemas"]["IdentifierKind"][];
             second_factor: components["schemas"]["SecondFactor"];
             traits: Record<string, never>;
-        };
-        UserIdentifier: {
-            id: string;
-            kind: components["schemas"]["IdentifierKind"];
-            value: string;
-            verified: boolean;
-            primary: boolean;
-        };
-        OwnExternalIdentity: {
-            id: string;
-            provider: string;
-            email?: string;
-            name?: string;
-            picture?: string;
-            /** Format: date-time */
-            linked_at: string;
-            /** Format: date-time */
-            last_signed_in_at: string;
         };
         SecondFactor: {
             enrolled: boolean;

@@ -393,12 +393,15 @@ test('a person changes a detail, on a page that is sent in one piece', async ({ 
   await submit(page, address);
   await expect(account(page)).toBeVisible();
 
-  await link(page, 'Your details').click();
+  await link(page, 'Account settings').click();
   await expect(page).toHaveURL(/\/settings\?flow=flw_/);
-  await expect(heading(page)).toHaveText('Your details');
+  // The menu, and then one of its sections.
+  await expect(heading(page)).toHaveText('Your account');
+  await inPlace(page);
+  await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
+  await expect(heading(page)).toHaveText('Personal details');
   await expect(page.locator('form[novalidate]')).toBeVisible();
   await inPlace(page);
-  await expect(page.locator('.ae-account')).toContainText(address);
   await page.getByLabel('Extra 40', { exact: true }).fill('Kept');
   await button(page, 'Save changes').click();
 

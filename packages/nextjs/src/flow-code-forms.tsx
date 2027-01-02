@@ -44,6 +44,11 @@ interface Posted {
 export const postAs = (form: HTMLFormElement, name: string, value: string) =>
   form.addEventListener('formdata', (event) => event.formData.set(name, value), { once: true });
 
+const Hidden = ({ fields = {} }: { fields: Record<string, string> | undefined }) =>
+  Object.entries(fields).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+
 export function EmailCodeForm({
   language,
   action,
@@ -55,7 +60,13 @@ export function EmailCodeForm({
   method = 'email_code',
   autoComplete = 'username',
   traits = {},
+  hidden,
+  label,
 }: Posted & {
+  /** What is posted beside the fields. */
+  hidden?: Record<string, string>;
+  /** The label of the field, where it says more than "Email". */
+  label?: string;
   /** The fields of the Tenant's Traits, under that of the address. */
   traits?: TraitsProps;
   method?: string;
@@ -93,8 +104,9 @@ export function EmailCodeForm({
       noValidate={ready}
       onSubmit={submit}
     >
+      <Hidden fields={hidden} />
       <div className="ae-field">
-        <label htmlFor={`${id}email`}>{words.email}</label>
+        <label htmlFor={`${id}email`}>{label ?? words.email}</label>
         <input
           id={`${id}email`}
           name="email"
@@ -169,7 +181,13 @@ export function PhoneCodeForm({
   defaultCountry,
   method = 'phone_code',
   traits = {},
+  hidden,
+  label,
 }: Posted & {
+  /** What is posted beside the fields. */
+  hidden?: Record<string, string>;
+  /** The label of the field, where it says more than "Phone number". */
+  label?: string;
   /** The fields of the Tenant's Traits, under that of the number. */
   traits?: TraitsProps;
   method?: string;
@@ -261,8 +279,9 @@ export function PhoneCodeForm({
         noValidate={ready}
         onSubmit={submit}
       >
+        <Hidden fields={hidden} />
         <PhoneField
-          words={words}
+          words={label ? { ...words, phone: label } : words}
           defaultCountry={country}
           error={said}
           defaultValue={phone}

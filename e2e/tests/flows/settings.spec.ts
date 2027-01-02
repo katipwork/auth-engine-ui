@@ -78,9 +78,11 @@ async function open(page: Page, tenant: Tenant, email: string) {
   await expect(page.locator('.ae-show')).toBeVisible();
   await submit(page, email);
   await expect(heading(page)).toHaveText('Your account');
-  await page.getByRole('link', { name: 'Your details' }).click();
+  await page.getByRole('link', { name: 'Account settings' }).click();
   await expect(page).toHaveURL(/\/settings\?flow=flw_/);
-  await expect(heading(page)).toHaveText('Your details');
+  // The menu, and of it the Traits.
+  await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
+  await expect(heading(page)).toHaveText('Personal details');
 }
 
 async function saved(page: Page) {
@@ -126,7 +128,7 @@ test('where the page is not set up, it says so and the log says why', async ({ p
   // Without a flow, and with one of an address that was kept.
   for (const path of ['/settings', '/settings?flow=flw_gone']) {
     await page.goto(`${origin}${path}`);
-    await expect(alert(page)).toHaveText('Changing your details is not available');
+    await expect(alert(page)).toHaveText('Your account page is not available');
     await expect(page).toHaveURL(`${origin}${path}`);
   }
   await expectLogged('traits-names', 'The Tenant has not set up the setting-flow');
@@ -140,6 +142,7 @@ test('somebody who is not signed in comes to the page once they are', async ({ p
   await submit(page, email);
 
   await expect(page).toHaveURL(/\/settings\?flow=flw_/);
+  await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
   await expect(trait(page, 'first_name')).toHaveValue('Ada');
 });
 
@@ -151,8 +154,9 @@ test('a person changes a name and a date of birth, and they are there again', as
   const received = record(page);
   await open(page, 'NAMES', email);
 
-  await expect(page.locator('.ae-account dt')).toHaveText(['Email', 'Phone number']);
-  await expect(page.locator('.ae-account dd')).toHaveText([email, phone]);
+  // The addresses are on a page of their own.
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(page.getByText(phone)).toHaveCount(0);
   await expect(page.locator('input[name=email], input[name=phone]')).toHaveCount(0);
   await expect(trait(page, 'first_name')).toHaveValue('Ada');
   await expect(trait(page, 'birthdate')).toHaveValue('1990-12-10');
@@ -169,6 +173,7 @@ test('a person changes a name and a date of birth, and they are there again', as
 
   // Loaded anew, by the way it was come to.
   await page.goto(`${originOf('NAMES')}/settings`);
+  await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
   await expect(trait(page, 'first_name')).toHaveValue('Augusta');
   await expect(trait(page, 'birthdate')).toHaveValue('1815-12-10');
   expect(await traitsOf('NAMES', id)).toEqual({
@@ -365,8 +370,9 @@ test('a form drawn for one person changes nothing once another is signed in', as
   // And the page itself, of the flow of the first.
   await page.goto(address);
   await expect(alert(page)).toHaveText('This page has expired. Start again');
-  await expect(page.locator('.ae-account')).toHaveCount(0);
+  await expect(page.locator('form')).toHaveCount(0);
   await page.getByRole('link', { name: 'Start again' }).click();
+  await page.locator('.ae-menu a').filter({ hasText: 'Personal details' }).click();
   await expect(trait(page, 'first_name')).toHaveValue('Grace');
 });
 
@@ -425,12 +431,18 @@ test('a refusal that names no field is said above the form, and in the log', asy
   expect(await traitsOf('HIDDEN', id)).toEqual({ first_name: 'Ada' });
 });
 
-test('where there is nothing to change, the page says so', async ({ page }) => {
+test('with no Trait to change there is no row for them, and the page says so', async ({ page }) => {
   const { email } = await user('NONE');
-  await open(page, 'NONE', email);
+  await page.goto(`${originOf('NONE')}/login`);
+  await expect(page.locator('.ae-show')).toBeVisible();
+  await submit(page, email);
+  await page.getByRole('link', { name: 'Account settings' }).click();
+  await expect(page.locator('.ae-menu a').first()).toBeVisible();
+  await expect(page.locator('.ae-menu a').filter({ hasText: 'Personal details' })).toHaveCount(0);
 
+  const flow = new URL(page.url()).searchParams.get('flow')!;
+  await page.goto(`${originOf('NONE')}/settings?flow=${flow}&section=details`);
   await expect(notice(page)).toHaveText('There is nothing here that you can change');
-  await expect(page.locator('.ae-account dd')).toHaveText([email]);
   await expect(page.locator('form')).toHaveCount(0);
   await axe(page);
 });
@@ -498,8 +510,9 @@ test('the page is in Thai', async ({ page }) => {
   await page.goto(`${originOf('NAMES')}/v1/tenants/${tenant}/browser/settings?language=th`);
 
   await expect(page.locator('.ae-sign-in')).toHaveAttribute('lang', 'th');
-  await expect(heading(page)).toHaveText('ข้อมูลของคุณ');
-  await expect(page.locator('.ae-account dt')).toHaveText(['อีเมล']);
+  await expect(heading(page)).toHaveText('บัญชีของคุณ');
+  await page.locator('.ae-menu a').filter({ hasText: 'ข้อมูลส่วนตัว' }).click();
+  await expect(heading(page)).toHaveText('ข้อมูลส่วนตัว');
   await ready(page);
   await expect(page.getByRole('button', { name: /^ล้าง/ })).toBeVisible();
   await button(page, 'บันทึก').click();

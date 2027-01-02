@@ -40,18 +40,19 @@ describe('the way of the first step', () => {
     expect(signUpWayOf(flow(), 'other').way).toBe('password');
   });
 
-  // As after `start_over`, or after a refusal: the flow does not say which way it was.
-  it('is the password where only an address is given back', () => {
-    const values = { email: 'ada@example.com' };
-    expect(signUpWayOf(flow({ values }), undefined).way).toBe('password');
-    const error = { code: 'invalid_email', field: 'email' };
-    expect(signUpWayOf(flow({ values, error }), undefined)).toEqual({ way: 'password', error });
-  });
+  it.each(['password', 'email_code', 'phone_code'] as const)(
+    'is that of `tried`: %s, after a refusal or `start_over`',
+    (tried) => {
+      const values = { email: 'ada@example.com' };
+      expect(signUpWayOf(flow({ tried, values }), undefined).way).toBe(tried);
+      const error = { code: 'rate_limited' };
+      expect(signUpWayOf(flow({ tried, error }), undefined)).toEqual({ way: tried, error });
+    },
+  );
 
-  it('is the phone where the answer is about a number', () => {
-    expect(signUpWayOf(flow({ values: { phone: '12' } }), undefined).way).toBe('phone_code');
-    const error = { code: 'sms_limit_reached' };
-    expect(signUpWayOf(flow({ error }), undefined).way).toBe('phone_code');
+  it('is the first where `tried` names none that has a form, or nothing', () => {
+    expect(signUpWayOf(flow({ tried: 'provider' }), undefined).way).toBe('password');
+    expect(signUpWayOf(flow({ values: { phone: '12' } }), undefined).way).toBe('password');
   });
 
   it('drops what was wrong once another way is chosen', () => {

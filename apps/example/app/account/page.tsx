@@ -20,7 +20,7 @@ async function Account() {
       <p>
         {/* A plain <a>: a link that is fetched ahead would begin flows. To the page and not to
             `auth.settingsUrl()`, so that it can say where an auth-engine or a Tenant has none. */}
-        <a href="/settings">Your details</a>
+        <a href="/settings">Account settings</a>
       </p>
       <form action={signOut}>
         <button type="submit">Sign out</button>

@@ -33,9 +33,28 @@ to auth-engine.
 | 0.2.0                  | 0.5.0              | 0.5.1: sending on [a second tab](#a-second-tab); 0.6.0: [Traits](#a-name-a-date-of-birth-and-other-traits) |
 | 0.3.0                  | 0.5.0              | the same, and 0.7.0: [changing them](#changing-them-later)                                                 |
 | 0.4.0                  | 0.10.0             |                                                                                                            |
+| 0.5.0                  | 0.11.0 only        |                                                                                                            |
 
 0.1.0 to 0.3.0 work with auth-engine before 0.10.0 only: 0.10.0 renamed the flow of a forgotten
 password and changed what a Recovery Code does.
+
+## Upgrading to 0.5.0
+
+Upgrade auth-engine to 0.11.0 and this library together. What an application can see:
+
+- The page of `<Settings />` is now [the account page](#the-account-page): a menu of everything a
+  signed-in person can change, headed "Your account", and no longer the Traits alone. The code of
+  your page stays as it is.
+- A link that you wrote as "Your details" can say "Account settings".
+- What a person may do there follows the settings of the Tenant, such as `second_factor_policy`,
+  the providers and `email_code_sign_in`. Look at the page as your users will see it.
+- With providers and a `form-action` policy,
+  [the policy](#headers-and-the-content-security-policy) now has to allow their pages on the account
+  page too.
+- The Traits no longer have the email address and phone number of the account above them: those
+  are in a part of their own.
+- If your application reads `settingsMessages` of `@katipwork/auth-engine-core` itself:
+  `notAvailable` is now in `accountMessages`, and `phone` is gone.
 
 ## Upgrading to 0.4.0
 
@@ -78,7 +97,7 @@ AUTH_ENGINE_MASTER_KEYS=$(openssl rand -base64 32)
 AUTH_ENGINE_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 EOF
 
-IMAGE=ghcr.io/katipwork/auth-engine:0.10.0
+IMAGE=ghcr.io/katipwork/auth-engine:0.11.0
 docker run --rm --network auth-engine --env-file auth-engine.env $IMAGE migrate
 docker run -d --name auth-engine --network auth-engine -p 127.0.0.1:8080:8080 \
   --env-file auth-engine.env $IMAGE serve
@@ -408,7 +427,7 @@ A field without words shows the `title` of the schema, or else its name made rea
   names the Trait.
 - What was typed for a Trait is not carried over to another way of signing up, as an email address
   or a phone number is.
-- A person changes these later on [a page of its own](#changing-them-later).
+- A person changes these later on [the account page](#changing-them-later).
 
 **Somebody who signs up with a provider, or whose account is older than the requirement,** has no
 value for it. To ask them for it when they next sign in, set the Tenant's `required_traits_at_sign_in`:
@@ -425,30 +444,7 @@ version 0.2.0 of this library or newer:** an older one cannot draw the step.
 
 ### Changing them later
 
-```tsx
-// app/settings/page.tsx
-import { Settings, type SearchParams } from '@katipwork/auth-engine-nextjs';
-import { auth } from '@/auth';
-
-export default function Page({ searchParams }: { searchParams: SearchParams }) {
-  return <Settings auth={auth} searchParams={searchParams} />;
-}
-```
-
-Tenant setting: `browser_settings_url`. Without the setting, the page says that changing details is
-not available, and your server's log says why.
-
-A signed-in person changes their `user_managed` Traits there and stays on the page. Somebody who is
-not signed in is asked to sign in first, and comes back. To link to it:
-
-```tsx
-<a href={auth.settingsUrl()}>Your details</a>
-```
-
-It takes a `language`, and no `returnTo`. Use a plain `<a>`, not `next/link`. The address goes to
-auth-engine, which answers `not_found` where the setting is not there: where that may be so, link to
-your own page instead, as in `<a href="/settings">`.
-
+A person changes their Traits on [the account page](#the-account-page), under "Personal details".
 The fields, their look and the words of `traits` are those of the sign-up, with these differences:
 
 - Each field shows what the person has. **The `default` of the schema is not filled in**: it would
@@ -459,12 +455,49 @@ The fields, their look and the words of `traits` are those of the sign-up, with 
   is saved. The same holds for any value that the schema no longer takes. Where the date field of
   the browser cannot show the stored text, it is empty, and a date has to be picked.
 - An optional field can be emptied, which removes the Trait. A date has a button for it.
+- A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
+
+### The account page
+
+`<Settings />` is the page on which a signed-in person changes their account: their Traits, email
+addresses and phone numbers, password, authenticator app and recovery codes, linked accounts, the
+devices they are signed in on, and the applications they allowed. It is one page with a menu. A row
+is there only where there is something to show or to do, which the settings of the Tenant decide.
+
+```tsx
+// app/settings/page.tsx
+import { Settings, type SearchParams } from '@katipwork/auth-engine-nextjs';
+import { auth } from '@/auth';
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return <Settings auth={auth} searchParams={searchParams} />;
+}
+```
+
+Tenant setting: `browser_settings_url`. Without the setting, the page says that the account page is
+not available, and your server's log says why.
+
+Somebody who is not signed in is asked to sign in first, and comes back. To link to it:
+
+```tsx
+<a href={auth.settingsUrl()}>Account settings</a>
+```
+
+It takes a `language`, and no `returnTo`. Use a plain `<a>`, not `next/link`. The address goes to
+auth-engine, which answers `not_found` where the setting is not there: where that may be so, link to
+your own page instead, as in `<a href="/settings">`.
+
+- Which part is shown is in the address, as `section`, with `form` beside it for a form inside a
+  part. Pass the page's `searchParams` to `<Settings />` as they are.
+- Some changes need a recent sign-in. The page then asks the person to confirm that it is them, by
+  a way that their account has, and does the change with no second press. Somebody who has no such
+  way is told to sign out and sign in again.
 - A form that is sent once it has expired, or after somebody else signed in, changes nothing. It
   lands on your page with `<FlowError />`, which asks somebody who is signed in to open the page
   again.
-- A field that the person did not touch is not changed, so what your backend wrote meanwhile stays.
-- The verified email address and phone number of the account stand above the fields. They cannot be
-  changed here, nor can a password or a Second Factor.
+- A device is named by its browser and system, as its `User-Agent` says them.
+- Dates are written in the time zone of your server, unless the option `timeZone` of
+  `createAuthEngine` names another.
 
 ### A forgotten password
 
@@ -574,6 +607,7 @@ A person who leaves before choosing has still spent the code.
 | `appName`           | the name of your application, shown above the heading as given                                  |
 | `logo`              | an image above the name: a path of your application, or an http or https address                |
 | `defaultCountry`    | the country of a phone number without `+`, such as `'TH'`                                       |
+| `timeZone`          | the zone that dates are written in, such as `'Asia/Bangkok'`; without it, your server's         |
 | `providers`         | names, icons and order of the [provider](#google-github-and-other-providers) buttons            |
 | `traits`            | your words for the fields of [Traits](#a-name-a-date-of-birth-and-other-traits)                 |
 | `turnstileSiteKey`  | the site key of the Tenant's [Turnstile](#turnstile) widget                                     |
@@ -886,8 +920,6 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 
 ## What it does not do
 
-- Account settings other than Traits: Sessions, changing a password, an email address or a phone
-  number, adding a Second Factor later, linking a provider.
 - The device page of auth-engine's OAuth2 provider.
 - The Pages Router, Next.js 15 and older, and a `basePath` in the Next.js configuration.
 - Sign in on another host than auth-engine's `/v1/`. An application elsewhere signs people in
@@ -900,7 +932,7 @@ and set `--ae-font-family`. Colours, sizes and dark mode are set with the proper
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | auth-engine answers `not_found` in the browser | `browser_flows` is `enabled`, `tenantId`, the setting that names the page, and that `/v1/` on your origin reaches auth-engine, with `AUTH_ENGINE_TRUSTED_PROXIES` set |
 | every page "has expired"                       | one origin, HTTPS (or `localhost`), cookies, and that `tenantId` and `publishableKey` are of one Tenant                                                               |
-| "Changing your details is not available"       | your server's log: the setting `browser_settings_url`                                                                                                                 |
+| "Your account page is not available"           | your server's log: the setting `browser_settings_url`                                                                                                                 |
 | "Signing in is not available"                  | your server's log: the Publishable Key, `session_cookie`, a sender that is not set up, or an auth-engine with no Browser Flows, which the log says                    |
 | the error page                                 | your server's log: such as a `returnTo` that is not in `allowed_urls`                                                                                                 |
 

@@ -28,6 +28,10 @@ the drawing. It depends on no framework and not on the DOM.
 | `checkNewPassword`, `isPasswordRefusal`                     | what can be said of a new password before it is sent                                                      |
 | `readCode`, `readRecoveryCode`                              | a code from what was typed or pasted                                                                      |
 | `toPhoneNumber`, `isPhoneCountry`, `loadNumbering`          | a phone number as auth-engine takes it                                                                    |
+| `accountViewOf`, `accountRowsOf`, `accountErrorOf`          | what the account page of a settings flow draws, and what was wrong at one of its steps                    |
+| `accountSections`, `sectionOfWay`, `sectionOfNotice`        | its sections, and which of them each way and each thing done belongs to                                   |
+| `addableKinds`                                              | the kinds of Identifier that a person can add                                                             |
+| `deviceOf`, `dateOf`, `lastUsedOf`, `accessOf`              | a Session and a Consent in words                                                                          |
 | `signInError`                                               | whether auth-engine could not be reached                                                                  |
 
 The words of the pages, in English (`en`) and Thai (`th`), are `messages` and the tables whose

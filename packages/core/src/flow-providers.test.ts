@@ -178,6 +178,13 @@ describe('asProviderSaid', () => {
     expect(said(flow)).toBe(flowProviderMessages.en.refused);
   });
 
+  it('nor where `tried` says that a provider was the way, beside a password', () => {
+    expect(said(flowOf({ tried: 'provider', error: refused }))).toBe(
+      flowProviderMessages.en.refused,
+    );
+    expect(said(flowOf({ tried: 'password', error: refused }))).toBe(messages.en.wrongCredentials);
+  });
+
   it('leaves the other steps', () => {
     const flow = flowOf({ step: 'second_factor', methods: [], error: refused });
     expect(asProviderSaid(flow)).toBe(flow);

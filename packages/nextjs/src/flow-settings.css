@@ -1,17 +1,121 @@
 /* What a person has of their account and cannot change on this page, in the card of
    sign-in.css. */
-.ae-sign-in .ae-account {
+/* The menu of the account page, a row of which leads to its section. */
+.ae-sign-in .ae-menu,
+.ae-sign-in .ae-rows {
   display: grid;
-  gap: var(--ae-role-space-stack);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.ae-sign-in .ae-account dt {
+.ae-sign-in .ae-menu li + li,
+.ae-sign-in .ae-rows li + li {
+  border-block-start: var(--ae-role-border-width) solid var(--ae-role-color-line);
+}
+
+.ae-sign-in .ae-menu a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ae-sign-in .ae-menu a:hover {
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-menu i {
+  font-style: normal;
+  color: var(--ae-role-color-text-muted);
+}
+
+/* A row: what it is, and beside or under it what can be done with it. */
+.ae-sign-in .ae-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-block: 10px;
+}
+
+.ae-sign-in .ae-what {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ae-sign-in .ae-what b {
   font-weight: var(--ae-role-font-weight-strong);
+}
+
+.ae-sign-in .ae-what small {
+  color: var(--ae-role-color-text-muted);
   font-size: var(--ae-role-font-size-small);
 }
 
-.ae-sign-in .ae-account dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+.ae-sign-in .ae-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ae-role-color-info);
+  background: var(--ae-role-color-info-surface);
+  border-radius: 999px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.ae-sign-in .ae-tag.ae-quiet {
+  color: var(--ae-role-color-text-muted);
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ae-sign-in .ae-acts:empty {
+  display: none;
+}
+
+/* A small button of a row, and a link that looks as one. */
+.ae-sign-in .ae-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--ae-role-font-size-small);
+  font-weight: 500;
+  color: var(--ae-role-color-text);
+  background: var(--ae-role-color-surface);
+  border: var(--ae-role-border-width) solid var(--ae-role-color-control-border);
+  border-radius: var(--ae-role-radius);
+  text-decoration: none;
+}
+
+.ae-sign-in .ae-mini:hover {
+  background: var(--ae-role-color-sunken);
+}
+
+.ae-sign-in .ae-mini.ae-danger {
+  color: var(--ae-role-color-danger);
+}
+
+.ae-sign-in .ae-mini[aria-disabled='true'] {
+  cursor: progress;
+}
+
+@media (pointer: coarse) {
+  .ae-sign-in .ae-mini {
+    min-height: 44px;
+  }
 }

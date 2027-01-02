@@ -90,6 +90,14 @@ describe('configuration', () => {
     expect(() => createAuthEngine({ ...options, defaultCountry })).not.toThrow();
   });
 
+  test.each(['Asia/Bangkok', 'America/St_Johns', 'UTC'])('timeZone %s is one', (timeZone) => {
+    expect(() => createAuthEngine({ ...options, timeZone })).not.toThrow();
+  });
+
+  test.each(['Bangkok', '+07:00', '', 'Asia/Nowhere'])('timeZone %j is refused', (timeZone) => {
+    expect(() => createAuthEngine({ ...options, timeZone })).toThrow(/`timeZone`/);
+  });
+
   test.each(['th', 'THA', 'ZZ', '', ' TH'])('defaultCountry %j is refused', (defaultCountry) => {
     expect(() => createAuthEngine({ ...options, defaultCountry })).toThrow(/`defaultCountry`/);
   });

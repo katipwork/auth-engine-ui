@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { startAuthEngine } from './docker.js';
 import { setupCacheComponents } from './cache-components.js';
 import { setupConsent } from './consent.js';
+import { setupFlowAccount } from './flow-account.js';
 import { addProvider, setupFlowCodes } from './flow-codes.js';
 import { setupFlowProviders } from './flow-providers.js';
 import { setupFlowSecondStep } from './flow-second-step.js';
@@ -165,6 +166,7 @@ export async function setupFlows(engine: Engine, onStop: (stop: Stop) => void) {
   await setupSignUpForApplication(engine, provider);
   await setupFlowProviders(engine, onStop, provider, { projects: flowProjects, password });
   await setupCacheComponents(engine, provider);
+  await setupFlowAccount(engine, onStop, provider);
 
   const mainOrigin = await oneHost(main, 'main');
   Object.assign(process.env, {

@@ -220,20 +220,12 @@ function wrongOf(trait: Trait, control: TraitControl, language: Language) {
 
 /**
  * Whether the form of this step has been posted, after which the `default`s of the schema are
- * not put back: a box that was left unticked sends nothing. A button that sends no field, such as
- * that of a provider, leaves nothing to keep.
+ * not put back: a box that was left unticked sends nothing. A button of a provider sends no field,
+ * and leaves nothing to keep.
  */
-function posted({ step, error, values }: BrowserFlow) {
+function posted({ tried, values }: BrowserFlow) {
   if (Object.keys(values).some((name) => name.startsWith(prefix))) return true;
-  if (!error) return false;
-  // Only the first step of a sign-up has buttons beside the form that holds the fields.
-  if (step !== 'sign_up') return true;
-  const { field = '' } = error;
-  return (
-    ['email', 'password', 'phone'].includes(field) ||
-    field.startsWith(prefix) ||
-    Boolean(values['email'] || values['phone'])
-  );
+  return tried !== undefined && tried !== 'provider';
 }
 
 function firstValue(flow: BrowserFlow, { name, trait }: Field & { trait: Trait }) {

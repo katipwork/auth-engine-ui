@@ -1,6 +1,6 @@
 import {
+  accountMessages,
   browserFlowMessages,
-  settingsMessages,
   type Language,
   type SignInOptions,
 } from '@katipwork/auth-engine-core';
@@ -13,8 +13,9 @@ import { tenantPage } from './tenant-page.js';
 import { report } from './upstream.js';
 
 /**
- * The page that `browser_settings_url` names, on which a signed-in person changes their own
- * Traits. Without `?flow=` it sends the browser to auth-engine to begin, which has somebody who is
+ * The page that `browser_settings_url` names, the account page: a signed-in person changes there
+ * their Traits, Identifiers, password, Second Factor and linked accounts, and ends their Sessions
+ * and Consents. A menu leads to a section of each, by `?section=` of the page. Without `?flow=` it sends the browser to auth-engine to begin, which has somebody who is
  * not signed in do that first.
  */
 export function Settings(props: FlowPageProps) {
@@ -25,14 +26,14 @@ function SettingsFlow(props: FlowPageProps) {
   return flowPage(settingsPage, props);
 }
 
-const words = (language: Language) => ({ heading: settingsMessages[language].heading, lead: '' });
+const words = (language: Language) => ({ heading: accountMessages[language].heading, lead: '' });
 
 const notAvailable = (look: Look, language: Language) => (
   <FlowNotice
     {...look}
     {...words(language)}
     language={language}
-    message={settingsMessages[language].notAvailable}
+    message={accountMessages[language].notAvailable}
   />
 );
 
@@ -50,7 +51,7 @@ const settingsPage: Entry = {
   begin: (auth, look) =>
     beginAt(auth, look, settingsPage, () => auth.settingsUrl(), 'browser_settings_url'),
   words,
-  notAvailable: (language) => settingsMessages[language].notAvailable,
+  notAvailable: (language) => accountMessages[language].notAvailable,
   // Asked of the Tenant, so that nobody is sent to an auth-engine that would answer in words that
   // are not for a visitor.
   unset,
