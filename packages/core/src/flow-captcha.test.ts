@@ -55,19 +55,11 @@ describe('what was wrong with the check', () => {
     expect(isPersonsError({ code: 'captcha_secret_rejected' })).toBe(false);
   });
 
-  it('is said on the form of the way that is guarded, which the password at signing in is not', () => {
+  it('is said on the form of the way that `tried` names', () => {
     const error = { code: 'captcha_failed' };
-    const tried = flow({ error, values: { email: 'ada@example.com' } });
-    expect(flowWayOf(tried, undefined)).toEqual({ way: 'email_code', error });
-    expect(flowWayOf(flow({ error, values: { phone: '+66812345678' } }), undefined).way).toBe(
-      'phone_code',
-    );
-  });
-
-  it('is said of the password where that is what is guarded', () => {
-    const methods = [{ method: 'password' as const, fields: guard }];
-    const error = { code: 'captcha_failed' };
-    expect(flowWayOf(flow({ methods, error }), undefined).way).toBe('password');
+    for (const way of ['email_code', 'phone_code'] as const) {
+      expect(flowWayOf(flow({ error, tried: way }), undefined)).toEqual({ way, error });
+    }
   });
 
   it('is not of the log where a person brings it about', () => {

@@ -28,31 +28,24 @@ describe('the form that a flow is drawn with', () => {
   });
 
   it.each<[string, Partial<BrowserFlow>, string]>([
-    ['a wrong password', { values: email, error: { code: 'invalid_credentials' } }, 'password'],
-    ['a wait with an address', { values: email, error: { code: 'rate_limited' } }, 'password'],
-    ['a wait with a number', { values: phone, error: { code: 'rate_limited' } }, 'phone_code'],
-    ['a refused number', { error: { code: 'invalid_phone', field: 'phone' } }, 'phone_code'],
-    ['the cap on SMS', { error: { code: 'sms_limit_reached' } }, 'phone_code'],
+    ['a wrong password', { tried: 'password', error: { code: 'invalid_credentials' } }, 'password'],
+    ['a wait at a code by email', { tried: 'email_code', error: { code: 'rate_limited' } }, 'email_code'],
+    ['a wait at a code by SMS', { tried: 'phone_code', error: { code: 'rate_limited' } }, 'phone_code'],
+    // What else the flow says tells nothing of the way.
     [
-      'no mail sender',
-      { values: email, error: { code: 'smtp_sender_not_configured' } },
+      'a code that was left',
+      { tried: 'email_code', values: email, client: { client_name: 'Shop' } },
       'email_code',
     ],
-    [
-      'no SMS sender',
-      { values: phone, error: { code: 'http_sender_not_configured' } },
-      'phone_code',
-    ],
-    ['another address', { values: email }, 'email_code'],
-    ['another number', { values: phone }, 'phone_code'],
-    ['the hint of a login request', { values: email, client: { client_name: 'Shop' } }, 'password'],
-    ['a password that was set', { values: email, notice: 'password_changed' }, 'password'],
+    ['an address with no way tried', { values: email }, 'password'],
+    ['a number with no way tried', { values: phone, error: { code: 'rate_limited' } }, 'password'],
+    ['a provider, which has no form', { tried: 'provider', values: email }, 'password'],
   ])('is that of %s', (_, rest, way) => {
     expect(flowWayOf(flow(rest), undefined)).toEqual({ way, error: rest.error });
   });
 
   it('is the one the person chose since, with nothing said of what was tried before', () => {
-    const tried = flow({ values: email, error: { code: 'invalid_credentials' } });
+    const tried = flow({ tried: 'password', error: { code: 'invalid_credentials' } });
     expect(flowWayOf(tried, 'email_code')).toEqual({ way: 'email_code', error: undefined });
     expect(flowWayOf(tried, 'provider').way).toBe('password');
     expect(flowWayOf(tried, ['email_code']).way).toBe('password');

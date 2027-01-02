@@ -216,7 +216,7 @@ describe('a text', () => {
 });
 
 describe('the first value', () => {
-  const posted = { error: { code: 'password_too_short', field: 'password' } };
+  const posted = { tried: 'password' as const, error: { code: 'password_too_short' } };
 
   it('is the default before anything was posted, and then what was typed', () => {
     const field = trait('a', { default: 'x' });
@@ -225,19 +225,20 @@ describe('the first value', () => {
     expect(one(field, { values: { 'traits.a': 'y' } }).value).toBe('y');
     expect(one(field, posted).value).toBe('');
     expect(one(field, { values: { 'traits.other': '1' } }).value).toBe('');
-    expect(one(field, { error: { code: 'access_denied' } }).value).toBe('x');
     // A button of a provider posts no field.
-    expect(one(field, { error: { code: 'account_refused' } }).value).toBe('x');
-    // A form that was refused and left the field empty.
-    const refused = { error: { code: 'rate_limited' }, values: { email: 'a@b.example' } };
-    expect(one(field, refused).value).toBe('');
+    expect(one(field, { tried: 'provider', error: { code: 'access_denied' } }).value).toBe('x');
+    // A form that was refused, or left for a code, and left the field empty.
+    expect(one(field, { tried: 'password', error: { code: 'rate_limited' } }).value).toBe('');
+    expect(one(field, { tried: 'email_code' }).value).toBe('');
     expect(one(trait('n', { type: 'number', default: 0 })).value).toBe('0');
   });
 
   it('is not put back at the step `traits`, whose one form was posted', () => {
     const field = trait('news', { type: 'boolean', default: true });
     expect(one(field, { step: 'traits' }).value).toBe('on');
-    expect(one(field, { step: 'traits', error: { code: 'rate_limited' } }).value).toBe('');
+    expect(one(field, { step: 'traits', tried: 'traits', error: { code: 'rate_limited' } }).value).toBe(
+      '',
+    );
   });
 
   it('ticks a box by what a box or a choice sends', () => {

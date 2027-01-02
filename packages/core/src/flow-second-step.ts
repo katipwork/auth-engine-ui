@@ -1,4 +1,5 @@
 // The steps of the second step of a Browser Flow: what was wrong, and which form to draw.
+import { accountMessages } from './account-messages.js';
 import type { BrowserFlow } from './browser-flow.js';
 import { codeFlowError, flowCodeMessages, type FlowErrorWords } from './flow-codes.js';
 import { messages, type Language } from './messages.js';
@@ -8,10 +9,7 @@ import { secondStepMessages } from './second-step-messages.js';
 export const flowSecondStepMessages: Record<
   Language,
   {
-    /**
-     * A refused code at `second_factor`. The flow does not say which of its two forms it was
-     * typed in, so these words speak of neither.
-     */
+    /** A refused code at `second_factor`, of the app or of Recovery. */
     refused: string;
     /** The Enrolment is gone, and a new one is begun by signing in again. */
     enrolmentGone: string;
@@ -35,7 +33,7 @@ export const flowSecondStepMessages: Record<
  * the kind of the Identifier that the page asks for.
  */
 export function secondStepFlowError(
-  { error, step, language, methods }: BrowserFlow,
+  { error, kind, step, language, methods }: BrowserFlow,
   address?: 'email' | 'phone',
 ): FlowErrorWords | undefined {
   if (!error) return undefined;
@@ -74,7 +72,16 @@ export function secondStepFlowError(
       }
       break;
     case 'no_enrolment':
-      return { message: here.enrolmentGone };
+      // In a settings flow nobody signs in again for a new one.
+      return {
+        message:
+          kind === 'settings'
+            ? accountMessages[language].errors.enrolmentGone
+            : here.enrolmentGone,
+      };
+  }
+  if (kind === 'settings' && step === 'enrolment' && error.code === 'second_factor_exists') {
+    return { message: accountMessages[language].errors.secondFactorExists };
   }
   return codeFlowError(error, step, language);
 }

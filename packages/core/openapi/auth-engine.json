@@ -8,7 +8,7 @@
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   },
-  "x-auth-engine-release": "0.10.0",
+  "x-auth-engine-release": "0.11.0",
   "servers": [
     {
       "url": "/v1"
@@ -678,7 +678,9 @@
               "identifier",
               "identifier_code",
               "traits",
-              "settings"
+              "settings",
+              "reauthentication",
+              "reauthentication_code"
             ]
           },
           "methods": {
@@ -702,6 +704,13 @@
           "error": {
             "$ref": "#/components/schemas/BrowserFlowError"
           },
+          "tried": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrowserFlowMethodName"
+              }
+            ]
+          },
           "sign_up_url": {
             "type": "string"
           },
@@ -719,7 +728,18 @@
             "enum": [
               "password_changed",
               "password_set",
-              "saved"
+              "saved",
+              "second_factor_added",
+              "second_factor_removed",
+              "recovery_codes_regenerated",
+              "identifier_added",
+              "identifier_changed",
+              "primary_identifier_changed",
+              "identifier_removed",
+              "session_ended",
+              "consent_revoked",
+              "provider_linked",
+              "provider_removed"
             ]
           },
           "client": {
@@ -778,6 +798,39 @@
             "items": {
               "type": "string"
             }
+          },
+          "password_set": {
+            "type": "boolean"
+          },
+          "second_factor": {
+            "$ref": "#/components/schemas/BrowserFlowSecondFactor"
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserIdentifier"
+            }
+          },
+          "external_identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnExternalIdentity"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionSummary"
+            }
+          },
+          "sessions_more": {
+            "type": "boolean"
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuth2ConsentSummary"
+            }
           }
         }
       },
@@ -791,29 +844,11 @@
           "unavailable": {
             "$ref": "#/components/schemas/BrowserFlowUnavailable"
           },
+          "sends_to": {
+            "type": "string"
+          },
           "method": {
-            "type": "string",
-            "enum": [
-              "password",
-              "email_code",
-              "phone_code",
-              "code",
-              "new_code",
-              "start_over",
-              "continue",
-              "cancel",
-              "totp",
-              "recovery_code",
-              "confirm",
-              "email",
-              "phone",
-              "change_address",
-              "provider",
-              "traits",
-              "new_second_factor",
-              "keep_second_factor",
-              "remove_second_factor"
-            ]
+            "$ref": "#/components/schemas/BrowserFlowMethodName"
           },
           "fields": {
             "type": "array",
@@ -836,6 +871,42 @@
             }
           }
         }
+      },
+      "BrowserFlowMethodName": {
+        "type": "string",
+        "enum": [
+          "password",
+          "email_code",
+          "phone_code",
+          "code",
+          "new_code",
+          "start_over",
+          "continue",
+          "cancel",
+          "totp",
+          "recovery_code",
+          "confirm",
+          "email",
+          "phone",
+          "change_address",
+          "provider",
+          "traits",
+          "new_second_factor",
+          "keep_second_factor",
+          "remove_second_factor",
+          "add_second_factor",
+          "new_recovery_codes",
+          "add_identifier",
+          "make_primary",
+          "remove_identifier",
+          "end_session",
+          "end_all_sessions",
+          "revoke_consent",
+          "change_password",
+          "set_password",
+          "link_provider",
+          "remove_provider"
+        ]
       },
       "BrowserFlowField": {
         "type": "object",
@@ -932,6 +1003,177 @@
           "retry_after_seconds": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "BrowserFlowSecondFactor": {
+        "type": "object",
+        "required": [
+          "enrolled",
+          "enrolled_at",
+          "recovery_codes_left",
+          "policy"
+        ],
+        "properties": {
+          "enrolled": {
+            "type": "boolean"
+          },
+          "enrolled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          }
+        }
+      },
+      "UserIdentifier": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "verified",
+          "primary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IdentifierKind"
+          },
+          "value": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "primary": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OwnExternalIdentity": {
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "linked_at",
+          "last_signed_in_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          },
+          "linked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_signed_in_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SessionSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "last_used_at",
+          "ip_address",
+          "user_agent",
+          "current"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OAuth2ConsentSummary": {
+        "type": "object",
+        "required": [
+          "client",
+          "scopes",
+          "remembered",
+          "granted_at",
+          "last_used_at"
+        ],
+        "properties": {
+          "client": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "client_name"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string"
+              },
+              "client_name": {
+                "type": "string"
+              }
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remembered": {
+            "type": "boolean"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -1122,67 +1364,6 @@
           },
           "traits": {
             "type": "object"
-          }
-        }
-      },
-      "UserIdentifier": {
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "value",
-          "verified",
-          "primary"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/IdentifierKind"
-          },
-          "value": {
-            "type": "string"
-          },
-          "verified": {
-            "type": "boolean"
-          },
-          "primary": {
-            "type": "boolean"
-          }
-        }
-      },
-      "OwnExternalIdentity": {
-        "type": "object",
-        "required": [
-          "id",
-          "provider",
-          "linked_at",
-          "last_signed_in_at"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "provider": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "picture": {
-            "type": "string"
-          },
-          "linked_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "last_signed_in_at": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },

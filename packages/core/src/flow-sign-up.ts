@@ -18,8 +18,7 @@ export function signUpErrorOf({ step, error }: BrowserFlow): BrowserFlowError | 
 
 /**
  * The form to draw at `sign_up`, and what was wrong. `asked` is the way that the person chose
- * since the answer, whose form is shown as new. Every way registers, and the flow does not say
- * which was taken: an address that is given back goes to the form with the password.
+ * since the answer, whose form is shown as new. Otherwise it is that of `tried`.
  */
 export function signUpWayOf(
   flow: BrowserFlow,
@@ -28,13 +27,7 @@ export function signUpWayOf(
   const ways = flowWays(flow);
   const chosen = ways.find((way) => way === asked);
   if (chosen) return { way: chosen, error: undefined };
-  const error = signUpErrorOf(flow);
-  const byPhone =
-    flow.values['phone'] !== undefined ||
-    error?.field === 'phone' ||
-    error?.code === 'sms_limit_reached';
-  const tried = byPhone ? ways.find((way) => way === 'phone_code') : undefined;
-  return { way: tried ?? ways[0], error };
+  return { way: ways.find((way) => way === flow.tried) ?? ways[0], error: signUpErrorOf(flow) };
 }
 
 export interface SignUpErrorWords {

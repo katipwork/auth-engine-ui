@@ -5,7 +5,7 @@ import {
   type BrowserFlow,
   type BrowserFlowError,
 } from './browser-flow.js';
-import { captchaFlowError, isGuarded } from './flow-captcha.js';
+import { captchaFlowError } from './flow-captcha.js';
 import { duration } from './code-messages.js';
 import { flowProviderMessages, isProviderCode } from './flow-providers.js';
 import { messages, type Language } from './messages.js';
@@ -21,34 +21,6 @@ export function flowWays(flow: BrowserFlow): FlowWay[] {
   );
 }
 
-/** The way that an answer is about. The flow does not say it, so it is read from the rest. */
-function triedWay(flow: BrowserFlow): FlowWay | undefined {
-  const { error, values, client, notice } = flow;
-  if (values['phone'] !== undefined || error?.field === 'phone') return 'phone_code';
-  // Only a way that is guarded is answered with a `captcha_*`, and the flow says which are.
-  if (error?.code.startsWith('captcha_')) {
-    return flowWays(flow).find((way) =>
-      flow.methods.some((method) => method.method === way && isGuarded(method)),
-    );
-  }
-  switch (error?.code) {
-    case undefined:
-      // An address given back with nothing wrong is that of a code that was left, unless the
-      // flow came with it: from a login request, or after a password was set.
-      return values['email'] !== undefined && !client && !notice ? 'email_code' : undefined;
-    case 'sms_limit_reached':
-      return 'phone_code';
-    case 'invalid_email':
-    case 'code_sign_in_disabled':
-    case 'smtp_sender_not_configured':
-    case 'http_sender_not_configured':
-      return 'email_code';
-    default:
-      // A wrong password, and also a wait, which a code by email can be answered with too.
-      return 'password';
-  }
-}
-
 /**
  * The form to draw at `credentials`, and what was wrong where it is to be said there. `asked` is
  * the way that the person chose since the answer, whose form is shown as new.
@@ -60,8 +32,8 @@ export function flowWayOf(
   const ways = flowWays(flow);
   const chosen = ways.find((way) => way === asked);
   if (chosen) return { way: chosen, error: undefined };
-  const tried = triedWay(flow);
-  return { way: ways.find((way) => way === tried) ?? ways[0], error: flow.error };
+  // `tried` can be a way that has no form of its own, as `provider`, or one that is gone.
+  return { way: ways.find((way) => way === flow.tried) ?? ways[0], error: flow.error };
 }
 
 /** What a step of a code or a link says beyond the words in `messages`. */
@@ -178,4 +150,23 @@ export const isPersonsError = ({ code }: BrowserFlowError): boolean =>
     'link_required',
     'registration_closed',
     'account_refused',
+    // Of the account page.
+    'wrong_current_password',
+    'password_changed',
+    'no_password',
+    'user_has_password',
+    'no_email_identifier',
+    'second_factor_not_found',
+    'second_factor_exists',
+    'identifier_not_found',
+    'identifier_not_verified',
+    'identifier_is_primary',
+    'identifier_required',
+    'last_sign_in_method',
+    'external_identity_in_use',
+    'provider_already_linked',
+    'external_identity_not_found',
+    'session_not_found',
+    'consent_not_found',
+    'proof_not_accepted',
   ].includes(code);
